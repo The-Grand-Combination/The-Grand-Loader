@@ -866,3 +866,27 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   - a shield already open after the effect;
   - a save reloaded with an extra flag;
   - the `AddRef` balance at exit.
+
+## 2026-11-08 — Multiplayer: players with different plugin builds were not detected
+
+- **Seen:** a player reported an out-of-sync in a TGC game. Their log had no `oos_log` mismatch line (it was
+  probably the host's: only clients compare), and its config lines showed a build older than the current
+  one under the same version numbers (Performance Patch 1.0.0, Script Extender 0.1.0).
+- **Gap:** nothing compared the plugin files. The game's file checksum covers only the data files it reads
+  through PhysFS (`HistoryDb_LoadDirRecursive` → `File_Checksum`, [systems/checksum.md](systems/checksum.md)).
+  The DLLs and the plugin inis never pass through it. The sync vector compares state, so different builds
+  showed up only as a later OOS or silent divergence with no cause named. **[C]**
+- **Built:** `build_checksum` (Performance Patch). The `CALL HistoryDb_Init` at `0x0063740D` adds a
+  fingerprint to the checksum context sum (`+0x30`) after the game data is loaded. The fingerprint
+  (`build_check.cpp`) is FNV-1a over the bytes of the DLLs loaded from `mod\` and `dinput8.dll`, plus the
+  result-affecting ini settings next to each DLL. The four letters (`Checksum_ToString`) then differ for
+  a player with other plugin files or settings, and `server.cpp` (`0x00A64130`) refuses them as "Other
+  Version" in the lobby.
+- **Tried first:** a `build` element in the daily sync vector. It only reported the mismatch in the
+  log and the chat after the game had started. Dropped for the lobby check.
+- **Open:** untested in game. Check the letters on two machines with the same release, then with one
+  ini setting changed.
+- **Also in that log:** four `sync_world_rng` sites drew inside a command for the first time on the same
+  day, just before the log ends (`0x0083381E`, `0x00853F74`, `0x00856971`, `0x008595C4`). If they draw on
+  the host only, that is the documented weakness of the dispatcher's rule. To check, compare with the
+  client's log of the same session.

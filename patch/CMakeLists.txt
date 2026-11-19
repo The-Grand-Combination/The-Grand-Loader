@@ -26,6 +26,8 @@ add_library(performance_patch SHARED
     src/features/performance/events_parallel.cpp
     src/features/performance/country_prepass.cpp
     src/features/multiplayer/state_checksum.cpp
+    src/features/multiplayer/build_check.cpp
+    src/features/multiplayer/build_checksum.cpp
     src/features/multiplayer/oos_log.cpp
     src/features/multiplayer/fpu_pin.cpp
     src/features/multiplayer/oos_test.cpp
@@ -51,7 +53,7 @@ add_library(performance_patch SHARED
 )
 
 target_include_directories(performance_patch PRIVATE src)
-target_link_libraries(performance_patch PRIVATE tgl::plugin_api winmm)
+target_link_libraries(performance_patch PRIVATE tgl::plugin_api winmm psapi)
 # Link map next to the DLL: sample_profiler writes our own leaves as offsets (cp+0x...), and
 # docs/tools/scripts/annotate_samples.sh names them from this file.
 target_link_options(performance_patch PRIVATE "/MAP:$<TARGET_FILE_DIR:performance_patch>/performance_patch.map")

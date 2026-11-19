@@ -38,6 +38,7 @@ constexpr Key kKeys[] = {
     {"parallel_decisions", nullptr, &Config::parallel_decisions},
     {"parallel_events", nullptr, &Config::parallel_events},
     {"state_checksum", &Config::state_checksum, nullptr},
+    {"build_checksum", &Config::build_checksum, nullptr},
     {"oos_log", &Config::oos_log, nullptr},
     {"pin_fpu", &Config::pin_fpu, nullptr},
     {"fpu_precision", nullptr, &Config::fpu_precision},
