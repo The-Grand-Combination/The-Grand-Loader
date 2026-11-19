@@ -1,3 +1,3 @@
 name = "Performance Patch"
-path = ""
+path = "mod/performance_patch"
 load = "performance_patch/performance_patch.dll"

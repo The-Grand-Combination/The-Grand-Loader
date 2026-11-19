@@ -26,6 +26,7 @@ struct Config {
     int parallel_decisions = 0;         // 0 off, 1 AI decision checks on worker threads, 2 shadow mode (compare only)
     int parallel_events = 0;            // 0 off, 1 event scan triggers on worker threads, 2 shadow mode (compare only)
     bool state_checksum = false;        // multiplayer: append state hashes to the daily sync vector
+    bool build_checksum = false;        // multiplayer: the game's checksum also covers the plugin files and settings
     bool oos_log = false;               // multiplayer: log which element of the sync vector differed
     bool pin_fpu = false;               // multiplayer: fixed x87 control word and MXCSR at every tick
     int fpu_precision = 24;             // with pin_fpu: 24 (what Direct3D leaves on Windows) or 53

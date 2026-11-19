@@ -28,6 +28,7 @@ Every player of a game must use the same values.
 | option | what it does |
 |---|---|
 | [`state_checksum`](state-checksum.md) | adds hashes of the game state to the daily sync check, so a desync is reported the day it happens |
+| [`build_checksum`](build-checksum.md) | the game's checksum (menu and lobby) also covers the plugin DLLs and their settings, so a player with other plugin files is refused |
 | [`oos_log`](oos-log.md) | names the element of the sync check that differed, in `the_grand_loader.log` |
 | [`pin_fpu`, `fpu_precision`](pin-fpu.md) | fixes the floating-point control registers at every tick, so all machines compute alike |
 | [`fix_rng_resync`](fix-rng-resync.md) | on a sync mismatch, realigns the random generator to the host's position instead of restarting it |

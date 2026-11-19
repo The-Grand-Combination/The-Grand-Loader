@@ -13,6 +13,7 @@
 #include "features/multiplayer/fpu_pin.h"
 #include "features/multiplayer/host_wait.h"
 #include "features/multiplayer/net_log.h"
+#include "features/multiplayer/build_checksum.h"
 #include "features/multiplayer/oos_log.h"
 #include "features/multiplayer/oos_notice.h"
 #include "features/multiplayer/oos_test.h"
@@ -87,6 +88,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
 
     // Multiplayer. oos_notice is called by sync_check; both, and oos_test, use world+0xBA8.
     cp::features::install_state_checksum(config);
+    cp::features::install_build_checksum(config);
     cp::features::install_oos_log(config);
     cp::features::install_oos_notice(config);
     cp::features::install_sync_check(config);

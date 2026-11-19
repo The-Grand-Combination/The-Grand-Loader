@@ -151,6 +151,8 @@ va,name,conf,area,src,note
 0x009DA4B0,HistoryDb_LoadDirRecursive,C,checksum,re,
 0x009DA400,File_Checksum,C,checksum,re,
 0x009939A0,FileStream_ChecksumFletcher,C,checksum,re,
+0x009DA9A0,Checksum_ToString,C,checksum,cp,"(context+0x20, std::string* out): four letters from v = [ctx+0x2C] + [ctx+0x30]: 'A' + |v % 26|, then of v >> 4, v >> 8, v >> 12. Main menu, save screens, server.cpp"
+0x00A64130,Server_CheckPeerChecksum,I,checksum,cp,"server.cpp: builds Checksum_ToString and logs 'Other Version' for a peer whose letters differ"
 0x0068F340,Vector_Equals,C,util,cp,"(ECX = a, EAX = b) vector<int>: returns 1 when sizes or any element differ, 0 when equal"
 0x00676500,ResignCommand_Handle,C,ui,re,"compares the command with ""RESIGN""; calls [this+8]->vt[0x114/4]"
 0x0067D940,Engine_Shutdown,I,engine,re,

@@ -16,6 +16,22 @@ There are two unrelated checksums.
 2. **Runtime state checksum**: compared inside `Update_World_and_Advance_Time` ("Checksum: ",
    `0x00E0AA1C`; vector compare `Vector_Equals` `0x0068F340`, mismatch branch at `0x006831A0`).
 
+## The letters and the lobby (2026-11-08)
+
+- `HistoryDb_Init` (`stdcall (context)`, `RET 4`) is called once, from `EU3App_LoadResources`:
+  `PUSH EDI; CALL HistoryDb_Init` at `0x0063740D` (`E8 8E 03 00 00`). EDI is the checksum context. **[C]**
+- Each file adds its checksum to the int at `context+0x30`: `[ctx+0x30] += File_Checksum(...)`. **[C]**
+- `Checksum_ToString` (`0x009DA9A0`, `(context+0x20, std::string* out)`) makes the four letters from
+  `v = [ctx+0x2C] + [ctx+0x30]`: `'A' + |v % 26|`, then the same of `v >> 4`, `v >> 8` and `v >> 12`.
+  Only the low 16 bits matter, in overlapping groups. **[C]**
+- The letters are made when needed, never stored: at the end of `HistoryDb_Init` ("Checksum is "), by
+  the menu and save screens (`FUN_007599E0`, `FUN_0076B4B0`, `FUN_00778D40`), and by `server.cpp`
+  (`Server_CheckPeerChecksum` `0x00A64130`), which logs "Other Version" for a peer with other letters.
+  **[C]** for the calls, **[I]** that this is what refuses the peer.
+- The `CBackEndIdler` counter above increments the same `context+0x30`.
+- Patch `build_checksum`: after the `CALL HistoryDb_Init`, it adds a fingerprint of the plugin DLLs and
+  their settings to `context+0x30`. Plugin files then count like game files.
+
 ## Resign -> results -> EXIT changes the checksum
 
 The constructor of `CBackEndIdler` / `CReloadDispatcher` (loads `interface/backend.gui`) increments a
