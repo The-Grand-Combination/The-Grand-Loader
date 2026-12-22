@@ -11,15 +11,16 @@
 #include "hooks/thunk.h"
 #include "log.h"
 
-// v2game.exe 3.04 (docs/re/systems/performance.md). Each scan iterates the other countries that have provinces
-// and reads `self+0xBE8[other]`, the relation object of the pair; the samples sit right after the first
-// read of that object:
+// v2game.exe 3.04 (docs/re/systems/performance.md). Each scan iterates the other countries that have
+// provinces and reads `self+0xBE8[other]`, the relation object of the pair; the samples sit right after the
+// first read of that object:
 //
 //   Country_Recalculate (0x00515490, stdcall 1)      from Country_PrePass, CALL at 0x005089DB
 //       reads rel +0x08 +0x0C +0x20 +0x24 +0x28 +0x34 +0x38 +0x70; stall after CMP [rel+0x20] (0x00515FCB)
 //   FUN_00522CF0 (stdcall 2, market capacity)          from Market_AddRealDemand, CALL at 0x00487483
 //       reads rel +0x34; stall after CMP [rel+0x34] (0x00522E23)
-//   CountryRelation_DailyPurge (0x0092E290, stdcall 1) from Country_DailyUpdate's pair loop, CALL at 0x0050AC44
+//   CountryRelation_DailyPurge (0x0092E290, stdcall 1) from Country_DailyUpdate's pair loop, CALL at
+//   0x0050AC44
 //       top level reads rel +0x50 +0xA8 +0x2C +0x30 +0x28 +0x20 only; every other access is inside a
 //       branch taken when one of them is non-zero, so with all six zero the call does nothing
 //
@@ -49,7 +50,8 @@ uintptr_t g_recalc = 0;
 uintptr_t g_market = 0;
 uintptr_t g_purge = 0;
 uintptr_t g_country_manager_slot = 0;
-bool g_relations_enabled = false;  // prefetch_relations installed (prefetch_all_relations is a no-op otherwise)
+// prefetch_relations installed (prefetch_all_relations is a no-op otherwise)
+bool g_relations_enabled = false;
 uintptr_t g_purge_self = 0;  // country whose relations the purge loop last prefetched
 uint8_t g_skip_purge = 0;
 
@@ -157,8 +159,9 @@ uint8_t __stdcall before_purge(uintptr_t rel, uintptr_t self) {
         g_purge_self = self;
         prefetch_relations(self, kPurgeOffsets, 3);
     }
-    return read<uint32_t>(rel + 0x50) == 0 && read<uint32_t>(rel + 0xA8) == 0 && read<uint32_t>(rel + 0x2C) == 0 &&
-           read<uint32_t>(rel + 0x30) == 0 && read<uint32_t>(rel + 0x28) == 0 && read<uint32_t>(rel + 0x20) == 0;
+    return read<uint32_t>(rel + 0x50) == 0 && read<uint32_t>(rel + 0xA8) == 0 &&
+           read<uint32_t>(rel + 0x2C) == 0 && read<uint32_t>(rel + 0x30) == 0 &&
+           read<uint32_t>(rel + 0x28) == 0 && read<uint32_t>(rel + 0x20) == 0;
 }
 
 // Stack at entry: [ret][arg1][arg2]. After CP_SAVE_ALL (CP_SAVED_ALL_BYTES = 164) arg1 is at
@@ -212,7 +215,8 @@ __declspec(naked) void purge_thunk() {
 // Two passes: the array pointers' lines, then the elements.
 constexpr uint32_t kPairCallRva = 0x10B6B9;
 constexpr uint32_t kPairRva = 0x12FCD0;
-constexpr uint32_t kWorldLiving = game::kWorldLiving;  // vector<CCountry*> walked by FUN_0052FCD0 and FUN_00522CF0
+// vector<CCountry*> walked by FUN_0052FCD0 and FUN_00522CF0
+constexpr uint32_t kWorldLiving = game::kWorldLiving;
 constexpr uint32_t kCountryPairArray = 0x1580;
 
 uintptr_t g_pair = 0;
@@ -229,7 +233,8 @@ void __stdcall before_pair(uintptr_t country) {
     }
     for (uintptr_t it = begin; it < end; it += 4) {
         uintptr_t other = read<uint32_t>(it);
-        _mm_prefetch(reinterpret_cast<const char*>(read<uint32_t>(other + kCountryPairArray) + self * 8), _MM_HINT_T0);
+        _mm_prefetch(reinterpret_cast<const char*>(read<uint32_t>(other + kCountryPairArray) + self * 8),
+                     _MM_HINT_T0);
     }
 }
 
@@ -310,7 +315,8 @@ void install_relations_prefetch(const Config& config) {
     };
     int active = 0;
     for (const Site& s : sites) {
-        if (hooks::redirect_call(hooks::exe_addr(s.call_rva), s.target, reinterpret_cast<uintptr_t>(s.thunk))) {
+        if (hooks::redirect_call(hooks::exe_addr(s.call_rva), s.target,
+                                 reinterpret_cast<uintptr_t>(s.thunk))) {
             active++;
         } else {
             logf("prefetch_relations: call site %08X (%s) not recognised or already hooked, skipped",
@@ -318,7 +324,7 @@ void install_relations_prefetch(const Config& config) {
         }
     }
     if (active == 0) {
-        logf("prefetch_relations: off (every site taken)");
+        log_off("prefetch_relations: off (every site taken)");
         return;  // g_relations_enabled stays false: country_prepass's dead-tag prefetch is a no-op too
     }
     g_relations_enabled = true;
@@ -334,7 +340,7 @@ void install_ai_relations_prefetch(const Config& config) {
     g_ai_scan = hooks::exe_addr(kAiScanRva);
     if (!hooks::replace_pointer(hooks::exe_addr(kAiScanSlotRva), g_ai_scan,
                                 reinterpret_cast<uintptr_t>(&ai_scan_thunk))) {
-        logf("prefetch_ai_relations: vtable slot %08X not recognised or already hooked, feature off",
+        log_off("prefetch_ai_relations: vtable slot %08X not recognised or already hooked, feature off",
              hooks::listing_va(kAiScanSlotRva));
         return;
     }

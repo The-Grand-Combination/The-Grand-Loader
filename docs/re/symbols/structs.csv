@@ -214,7 +214,7 @@ CProvince,0xD8,constructions,list,C,cp,"head, tail +0xDC, count +0xE0; nodes {en
 CProvince,0x110,foreignInvestBlock,u32,?,cp,must be 0 for a foreign railroad investment
 CProvince,0x118,buildings,vector<CProvinceBuilding*>,C,cp,indexed by CBuilding+0x134
 CProvince,0x128,ownerTag,char[4],C,cp,index at +0x12C
-CProvince,0x158,coastal,u32,I,cp,read as a 32-bit int != 0 by the port check of Building_CanBuildInProvince
+CProvince,0x158,port,CPort*,C,cp,"created by Map_ParsePositionsProvince only when the naval_base point of positions.txt is a water pixel, else null; Building_CanBuildInProvince and FUN_004B8B00 test it for null, AI_UnitPortSeaZone does not"
 CProvince,0x2B8,infrastructure,i32,C,cp,shown by the infrastructure tooltip
 CCountry,0x1184,stockpile,ptr,I,cp,passed to Building_ComputeExpandCost
 CCountry,0xE70,constructionCostModifier,i32,I,cp,
@@ -495,3 +495,5 @@ CShieldObject,0x1A0,atlas,FlagAtlas*,C,cp,CShieldObject_SetAtlas
 CGovernmentEffect,0x20,government,CGovernment*,C,cp,CGovernmentEffect_Parse
 CSetCountryFlagEffect,0x20,name,std::string,C,cp,"0x3C bytes; CClrCountryFlagEffect has the same layout; both Execute read only +0x20 and the scope's country (+0x0C)"
 CFlagsNode,0x00,entry,CFlagEntry*,C,cp,"CFlags tree node (CFlags_WriteSet): left +0x08, next +0x0C, right +0x10"
+CPort,0x18,seaProvince,u32,C,cp,index of the sea province the port opens on (the water pixel's province)
+CUnit,0xDC,location,CProvince*,I,cp,read by AI_UnitPortSeaZone; with +0xC4 owner index

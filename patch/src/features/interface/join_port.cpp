@@ -141,8 +141,9 @@ void install_join_port(const Config& config) {
     }
     g_request = hooks::exe_addr(kRequestRva);
     if (!hooks::expect_bytes(hooks::exe_addr(kPortPushRva), kPortPushBytes, sizeof(kPortPushBytes)) ||
-        !hooks::redirect_call(hooks::exe_addr(kCallRva), g_request, reinterpret_cast<uintptr_t>(&request_thunk))) {
-        logf("join_port: join dialog site %08X not recognised, off", hooks::listing_va(kCallRva));
+        !hooks::redirect_call(hooks::exe_addr(kCallRva), g_request,
+                              reinterpret_cast<uintptr_t>(&request_thunk))) {
+        log_off("join_port: join dialog site %08X not recognised, off", hooks::listing_va(kCallRva));
         return;
     }
     g_assign = hooks::exe_addr(game::kStringAssignRva);

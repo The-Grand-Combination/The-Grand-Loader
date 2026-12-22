@@ -72,7 +72,7 @@ void on_tick() {
 
 void install_year_timer() {
     if (!hooks::on_hourly_tick(&on_tick)) {
-        logf("year_timer: hourly tick hook unavailable, off");
+        log_off("year_timer: hourly tick hook unavailable, off");
         return;
     }
     logf("year_timer: active, one line per game year");

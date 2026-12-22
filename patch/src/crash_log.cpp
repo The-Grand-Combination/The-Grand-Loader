@@ -47,7 +47,8 @@ const char* code_name(DWORD code) {
         case EXCEPTION_PRIV_INSTRUCTION: return "privileged instruction";
         case EXCEPTION_IN_PAGE_ERROR: return "in-page error";
         case kFatalAppExit:
-            return "abort() (STATUS_FATAL_APP_EXIT: terminate() after an uncaught C++ exception, or a CRT assert)";
+            return "abort() (STATUS_FATAL_APP_EXIT: terminate() after an uncaught C++ exception, or a CRT "
+                   "assert)";
         default: return "exception";
     }
 }
@@ -153,8 +154,10 @@ void log_fault_location(DWORD code, uintptr_t eip) {
     }
     HMODULE module = nullptr;
     char path[MAX_PATH] = "?";
-    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                           reinterpret_cast<LPCSTR>(eip), &module) && module) {
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCSTR>(eip), &module) &&
+        module) {
         GetModuleFileNameA(module, path, MAX_PATH);
     }
     const char* name = path;
@@ -171,16 +174,18 @@ void log_fatal(const EXCEPTION_POINTERS* info, LONG ordinal) {
     DWORD code = info->ExceptionRecord->ExceptionCode;
     if (code == EXCEPTION_STACK_OVERFLOW) {
         // The guard page is gone: no formatting buffers on this stack.
-        host().log(&host(), "crash: stack overflow on the faulting thread (no details: the stack is exhausted)");
+        host().log(&host(),
+                   "crash: stack overflow on the faulting thread (no details: the stack is exhausted)");
         return;
     }
     const CONTEXT* c = info->ContextRecord;
-    logf("crash: report %ld of %ld (a report followed by more game output was a fault the game handled)", ordinal,
-         kMaxFatalReports);
+    logf("crash: report %ld of %ld (a report followed by more game output was a fault the game handled)",
+         ordinal, kMaxFatalReports);
     log_fault_location(code, c->Eip);
     logf("crash:   thread %lu (%s)", GetCurrentThreadId(), thread_label());
     if (code == EXCEPTION_ACCESS_VIOLATION && info->ExceptionRecord->NumberParameters >= 2) {
-        logf("crash:   %s address %08X", info->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading",
+        logf("crash:   %s address %08X",
+             info->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading",
              static_cast<unsigned>(info->ExceptionRecord->ExceptionInformation[1]));
     }
     logf("crash:   eax=%08X ebx=%08X ecx=%08X edx=%08X esi=%08X edi=%08X ebp=%08X esp=%08X", c->Eax, c->Ebx,

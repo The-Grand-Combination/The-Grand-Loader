@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <fstream>
+#include <mutex>
+#include <optional>
 #include <set>
 #include <string_view>
 
@@ -104,9 +106,10 @@ std::vector<std::wstring> csv_files(const std::wstring& folder) {
     return names;
 }
 
-}  // namespace
+using Texts = std::map<std::string, std::string>;
 
-std::map<std::string, std::string> read_localisation(const std::vector<std::string>& keys) {
+// The definitions of `keys` in the files; the ones without a definition are missing.
+Texts read_files(const std::vector<std::string>& keys) {
     std::map<std::string, std::string> found;
     std::set<std::string> wanted(keys.begin(), keys.end());
 
@@ -148,6 +151,36 @@ std::map<std::string, std::string> read_localisation(const std::vector<std::stri
                 }
                 found[key] = value;
             }
+        }
+    }
+    return found;
+}
+
+}  // namespace
+
+Texts read_localisation(const std::vector<std::string>& keys) {
+    // Every key asked for so far; no text = no definition. Function-local statics: first used from a hook,
+    // never under the loader lock (docs/CODING.md, 1).
+    static std::mutex mutex;
+    static std::map<std::string, std::optional<std::string>> known;
+    std::lock_guard<std::mutex> lock(mutex);
+    std::vector<std::string> unread;
+    for (const std::string& key : keys) {
+        if (!known.count(key)) {
+            unread.push_back(key);
+        }
+    }
+    if (!unread.empty()) {
+        Texts read = read_files(unread);
+        for (const std::string& key : unread) {
+            auto it = read.find(key);
+            known[key] = it == read.end() ? std::nullopt : std::optional<std::string>(it->second);
+        }
+    }
+    Texts found;
+    for (const std::string& key : keys) {
+        if (const std::optional<std::string>& text = known[key]) {
+            found[key] = *text;
         }
     }
     return found;

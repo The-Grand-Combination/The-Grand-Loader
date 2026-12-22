@@ -14,7 +14,7 @@ using ConsoleHandler = std::string (*)(const std::vector<std::string>& args, boo
 
 // Adds a command to every console the game builds from now on (at most 8; `arg_names` at most 10, for the
 // game's usage line). The strings must be static. False when the console hook could not be installed.
-bool add_console_command(const char* name, const char* description, std::initializer_list<const char*> arg_names,
-                         ConsoleHandler handler);
+bool add_console_command(const char* name, const char* description,
+                         std::initializer_list<const char*> arg_names, ConsoleHandler handler);
 
 }  // namespace se::game

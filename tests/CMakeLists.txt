@@ -1,0 +1,14 @@
+# Unit tests of the code that does not need the game: the ini reader, the shared settings of the lobby
+# checksum, the script tokenizer and the call hooks (on a buffer of our own). build.cmd runs them.
+add_executable(tgl_tests
+    main.cpp
+    test_hooks.cpp
+    test_ini.cpp
+    test_script_text.cpp
+    ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/build_settings.cpp
+    ${CMAKE_SOURCE_DIR}/script_extender/src/game/script_text.cpp
+)
+target_include_directories(tgl_tests PRIVATE . ${CMAKE_SOURCE_DIR}/patch/src ${CMAKE_SOURCE_DIR}/script_extender/src)
+target_link_libraries(tgl_tests PRIVATE tgl::support)
+target_compile_definitions(tgl_tests PRIVATE REPOSITORY_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME tgl_tests COMMAND tgl_tests)

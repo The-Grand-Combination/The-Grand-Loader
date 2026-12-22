@@ -92,7 +92,7 @@ void install_clipboard_paste(const Config& config) {
     void* original = hooks::hook_iat(GetModuleHandleW(nullptr), "user32.dll", "DispatchMessageA",
                                      reinterpret_cast<void*>(&dispatch_hook));
     if (!original) {
-        logf("clipboard_paste: DispatchMessageA import not found, off");
+        log_off("clipboard_paste: DispatchMessageA import not found, off");
         return;
     }
     g_dispatch = reinterpret_cast<DispatchFn>(original);

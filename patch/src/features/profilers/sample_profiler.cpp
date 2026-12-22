@@ -32,8 +32,8 @@ extern "C" IMAGE_DOS_HEADER __ImageBase;  // this DLL's own base (MSVC linker sy
 //   3. counts the whole stack (leaf + return addresses) as one entry of a collapsed-stack table.
 //
 // Addresses are written as static VAs of the 3.04 listing (image base 0x00400000): the exe is relocated
-// by ASLR at runtime, so runtime addresses would not match docs/re/decomp. Each sample is weighted by the real
-// time since the previous one. Totals are cumulative from the first game day (reset when the date jumps,
+// by ASLR at runtime, so runtime addresses would not match docs/re/decomp. Each sample is weighted by the
+// real time since the previous one. Totals are cumulative from the first game day (reset when the date jumps,
 // i.e. a load) and rewritten to performance_patch_samples.tsv every 30 days.
 
 namespace cp::features {
@@ -42,7 +42,8 @@ namespace {
 
 constexpr uint32_t kTextBeginRva = 0x001000;  // .text of v2game.exe 3.04
 constexpr uint32_t kTextEndRva = 0x88911A;
-constexpr uint32_t kMaxFunctionSpan = 0x40000;  // a CALL rel32 target must lie this close below the callee frame
+// a CALL rel32 target must lie this close below the callee frame
+constexpr uint32_t kMaxFunctionSpan = 0x40000;
 constexpr int32_t kReportEveryDays = 30;
 constexpr double kPauseGapMs = 2000.0;
 constexpr size_t kStackCopyBytes = 16 * 1024;
@@ -54,7 +55,8 @@ constexpr size_t kPoolWords = 12u << 20;  // 48 MB of frames (~300 k stacks of ~
 constexpr int kMaxModules = 64;
 constexpr uint32_t kModuleTag = 0xF0000000u;  // leaf in another module: kModuleTag | module index
 constexpr uint32_t kUnknownLeaf = 0xFFFFFFFFu;
-constexpr uint32_t kOwnTag = 0xE0000000u;      // leaf in performance_patch.dll: kOwnTag | RVA (resolve with its .map)
+// leaf in performance_patch.dll: kOwnTag | RVA (resolve with its .map)
+constexpr uint32_t kOwnTag = 0xE0000000u;
 
 struct StackEntry {
     uint64_t hash;
@@ -197,7 +199,8 @@ uint32_t module_leaf(uintptr_t eip) {
     HMODULE h = nullptr;
     // Looked up without a reference; a module is pinned once below, when it is first added, because the
     // export names point into its image.
-    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                             reinterpret_cast<LPCWSTR>(eip), &h) ||
         !h) {
         return kUnknownLeaf;
@@ -228,7 +231,7 @@ uint32_t module_leaf(uintptr_t eip) {
     uint32_t rva = static_cast<uint32_t>(eip - base);
     auto it = std::upper_bound(exports.begin(), exports.end(), rva,
                                [](uint32_t v, const Export& e) { return v < e.rva; });
-    uint32_t export_id = it == exports.begin() ? 0 : static_cast<uint32_t>(it - exports.begin());  // index + 1
+    uint32_t export_id = it == exports.begin() ? 0 : static_cast<uint32_t>(it - exports.begin()); // index + 1
     if (export_id > 0xFFFF) {
         export_id = 0;
     }
@@ -332,9 +335,10 @@ void report(int32_t day) {
         logf("sample_profiler: cannot write performance_patch_samples.tsv");
         return;
     }
-    fprintf(out, "# performance_patch sample profile v3, v2game.exe 3.04 "
-                 "(runtime base %08X, written as listing VAs), interval %d ms, "
-                 "%d days (day %d to %d, year %d), %llu samples, %.1f ms/day sampled, %u stacks, %llu dropped\n",
+    fprintf(out,
+            "# performance_patch sample profile v3, v2game.exe 3.04 "
+            "(runtime base %08X, written as listing VAs), interval %d ms, "
+            "%d days (day %d to %d, year %d), %llu samples, %.1f ms/day sampled, %u stacks, %llu dropped\n",
             static_cast<unsigned>(g_exe_base), g_interval_ms, days, g_first_day, day, day / 365 - 5000,
             static_cast<unsigned long long>(g_samples), ms(g_sampled_ticks) / days, g_stack_count,
             static_cast<unsigned long long>(g_dropped));
@@ -379,7 +383,8 @@ void report(int32_t day) {
     fclose(out);
     logf("sample_profiler: %d days (year %d), %llu samples, %.1f ms/day sampled, %u stacks "
          "-> performance_patch_samples.tsv",
-         days, day / 365 - 5000, static_cast<unsigned long long>(g_samples), ms(g_sampled_ticks) / days, g_stack_count);
+         days, day / 365 - 5000, static_cast<unsigned long long>(g_samples), ms(g_sampled_ticks) / days,
+         g_stack_count);
 }
 
 DWORD WINAPI sampler_main(void*) {
@@ -448,12 +453,12 @@ void start_on_game_thread() {
     g_pool = static_cast<uint32_t*>(
         VirtualAlloc(nullptr, sizeof(uint32_t) * kPoolWords, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
     if (!g_stacks || !g_pool) {
-        logf("sample_profiler: cannot allocate the stack tables, feature off");
+        log_off("sample_profiler: cannot allocate the stack tables, feature off");
         return;
     }
     if (!DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_game_thread,
                          THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, 0)) {
-        logf("sample_profiler: cannot open the game thread, feature off");
+        log_off("sample_profiler: cannot open the game thread, feature off");
         return;
     }
     const NT_TIB* tib = reinterpret_cast<const NT_TIB*>(NtCurrentTeb());
@@ -463,14 +468,14 @@ void start_on_game_thread() {
     g_stack_lo = reinterpret_cast<uintptr_t>(mbi.AllocationBase);
     HANDLE t = CreateThread(nullptr, 0, &sampler_main, nullptr, 0, nullptr);
     if (!t) {
-        logf("sample_profiler: cannot create the sampler thread, feature off");
+        log_off("sample_profiler: cannot create the sampler thread, feature off");
         return;
     }
     SetThreadPriority(t, THREAD_PRIORITY_HIGHEST);
     CloseHandle(t);
-    logf("sample_profiler: sampling thread %lu every %d ms (exe at %08X, stack %08X-%08X)", GetCurrentThreadId(),
-         g_interval_ms, static_cast<unsigned>(g_exe_base), static_cast<unsigned>(g_stack_lo),
-         static_cast<unsigned>(g_stack_hi));
+    logf("sample_profiler: sampling thread %lu every %d ms (exe at %08X, stack %08X-%08X)",
+         GetCurrentThreadId(), g_interval_ms, static_cast<unsigned>(g_exe_base),
+         static_cast<unsigned>(g_stack_lo), static_cast<unsigned>(g_stack_hi));
 }
 
 }  // namespace
@@ -489,7 +494,7 @@ void install_sample_profiler(const Config& config) {
     g_text_end = hooks::exe_addr(kTextEndRva);
     g_report_path = std::wstring(host().game_dir) + L"\\performance_patch_samples.tsv";
     if (!hooks::on_hourly_tick(&start_on_game_thread)) {
-        logf("sample_profiler: hourly tick hook unavailable, feature off");
+        log_off("sample_profiler: hourly tick hook unavailable, feature off");
         return;
     }
     logf("sample_profiler: will start on the first game tick, every %d ms "

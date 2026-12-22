@@ -4,6 +4,7 @@
 #include <cstring>
 #include <string>
 
+#include "game/offsets.h"
 #include "hooks/memory.h"
 
 // Reading game objects. Layouts and addresses: docs/re/symbols (structs.csv, globals.csv).
@@ -11,17 +12,11 @@
 namespace se::game {
 
 constexpr uint32_t kWorld = 0x012588E8;           // g_world
-constexpr uint32_t kCountryManager = 0x012587E4;  // g_countryManager: +4 CCountry* array
 constexpr uint32_t kBuildingDb = 0x0125CE80;      // g_buildingDb
 
 // World
-constexpr uint32_t kWorldProvinces = 0xACC;  // CProvince** indexed by province id
-constexpr uint32_t kWorldIdler = 0xB24;      // CInGameIdler*
-constexpr uint32_t kWorldPlayerTag = 0xB5C;
-constexpr uint32_t kWorldPlayerIndex = 0xB60;
 // g_buildingDb, CBuilding
 constexpr uint32_t kDbProvinceBuildings = 0x1C;  // vector<CBuilding*>, indexed by CBuilding+0x134
-constexpr uint32_t kBuildingName = 0x20;         // std::string (VS2010)
 
 template <class T>
 T read(uintptr_t at) {
@@ -44,7 +39,9 @@ inline uintptr_t country(int index) {
     return read<uintptr_t>(countries + static_cast<uint32_t>(index) * 4);
 }
 
-inline uintptr_t province(uint32_t id) { return read<uintptr_t>(read<uintptr_t>(world() + kWorldProvinces) + id * 4); }
+inline uintptr_t province(uint32_t id) {
+    return read<uintptr_t>(read<uintptr_t>(world() + kWorldProvinces) + id * 4);
+}
 
 // The province buildings of buildings.txt in file order (empty before the game data is loaded).
 inline Range province_buildings() {
@@ -77,7 +74,8 @@ struct GameString {
     // A copy of the game string at `at`.
     static std::string copy(uintptr_t at) {
         auto length = read<uint32_t>(at + 0x10);
-        const char* text = read<uint32_t>(at + 0x14) > 15 ? read<const char*>(at) : reinterpret_cast<const char*>(at);
+        const char* text =
+            read<uint32_t>(at + 0x14) > 15 ? read<const char*>(at) : reinterpret_cast<const char*>(at);
         return std::string(text, length);
     }
 };

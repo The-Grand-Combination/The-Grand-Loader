@@ -17,6 +17,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 if(MSVC)
     add_compile_options(/W4 /permissive- /utf-8 /Zc:__cplusplus)
+    option(TGL_WARNINGS_AS_ERRORS "Fail the build on any warning" ON)
+    if(TGL_WARNINGS_AS_ERRORS)
+        add_compile_options(/WX)
+    endif()
     add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 endif()
 
@@ -25,13 +29,19 @@ endif()
 option(TGL_BUILD_LOADER "Build The Grand Loader (dinput8.dll)" ON)
 option(BUILD_PERFORMANCE_PATCH "Build the Victoria II Performance Patch plugin" ON)
 option(BUILD_SCRIPT_EXTENDER "Build the Victoria II Script Extender for TGC plugin" ON)
+option(TGL_BUILD_TESTS "Build the unit tests of the code that does not need the game" ON)
 
 add_subdirectory(launcher)  # always: it also defines the plugin ABI target (tgl::plugin_api)
+add_subdirectory(common)    # tgl::support, linked into both plugins
 if(BUILD_PERFORMANCE_PATCH)
     add_subdirectory(patch)
 endif()
 if(BUILD_SCRIPT_EXTENDER)
     add_subdirectory(script_extender)
+endif()
+if(TGL_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()
 
 # Release packages: `cpack --preset x86-release` writes one zip per component into out/release/:

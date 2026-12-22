@@ -9,7 +9,8 @@ namespace se::game {
 
 // Vtable slots shared by every effect class (14 slots; the RTTI locator at [-1]).
 constexpr uint32_t kEffectSlots = 14;
-constexpr uint32_t kEffectSlotTooltip = 9;   // thiscall (std::string* out, scope, std::string by value, int), RET 0x28
+// thiscall (std::string* out, scope, std::string by value, int), RET 0x28
+constexpr uint32_t kEffectSlotTooltip = 9;
 constexpr uint32_t kEffectSlotExecute = 11;  // thiscall (scope, ?), RET 8
 
 // A builder gets every token the factory sees; for one of its own it builds the effect (usually with

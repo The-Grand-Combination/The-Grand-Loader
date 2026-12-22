@@ -43,19 +43,11 @@
 #include "log.h"
 #include "parallel/trigger_locks.h"
 
-namespace {
-const TGL_HostApi* g_host = nullptr;
-}
-
-namespace cp {
-const TGL_HostApi& host() { return *g_host; }
-}  // namespace cp
-
 extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     if (!host || host->api_version != TGL_PLUGIN_API_VERSION || host->struct_size < sizeof(TGL_HostApi)) {
         return 1;
     }
-    g_host = host;
+    tgl::set_host(host);
     cp::hooks::set_exe_base(host->exe_base);
     cp::logf("Victoria II Performance Patch %s", PERFORMANCE_PATCH_VERSION);
 
@@ -103,7 +95,8 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_tech_window_guard(config);
     cp::features::install_modifier_guard(config);
     cp::features::install_state_guard(config);
-    cp::features::install_ghost_units(config);  // chains onto the CALL DayTick after state_checksum: runs first
+    cp::features::install_ghost_units(
+        config);  // chains onto the CALL DayTick after state_checksum: runs first
     cp::features::install_borderless_fullscreen(config);
     cp::features::install_edge_scroll_fix(config);
 
@@ -112,6 +105,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_last_ip(config);
     cp::features::install_join_port(config);
     cp::features::install_chat_lines(config);
+    tgl::log_off_summary();
     return 0;
 }
 

@@ -157,7 +157,7 @@ LRESULT CALLBACK lock_proc(HWND window, UINT msg, WPARAM wparam, LPARAM lparam) 
 void start_lock(HWND window) {
     RAWINPUTDEVICE device = {0x01, 0x02, 0, window};  // generic desktop, mouse; legacy messages kept
     if (!RegisterRawInputDevices(&device, 1, sizeof(device))) {
-        logf("edge_scroll_lock: raw mouse input unavailable (error %lu), off", GetLastError());
+        log_off("edge_scroll_lock: raw mouse input unavailable (error %lu), off", GetLastError());
         g_lock_pull = 0;
         return;
     }
@@ -166,7 +166,8 @@ void start_lock(HWND window) {
     LONG_PTR proc = reinterpret_cast<LONG_PTR>(&lock_proc);
     g_original_proc = reinterpret_cast<WNDPROC>(g_unicode ? SetWindowLongPtrW(window, GWLP_WNDPROC, proc)
                                                           : SetWindowLongPtrA(window, GWLP_WNDPROC, proc));
-    logf("edge_scroll_lock: active, the cursor stays in the game view until pushed %d mouse counts past an edge",
+    logf("edge_scroll_lock: active, the cursor stays in the game view until pushed %d mouse counts past an "
+         "edge",
          g_lock_pull);
 }
 
@@ -225,8 +226,8 @@ void __cdecl force_borderless(uintptr_t app) {
     }
     s[kSettingsFullScreen] = 0;
     s[kSettingsBorderless] = 1;
-    logf("borderless_fullscreen: settings %dx%d fullScreen=%d borderless=%d -> %dx%d borderless window", old_width,
-         old_height, was_fullscreen ? 1 : 0, was_borderless ? 1 : 0, width, height);
+    logf("borderless_fullscreen: settings %dx%d fullScreen=%d borderless=%d -> %dx%d borderless window",
+         old_width, old_height, was_fullscreen ? 1 : 0, was_borderless ? 1 : 0, width, height);
 }
 
 // In place of CALL App_CreateWindow: ECX = app.
@@ -286,7 +287,8 @@ void install_borderless_fullscreen(const Config& config) {
     g_create_window = hooks::exe_addr(kCreateWindowRva);
     if (!hooks::redirect_call(hooks::exe_addr(kCreateWindowCallRva), g_create_window,
                               reinterpret_cast<uintptr_t>(&create_window_thunk))) {
-        logf("borderless_fullscreen: call site %08X not recognised, off", hooks::listing_va(kCreateWindowCallRva));
+        log_off("borderless_fullscreen: call site %08X not recognised, off",
+                hooks::listing_va(kCreateWindowCallRva));
         return;
     }
     logf("borderless_fullscreen: active, the game window is a borderless window at the monitor's size");
@@ -298,8 +300,9 @@ void install_edge_scroll_fix(const Config& config) {
         return;
     }
     g_camera = hooks::exe_addr(kCameraRva);
-    if (!hooks::redirect_call(hooks::exe_addr(kCameraCallRva), g_camera, reinterpret_cast<uintptr_t>(&camera_thunk))) {
-        logf("fix_edge_scroll: call site %08X not recognised, off", hooks::listing_va(kCameraCallRva));
+    if (!hooks::redirect_call(hooks::exe_addr(kCameraCallRva), g_camera,
+                              reinterpret_cast<uintptr_t>(&camera_thunk))) {
+        log_off("fix_edge_scroll: call site %08X not recognised, off", hooks::listing_va(kCameraCallRva));
         return;
     }
     if (!hooks::replace_pointer(hooks::exe_addr(kMouseGetPosSlotRva), hooks::exe_addr(kMouseGetPosRva),

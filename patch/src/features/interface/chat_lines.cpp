@@ -49,7 +49,8 @@ void __cdecl before_expire(uintptr_t chat) {
     if (!list) {
         return;
     }
-    auto count_fn = reinterpret_cast<int(__thiscall*)(uintptr_t)>(game::read32(game::read32(list) + kListCountSlot));
+    auto count_fn =
+        reinterpret_cast<int(__thiscall*)(uintptr_t)>(game::read32(game::read32(list) + kListCountSlot));
     int lines = count_fn(list);
     size_t count = lines > 0 ? static_cast<size_t>(lines) : 0;
     int64_t now = static_cast<int64_t>(util::qpc_ms(util::qpc()));
@@ -92,9 +93,10 @@ void install_chat_lines(const Config& config) {
     g_expire = hooks::exe_addr(kExpireRva);
     uintptr_t compare = hooks::exe_addr(kCompareRva);
     if (!hooks::expect_bytes(compare, kCompareBytes, sizeof(kCompareBytes)) ||
-        !hooks::redirect_call(hooks::exe_addr(kCallSiteRva), g_expire, reinterpret_cast<uintptr_t>(&expire_thunk)) ||
+        !hooks::redirect_call(hooks::exe_addr(kCallSiteRva), g_expire,
+                              reinterpret_cast<uintptr_t>(&expire_thunk)) ||
         !hooks::write_bytes(compare + 3, &kGameSeconds, 1)) {
-        logf("chat_line_seconds: site %08X or %08X not recognised, off", hooks::listing_va(kCallSiteRva),
+        log_off("chat_line_seconds: site %08X or %08X not recognised, off", hooks::listing_va(kCallSiteRva),
              hooks::listing_va(kCompareRva));
         return;
     }

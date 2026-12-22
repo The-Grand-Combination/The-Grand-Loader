@@ -50,9 +50,9 @@ constexpr uint32_t kCBManagerPtrRva = 0xF1ACAC;     // DAT_0131ACAC, +0xC/+0x10 
 constexpr uint32_t kCBTypeCanUse = 0x4C;     // CCasusBelliType::can_use (embedded CAndTrigger)
 constexpr uint32_t kCBTypeName = 0x14;       // std::string (game::GameString)
 constexpr uint32_t kCBTypeAlways = 0x132;    // `always = yes`
-constexpr uint32_t kVtableIsRealType = 0x1C; // CCasusBelliType slot 7
+constexpr uint32_t kVtableIsRealType = 0x1C;  // CCasusBelliType slot 7
 constexpr uint32_t kVtableCanUse = 0x20;     // CCasusBelliType slot 8: bool CanUse(scope) = can_use.Evaluate
-constexpr uint32_t kRelationHeldList = 0x50; // relation object: singly linked list of held CCasusBelli
+constexpr uint32_t kRelationHeldList = 0x50;  // relation object: singly linked list of held CCasusBelli
 constexpr uint32_t kHeldNodeCB = 0x00;       //   node: +0 CCasusBelli*, +8 next
 constexpr uint32_t kHeldNodeNext = 0x08;
 constexpr uint32_t kCBTypeIndex = 0x24;      // CCasusBelli: index of its type in the manager list
@@ -105,7 +105,7 @@ std::vector<AttackerState> g_attackers;
 
 struct Stats {
     uint64_t scans = 0;          // IsAnyCBUsable calls from the AI
-    uint64_t can_use_always = 0; // CanUse calls for live `always` types
+    uint64_t can_use_always = 0;  // CanUse calls for live `always` types
     uint64_t can_use_held = 0;   // CanUse calls for held, non-`always` types
     uint64_t hits = 0;           // scans that returned true
     uint64_t scan_ticks = 0;     // sampled
@@ -143,7 +143,8 @@ std::string cb_type_name(uintptr_t type) { return game::string_at(type + kCBType
 bool is_attacker_only(uintptr_t trigger);
 
 bool children_attacker_only(uintptr_t block) {
-    for (uintptr_t it = read32(block + game::kTriggerBlockBegin), end = read32(block + game::kTriggerBlockEnd);
+    for (uintptr_t it = read32(block + game::kTriggerBlockBegin),
+                   end = read32(block + game::kTriggerBlockEnd);
          it < end; it += 4) {
         if (!is_attacker_only(read32(it))) {
             return false;
@@ -191,7 +192,8 @@ void refresh_types() {
         info.real = is_real_type(info.type);
         info.always = read8(info.type + kCBTypeAlways) != 0;
         uintptr_t block = info.type + kCBTypeCanUse;
-        for (uintptr_t it = read32(block + game::kTriggerBlockBegin), end = read32(block + game::kTriggerBlockEnd);
+        for (uintptr_t it = read32(block + game::kTriggerBlockBegin),
+                       end = read32(block + game::kTriggerBlockEnd);
              it < end; it += 4) {
             uintptr_t child = read32(it);
             if (is_attacker_only(child)) {
@@ -283,12 +285,13 @@ void report_window(int32_t last_day) {
     }
     double wall_ms = ms(static_cast<uint64_t>(qpc() - g_window_start_qpc));
     auto ull = [](uint64_t v) { return static_cast<unsigned long long>(v); };
-    logf("cb_cull: days %d-%d (%d days, %.1f ms/day wall): %llu AI CB scans/day in %.2f ms/day (%llu hits/day); "
+    logf("cb_cull: days %d-%d (%d days, %.1f ms/day wall): %llu AI CB scans/day in %.2f ms/day (%llu "
+         "hits/day); "
          "can_use calls/day: %llu for live `always` types, %llu for held types; "
          "pre-pass %.2f ms/day over %llu attacker-days",
-         g_window_start_day, last_day, days, wall_ms / days, ull(g_stats.scans / days), ms(g_stats.scan_ticks) / days,
-         ull(g_stats.hits / days), ull(g_stats.can_use_always / days), ull(g_stats.can_use_held / days),
-         ms(g_stats.prepass_ticks) / days, ull(g_stats.prepass));
+         g_window_start_day, last_day, days, wall_ms / days, ull(g_stats.scans / days),
+         ms(g_stats.scan_ticks) / days, ull(g_stats.hits / days), ull(g_stats.can_use_always / days),
+         ull(g_stats.can_use_held / days), ms(g_stats.prepass_ticks) / days, ull(g_stats.prepass));
 
     std::vector<size_t> order;
     for (size_t i = 0; i < g_stats.can_use_per_type.size() && i < g_types.size(); i++) {
@@ -427,13 +430,13 @@ void install_cb_cull(const Config& config) {
     uintptr_t original_scan = hooks::exe_addr(kIsAnyCBUsableRva);
     if (!hooks::expect_bytes(reinterpret_cast<uintptr_t>(g_scope_ctor), "\x55\x8B\xEC", 3) ||
         !hooks::expect_bytes(original_scan, "\x55\x8B\xEC\x83\xE4\xF8", 6)) {
-        logf("cb_cull: IsAnyCBUsable %08X / CEventScope ctor %08X not recognised, feature off",
+        log_off("cb_cull: IsAnyCBUsable %08X / CEventScope ctor %08X not recognised, feature off",
              hooks::listing_va(kIsAnyCBUsableRva), hooks::listing_va(game::kScopeCtorRva));
         return;
     }
     for (uint32_t site : kScanCallSites) {
         if (!hooks::expect_bytes(hooks::exe_addr(site), "\xE8", 1)) {
-            logf("cb_cull: AI scan call site %08X not recognised, feature off", hooks::listing_va(site));
+            log_off("cb_cull: AI scan call site %08X not recognised, feature off", hooks::listing_va(site));
             return;
         }
     }
@@ -441,11 +444,13 @@ void install_cb_cull(const Config& config) {
     uintptr_t wrapper = reinterpret_cast<uintptr_t>(&is_any_cb_usable_hook);
     for (uint32_t site : kScanCallSites) {
         if (!hooks::redirect_call(hooks::exe_addr(site), original_scan, wrapper)) {
-            logf("cb_cull: AI scan call site %08X does not call IsAnyCBUsable, feature off", hooks::listing_va(site));
+            log_off("cb_cull: AI scan call site %08X does not call IsAnyCBUsable, feature off",
+                    hooks::listing_va(site));
             return;  // an already redirected site still behaves correctly
         }
     }
-    logf("cb_cull: active (one scope pair per target, can_use only for live `always` and held types; %zu attacker-only "
+    logf("cb_cull: active (one scope pair per target, can_use only for live `always` and held types; %zu "
+         "attacker-only "
          "trigger classes), profiling %s",
          g_attacker_only_class_count, g_profiling ? "on" : "off");
 }

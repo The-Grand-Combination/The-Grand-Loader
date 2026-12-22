@@ -112,7 +112,7 @@ WarGoal_IsValid puts it only there, while nested scopes copy the scope itself (s
 
 ## Recipe: a new effect
 
-This is how the Script Extender adds `dismantle = TAG` and `dismantled_by = TAG` (`treaty.cpp`, "Dismantling"):
+This is how the Script Extender adds `dismantle = TAG` and `dismantled_by = TAG` (`treaty/dismantle.cpp`):
 one template, one vtable copy per keyword, and the vtable tells them apart in Execute.
 
 1. **Register a dynamic token.** Call `Token_AddDynamic` `0x009902D0`: cdecl

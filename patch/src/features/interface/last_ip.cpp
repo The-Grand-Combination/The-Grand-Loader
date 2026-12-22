@@ -76,9 +76,11 @@ void install_last_ip(const Config& config) {
     }
     g_assign = hooks::exe_addr(game::kStringAssignRva);
     g_save = hooks::exe_addr(kSettingsSaveRva);
-    if (!hooks::expect_bytes(hooks::exe_addr(kAssignCallRva - sizeof(kLeaBytes)), kLeaBytes, sizeof(kLeaBytes)) ||
-        !hooks::redirect_call(hooks::exe_addr(kAssignCallRva), g_assign, reinterpret_cast<uintptr_t>(&assign_thunk))) {
-        logf("save_last_ip: join dialog site %08X not recognised, off", hooks::listing_va(kAssignCallRva));
+    if (!hooks::expect_bytes(hooks::exe_addr(kAssignCallRva - sizeof(kLeaBytes)), kLeaBytes,
+                             sizeof(kLeaBytes)) ||
+        !hooks::redirect_call(hooks::exe_addr(kAssignCallRva), g_assign,
+                              reinterpret_cast<uintptr_t>(&assign_thunk))) {
+        log_off("save_last_ip: join dialog site %08X not recognised, off", hooks::listing_va(kAssignCallRva));
         return;
     }
     logf("save_last_ip: active, the join address is written to settings.txt when you join");

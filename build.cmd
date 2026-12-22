@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem Builds the drop-in layout into build\ from any shell. Usage: build.cmd [x86-release|x86-debug]
+rem Builds the drop-in layout into build\ and runs the unit tests, from any shell. Usage: build.cmd [x86-release|x86-debug]
 set PRESET=%~1
 if "%PRESET%"=="" set PRESET=x86-release
 
@@ -13,4 +13,5 @@ if not defined VSDIR (
 call "%VSDIR%\VC\Auxiliary\Build\vcvarsall.bat" x86 >nul || exit /b 1
 cd /d "%~dp0"
 cmake --preset %PRESET% || exit /b 1
-cmake --build --preset %PRESET%
+cmake --build --preset %PRESET% || exit /b 1
+ctest --test-dir out\%PRESET% --output-on-failure

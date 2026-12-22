@@ -16,6 +16,7 @@
 #include "game/localisation.h"
 #include "game/objects.h"
 #include "game/script.h"
+#include "game/script_text.h"
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
 #include "log.h"
@@ -32,9 +33,9 @@
 //   texts (<type>_1.._6, _HEADER, _LOG, ...) go from our CSV into the game's localisation table, as
 //   Localize does for a missing key (Localisation_GetOrInsert, then Localisation_AddVariant).
 // - Treaty CBs: common/se_treaty_cbs.txt of the plugin is appended to the cb_types.txt the game would read
-//   (the -mod= folder's, else the game's; game::game_file), into common/se_cb_types.generated.txt, which CBManager_Load then parses
-//   (it clears the CB list first, so a second call cannot add to it). Their names and descriptions come
-//   from our CSV into the game's localisation table, as the message texts do.
+//   (the -mod= folder's, else the game's; game::game_file), into common/se_cb_types.generated.txt, which
+//   CBManager_Load then parses (it clears the CB list first, so a second call cannot add to it). Their names
+//   and descriptions come from our CSV into the game's localisation table, as the message texts do.
 // - "Propose Treaty": after CDiplomacyView_Setup (0x00622270, stdcall (view); its calls at 0x0061BE1B and
 //   0x0061C096) an 18th diplomacy_option is made as Setup makes the 17 (0x00623C41..0x0062410D): from
 //   g_gui by window type (parent: (world+0xB24)->vt[0x3C]), attached to the view's window, placed in the
@@ -67,7 +68,8 @@ constexpr uint32_t kLocalisation = 0x0131C99C;      // g_localisation
 constexpr uint32_t kLocalisationTable = 0x48;
 constexpr uint32_t kStringHashMapFind = 0x00A727A0;     // EAX = table, (const std::string*) -> pair or 0
 constexpr uint32_t kLocalisationGetOrInsert = 0x009AD930;  // ESI = key, EDI = localisation -> value
-constexpr uint32_t kLocalisationAddVariant = 0x009AB900;   // stdcall (value, const std::string* text, selector*)
+// stdcall (value, const std::string* text, selector*)
+constexpr uint32_t kLocalisationAddVariant = 0x009AB900;
 constexpr uint32_t kGuiFinalize = 0x009A4190;
 constexpr uint32_t kAppGfx = 0x11C;
 constexpr uint32_t kAppGui = 0x120;
@@ -108,19 +110,20 @@ constexpr uint32_t kTextBoxString = 0xDC;
 constexpr uint32_t kTextBoxSprite = 0xA0;
 constexpr uint32_t kStringAssignFrom = 0x00408ED0;  // thiscall (const std::string*, pos, count)
 constexpr uint32_t kTextSpriteSetText = 0x00A5ECC0;  // ESI = sprite, (const std::string*, 0)
-// Edit boxes (vtable 0x00E39878: show 0x34, hide 0x38 as buttons): the text widget at +0x54 (vtable 0x00E39938)
+// Edit boxes (vtable 0x00E39878: show 0x34, hide 0x38 as buttons): the text widget at +0x54 (vtable
+// 0x00E39938)
 constexpr uint32_t kEditText = 0x54;
 constexpr uint32_t kEditTextValue = 0x18;  // std::string, what vt[0x4C] (0x009F5950) copies out
 constexpr uint32_t kEditTextSet = 0x40;    // thiscall (const std::string*): 0x009F5290
 // "Propose Treaty" button (diplomacy.md, "Diplomacy view")
-constexpr uint32_t kRefreshCanPerform = 0x0062B9FC;  // CDiplomacyView_RefreshActions: CALL CanPerform, ESI = action, [EBP+8] = view
-constexpr uint32_t kCanPerform = 0x00911760;         // DiplomaticAction_CanPerform: ESI = action, (bool) -> AL
-constexpr uint32_t kMakeCbVtable = 0x00E343D4;       // CMakeCBAction: one of the 17 actions, refreshed once each
+// CDiplomacyView_RefreshActions: CALL CanPerform, ESI = action, [EBP+8] = view
+constexpr uint32_t kRefreshCanPerform = 0x0062B9FC;
+constexpr uint32_t kMakeCbVtable = 0x00E343D4;  // CMakeCBAction: one of the 17 actions, refreshed once each
 constexpr uint32_t kActionActorIndex = 0x0C;
 constexpr uint32_t kActionRecipientIndex = 0x14;
 constexpr uint32_t kViewSetup = 0x00622270;          // CDiplomacyView_Setup: stdcall (view), RET 4
 constexpr uint32_t kViewSetupCallCtor = 0x0061BE1B;  // its CALL in CDiplomacyView_ctor
-constexpr uint32_t kViewSetupCallReset = 0x0061C096; // its CALL in FUN_0061BF70 (the view rebuilt)
+constexpr uint32_t kViewSetupCallReset = 0x0061C096;  // its CALL in FUN_0061BF70 (the view rebuilt)
 constexpr uint32_t kViewWindow = 0x4C;               // the country_diplomacy instance
 constexpr uint32_t kViewOwner = 0x54;                // gui owner
 constexpr uint32_t kViewSelectedIndex = 0x38C;       // the recipient of every action
@@ -129,17 +132,18 @@ constexpr uint32_t kGuiInstantiate = 0x2C;           // g_gui vt: (const std::st
 constexpr uint32_t kGuiPositionType = 0x48;          // g_gui vt: (const std::string* name) -> positionType
 constexpr uint32_t kPositionTypeX = 0x64;            // int
 constexpr uint32_t kPositionTypeY = 0x68;
-constexpr uint32_t kOwnerParent = 0x3C;              // (world+0xB24)->vt[0x3C]: the parent of a new window (0x00623C78)
-constexpr uint32_t kWorldUiManager = 0xB24;
+constexpr uint32_t kOwnerParent = 0x3C;  // (world+0xB24)->vt[0x3C]: the parent of a new window (0x00623C78)
 constexpr uint32_t kWindowSetPosition = 0x18;        // (packed {i16 x, i16 y})
 constexpr uint32_t kWindowGetSize = 0x60;            // (out) -> {i16 x, i16 y}*
 constexpr uint32_t kWindowAddChild = 0xBC;           // (const std::string* name, window)
 constexpr uint32_t kWindowElement = 0x494;           // Setup calls its vt[0xB0] once the window is placed
 constexpr uint32_t kElementPlaced = 0xB0;
-constexpr uint32_t kWindowChildren = 0x18;           // embedded; vt[0x34] shows the window (Setup, CEU3Dialog_ctor), vt[0x38] hides
+// embedded; vt[0x34] shows the window (Setup, CEU3Dialog_ctor), vt[0x38] hides
+constexpr uint32_t kWindowChildren = 0x18;
 constexpr uint32_t kChildrenShow = 0x34;
 constexpr uint32_t kWindowShown = 0x67;              // u8: CDiplomacyView slot 7 (0x00753B60) returns it
-constexpr uint32_t kViewHide = 0x10;                 // CDiplomacyView slot 4 (0x007539D0): window vt[0x24], (+0x50)+0x18 vt[0x38]
+// CDiplomacyView slot 4 (0x007539D0): window vt[0x24], (+0x50)+0x18 vt[0x38]
+constexpr uint32_t kViewHide = 0x10;
 constexpr uint32_t kViewTooltipSlot = 0x00E07478;   // CDiplomacyView_vftable slot 10
 constexpr uint32_t kViewTooltip = 0x0061CA40;       // thiscall (view, Tooltip* ret, element) RET 8 -> ret
 constexpr uint32_t kTooltipText = 0x00;             // Tooltip (0x5C): std::string text first
@@ -151,14 +155,8 @@ constexpr const char* kActionsPosition = "diplomacy_actions_pos";
 constexpr const char* kActionsWrap = "diplomacy_actions_wrap_count";
 
 // Countries, provinces
-constexpr uint32_t kCountryTag = 0x1C;
-constexpr uint32_t kCountryProvinces = 0x9D8;
-constexpr uint32_t kProvinceState = 0x188;
 constexpr uint32_t kStateGetName = 0x004CECE0;  // CState vt[0x20]: thiscall (std::string* out) -> out
 constexpr uint32_t kStringDtor = 0x00408AD0;    // std_string_dtor, fastcall (std::string*)
-constexpr uint32_t kCountryTreasury = 0xE78;
-constexpr uint32_t kCbName = 0x14;
-constexpr uint32_t kCountryManagerVa = 0x012587E4;  // g_countryManager: +0 country count, +4 CCountry*[]
 constexpr int64_t kMoneyOne = 32768;
 
 constexpr const char* kEditorType = "se_treaty_dialog";
@@ -200,9 +198,10 @@ using game::game_new;
 std::string plugin_physfs_dir() {
     std::wstring game = host().game_dir;
     std::wstring plugin = host().plugin_dir;
-    std::wstring rel = plugin.size() > game.size() && _wcsnicmp(plugin.c_str(), game.c_str(), game.size()) == 0
-                           ? plugin.substr(game.size())
-                           : std::wstring(L"mod\\script_extender");
+    std::wstring rel =
+        plugin.size() > game.size() && _wcsnicmp(plugin.c_str(), game.c_str(), game.size()) == 0
+            ? plugin.substr(game.size())
+            : std::wstring(L"mod\\script_extender");
     while (!rel.empty() && (rel.front() == L'\\' || rel.front() == L'/')) {
         rel.erase(rel.begin());
     }
@@ -251,8 +250,9 @@ void parse_file(uintptr_t target, const std::string& path) {
 
 // --- Treaty answer messages ----------------------------------------------------------------------
 
-const char* const kMessageTypes[] = {"SE_TREATY_THEY_ACCEPT", "SE_TREATY_WE_ACCEPT", "SE_TREATY_OTHER_ACCEPT",
-                                     "SE_TREATY_THEY_DECLINE", "SE_TREATY_WE_DECLINE", "SE_TREATY_OTHER_DECLINE"};
+const char* const kMessageTypes[] = {"SE_TREATY_THEY_ACCEPT",  "SE_TREATY_WE_ACCEPT",
+                                     "SE_TREATY_OTHER_ACCEPT", "SE_TREATY_THEY_DECLINE",
+                                     "SE_TREATY_WE_DECLINE",   "SE_TREATY_OTHER_DECLINE"};
 const char* const kMessageSuffixes[] = {"_HEADER", "_1", "_2", "_3", "_4", "_5", "_6", "_LOG",
                                         "_BTN1", "_BTN2", "_BTN3", "_MAP", "_SETUP"};
 
@@ -290,52 +290,10 @@ uintptr_t localisation_find(uintptr_t localisation, const std::string& key) {
 // static: built from the CBManager_Load hook, never under the loader lock (docs/CODING.md, 1).
 std::vector<std::string>& g_province_cbs() { static std::vector<std::string> v; return v; }
 
-void find_province_cbs(const std::string& text) {
-    g_province_cbs().clear();
-    std::vector<std::string> words;
-    std::string word;
-    bool comment = false;
-    for (char c : text + "\n") {
-        if (comment) {
-            comment = c != '\n';
-            continue;
-        }
-        bool separator = c == '#' || c == '=' || c == '{' || c == '}' || static_cast<unsigned char>(c) <= ' ';
-        if (!separator) {
-            word += c;
-            continue;
-        }
-        if (!word.empty()) {
-            words.push_back(word);
-            word.clear();
-        }
-        comment = c == '#';
-        if (c == '=' || c == '{' || c == '}') {
-            words.push_back(std::string(1, c));
-        }
-    }
-    // each CB is a top-level `name = { ... }` block
-    int depth = 0;
-    std::string cb;
-    for (size_t i = 0; i < words.size(); ++i) {
-        if (words[i] == "{") {
-            if (depth == 0 && i >= 2 && words[i - 1] == "=") {
-                cb = words[i - 2];
-            }
-            ++depth;
-        } else if (words[i] == "}") {
-            depth = depth > 0 ? depth - 1 : 0;
-        } else if (depth == 1 && words[i] == "po_demand_province" && i + 2 < words.size() && words[i + 1] == "=" &&
-                   words[i + 2] == "yes") {
-            g_province_cbs().push_back(cb);
-        }
-    }
-}
-
 }  // namespace
 
 bool takes_one_province(uintptr_t cb) {
-    std::string name = GameString::copy(cb + kCbName);
+    std::string name = GameString::copy(cb + game::kCbName);
     return std::find(g_province_cbs().begin(), g_province_cbs().end(), name) != g_province_cbs().end();
 }
 
@@ -354,7 +312,7 @@ void ensure_message_texts() {
         }
     }
     for (uintptr_t cb : treaty::treaty_cbs()) {
-        std::string name = GameString::copy(cb + kCbName);
+        std::string name = GameString::copy(cb + game::kCbName);
         for (const char* suffix : {"", "_desc", "_setup", "_short"}) {
             keys.push_back(name + suffix);
         }
@@ -414,11 +372,12 @@ uintptr_t merged_cb_block() {
         logf("treaty: no cb_types.txt found; treaty CBs of the plugin not loaded");
         return 0;
     }
-    std::string game((std::istreambuf_iterator<char>(game_in)), std::istreambuf_iterator<char>());
-    find_province_cbs(game + "\n" + ours);
-    logf("treaty: %u CBs with po_demand_province (listed by province)", static_cast<unsigned>(g_province_cbs().size()));
+    std::string game_text((std::istreambuf_iterator<char>(game_in)), std::istreambuf_iterator<char>());
+    g_province_cbs() = game::blocks_with_yes(game_text + "\n" + ours, "po_demand_province");
+    logf("treaty: %u CBs with po_demand_province (listed by province)",
+         static_cast<unsigned>(g_province_cbs().size()));
     std::ofstream out(plugin + L"\\common\\se_cb_types.generated.txt", std::ios::binary | std::ios::trunc);
-    out << game << "\r\n\r\n# --- Script Extender: common/se_treaty_cbs.txt ---\r\n" << ours << "\r\n";
+    out << game_text << "\r\n\r\n# --- Script Extender: common/se_treaty_cbs.txt ---\r\n" << ours << "\r\n";
     out.close();
     if (!out) {
         logf("treaty: could not write common/se_cb_types.generated.txt; treaty CBs of the plugin not loaded");
@@ -511,7 +470,9 @@ void button_text(uintptr_t button, const std::string& text) {
     vt<TextFn>(button, kButtonSetText)(button, nullptr, &value, 0);
 }
 
-std::string edit_text(uintptr_t edit) { return edit ? GameString::copy(edit + kEditText + kEditTextValue) : std::string(); }
+std::string edit_text(uintptr_t edit) {
+    return edit ? GameString::copy(edit + kEditText + kEditTextValue) : std::string();
+}
 
 void set_edit_text(uintptr_t edit, const std::string& text) {
     if (!edit) {
@@ -534,13 +495,15 @@ void show(uintptr_t button, bool visible) { button_call(button, visible ? kButto
 void cb_icon(uintptr_t icon, uintptr_t cb) {
     show(icon, cb != 0);
     if (icon && cb) {
-        vt<void(__fastcall*)(uintptr_t, void*, int)>(icon, kButtonSetFrame)(icon, nullptr, read<int>(cb + kCbSpriteIndex));
+        vt<void(__fastcall*)(uintptr_t, void*, int)>(icon, kButtonSetFrame)(icon, nullptr,
+                                                                            read<int>(cb + kCbSpriteIndex));
     }
 }
 void enable(uintptr_t button, bool on) { button_call(button, on ? kButtonEnable : kButtonDisable); }
 
 void shield(uintptr_t window, uint32_t setter, int country) {
-    uint32_t ref[2] = {read<uint32_t>(game::country(country) + kCountryTag), static_cast<uint32_t>(country)};
+    uint32_t ref[2] = {read<uint32_t>(game::country(country) + game::kCountryTag),
+                       static_cast<uint32_t>(country)};
     uint32_t* ref_ptr = ref;
     uintptr_t f = hooks::exe_va(setter);
     __asm {
@@ -626,14 +589,34 @@ void delete_action(uintptr_t action) {
 // --- Texts -----------------------------------------------------------------------------------------
 
 const char* const kUiKeys[] = {
-    "SE_TREATY_TITLE",        "SE_TREATY_TERMS",       "SE_TREATY_MODE_DEMAND",    "SE_TREATY_MODE_GIVE",
-    "SE_TREATY_PICK_CB_DEMAND", "SE_TREATY_PICK_CB_OFFER", "SE_TREATY_PICK_PROVINCE", "SE_TREATY_NO_OPTIONS",
-    "SE_TREATY_BACK",         "SE_TREATY_MONEY",       "SE_TREATY_PICK_MONEY",     "SE_TREATY_SCORE",
+    "SE_TREATY_TITLE",
+    "SE_TREATY_TERMS",
+    "SE_TREATY_MODE_DEMAND",
+    "SE_TREATY_MODE_GIVE",
+    "SE_TREATY_PICK_CB_DEMAND",
+    "SE_TREATY_PICK_CB_OFFER",
+    "SE_TREATY_PICK_PROVINCE",
+    "SE_TREATY_NO_OPTIONS",
+    "SE_TREATY_BACK",
+    "SE_TREATY_MONEY",
+    "SE_TREATY_PICK_MONEY",
+    "SE_TREATY_SCORE",
     "SE_TREATY_MONEY_TREASURY",
-    "SE_TREATY_WILL_ACCEPT",  "SE_TREATY_WILL_NOT_ACCEPT", "SE_TREATY_SEND",       "SE_TREATY_CANCEL",
-    "SE_TREATY_TERM_GAIN",    "SE_TREATY_TERM_GIVE",   "SE_TREATY_PICK_COUNTRY",
-    "SE_TREATY_DISMANTLE_TITLE", "SE_TREATY_DISMANTLE_POINTS", "SE_TREATY_DISMANTLE_INFAMY", "SE_TREATY_DISMANTLE_FORCED",
-    "SE_TREATY_IMPOSE",       "SE_TREATY_NOTICE_TITLE", "SE_TREATY_NOTICE",       "SE_TREATY_OK",
+    "SE_TREATY_WILL_ACCEPT",
+    "SE_TREATY_WILL_NOT_ACCEPT",
+    "SE_TREATY_SEND",
+    "SE_TREATY_CANCEL",
+    "SE_TREATY_TERM_GAIN",
+    "SE_TREATY_TERM_GIVE",
+    "SE_TREATY_PICK_COUNTRY",
+    "SE_TREATY_DISMANTLE_TITLE",
+    "SE_TREATY_DISMANTLE_POINTS",
+    "SE_TREATY_DISMANTLE_INFAMY",
+    "SE_TREATY_DISMANTLE_FORCED",
+    "SE_TREATY_IMPOSE",
+    "SE_TREATY_NOTICE_TITLE",
+    "SE_TREATY_NOTICE",
+    "SE_TREATY_OK",
 };
 
 std::string replace(std::string s, const std::string& token, const std::string& value) {
@@ -697,7 +680,9 @@ std::string name_of(const Editor& e, const std::string& key) {
     return it == e.texts.end() ? key : it->second;
 }
 
-std::string cb_name(const Editor& e, uintptr_t cb) { return name_of(e, GameString::copy(cb + kCbName)); }
+std::string cb_name(const Editor& e, uintptr_t cb) {
+    return name_of(e, GameString::copy(cb + game::kCbName));
+}
 
 std::string province_name(const Editor& e, uint32_t id) {
     char key[16];
@@ -707,7 +692,7 @@ std::string province_name(const Editor& e, uint32_t id) {
 
 // The name of the province's state, as the war goal dialog shows it (CState_GetName).
 std::string state_name(uint32_t province) {
-    uintptr_t state = read<uintptr_t>(game::province(province) + kProvinceState);
+    uintptr_t state = read<uintptr_t>(game::province(province) + game::kProvinceState);
     if (!state) {
         return {};
     }
@@ -726,7 +711,7 @@ std::string place_name(const Editor& e, uintptr_t cb, uint32_t province) {
 }
 
 std::string country_name(const Editor& e, int index) {
-    uint32_t tag = read<uint32_t>(game::country(index) + kCountryTag);
+    uint32_t tag = read<uint32_t>(game::country(index) + game::kCountryTag);
     return name_of(e, std::string(reinterpret_cast<const char*>(&tag), 3));
 }
 
@@ -737,8 +722,9 @@ std::vector<uint32_t> giver_places(const Editor& e, uintptr_t cb) {
     std::vector<uintptr_t> states;
     bool per_state = !takes_one_province(cb);
     uintptr_t giver = game::country(e.gives());
-    for (const int* p = read<const int*>(giver + kCountryProvinces); p < read<const int*>(giver + kCountryProvinces + 4); ++p) {
-        uintptr_t state = read<uintptr_t>(game::province(static_cast<uint32_t>(*p)) + kProvinceState);
+    for (const int* p = read<const int*>(giver + game::kCountryProvinces);
+         p < read<const int*>(giver + game::kCountryProvinces + 4); ++p) {
+        uintptr_t state = read<uintptr_t>(game::province(static_cast<uint32_t>(*p)) + game::kProvinceState);
         if (per_state && std::find(states.begin(), states.end(), state) != states.end()) {
             continue;
         }
@@ -757,7 +743,7 @@ bool cb_has_options(const Editor& e, uintptr_t cb) {
     std::vector<int> thirds{0};
     if (treaty::cb_needs_country(cb)) {
         thirds.clear();
-        int count = read<int>(read<uintptr_t>(hooks::exe_va(kCountryManagerVa)));
+        int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
         for (int c = 1; c < count; ++c) {
             if (c != e.me && c != e.them && treaty::country_allowed(cb, e.gains(), e.gives(), c)) {
                 thirds.push_back(c);
@@ -803,7 +789,7 @@ void compute_options(Editor& e) {
         return;  // typed in the edit box
     }
     if (treaty::cb_needs_country(e.picked_cb) && !e.picked_third) {
-        int count = read<int>(read<uintptr_t>(hooks::exe_va(kCountryManagerVa)));
+        int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
         int allowed = 0;
         std::string first_problem;
         for (int c = 1; c < count; ++c) {
@@ -831,25 +817,28 @@ void compute_options(Editor& e) {
                 first_problem = why;
             }
         }
-        logf("treaty: %s, %d gains from %d: %d of %d countries pass allowed_countries, %u usable%s%s",
-             GameString::copy(e.picked_cb + kCbName).c_str(), e.gains(), e.gives(), allowed, count - 1,
-             static_cast<unsigned>(e.country_options.size()), first_problem.empty() ? "" : "; first refusal: ",
-             first_problem.c_str());
+        if (g_config.treaty_log) {
+            logf("treaty: %s, %d gains from %d: %d of %d countries pass allowed_countries, %u usable%s%s",
+                 GameString::copy(e.picked_cb + game::kCbName).c_str(), e.gains(), e.gives(), allowed,
+                 count - 1, static_cast<unsigned>(e.country_options.size()),
+                 first_problem.empty() ? "" : "; first refusal: ", first_problem.c_str());
+        }
         return;
     }
     if (!treaty::cb_needs_province(e.picked_cb)) {
         return;
     }
     uintptr_t giver = game::country(e.gives());
-    auto begin = read<const int*>(giver + kCountryProvinces);
-    auto end = read<const int*>(giver + kCountryProvinces + 4);
+    auto begin = read<const int*>(giver + game::kCountryProvinces);
+    auto end = read<const int*>(giver + game::kCountryProvinces + 4);
     std::map<std::string, int> refusals;
     bool per_state = !takes_one_province(e.picked_cb);
     std::vector<uintptr_t> listed_states;
     for (const int* p = begin; p < end; ++p) {
         treaty::Term term{e.picked_cb, e.gains(), e.gives(), static_cast<uint32_t>(*p), e.picked_third};
-        uintptr_t state = read<uintptr_t>(game::province(term.province) + kProvinceState);
-        if (per_state && std::find(listed_states.begin(), listed_states.end(), state) != listed_states.end()) {
+        uintptr_t state = read<uintptr_t>(game::province(term.province) + game::kProvinceState);
+        if (per_state &&
+            std::find(listed_states.begin(), listed_states.end(), state) != listed_states.end()) {
             continue;  // the term takes the whole state: one row for it
         }
         std::string why = treaty::check_term(e.action, term);
@@ -860,26 +849,32 @@ void compute_options(Editor& e) {
             ++refusals[why];
         }
     }
-    if (e.picked_third) {
+    if (e.picked_third && g_config.treaty_log) {
         std::string summary;
         for (const auto& [why, n] : refusals) {
             summary += " [" + std::to_string(n) + "x " + why + "]";
         }
-        logf("treaty: %s for country %d: %u of %u provinces%s", GameString::copy(e.picked_cb + kCbName).c_str(),
-             e.picked_third, static_cast<unsigned>(e.province_options.size()), static_cast<unsigned>(end - begin),
+        logf("treaty: %s for country %d: %u of %u provinces%s",
+             GameString::copy(e.picked_cb + game::kCbName).c_str(), e.picked_third,
+             static_cast<unsigned>(e.province_options.size()), static_cast<unsigned>(end - begin),
              summary.c_str());
     }
 }
 
 bool choosing_country(const Editor& e) {
-    return e.picked_cb && e.picked_cb != kMoneyOption && treaty::cb_needs_country(e.picked_cb) && !e.picked_third;
+    return e.picked_cb && e.picked_cb != kMoneyOption && treaty::cb_needs_country(e.picked_cb) &&
+           !e.picked_third;
 }
 
 size_t option_count(const Editor& e) {
-    return !e.picked_cb ? e.cb_options.size() : choosing_country(e) ? e.country_options.size() : e.province_options.size();
+    return !e.picked_cb          ? e.cb_options.size()
+           : choosing_country(e) ? e.country_options.size()
+                                 : e.province_options.size();
 }
 
-std::string option_name(const Editor& e, uintptr_t cb) { return cb == kMoneyOption ? e.t("SE_TREATY_MONEY") : cb_name(e, cb); }
+std::string option_name(const Editor& e, uintptr_t cb) {
+    return cb == kMoneyOption ? e.t("SE_TREATY_MONEY") : cb_name(e, cb);
+}
 
 std::string pounds_of(int64_t fixed) { return std::to_string((fixed < 0 ? -fixed : fixed) / kMoneyOne); }
 
@@ -919,9 +914,10 @@ void refresh_money_edit(Editor& e) {
         set_edit_text(e.money_edit, e.money_typed);
     }
     int payer = e.mode == kGive ? e.me : e.them;
-    int64_t treasury = read<int64_t>(game::country(payer) + kCountryTreasury);
-    set_text(e.money_hint, replace(replace(e.t("SE_TREATY_MONEY_TREASURY"), "$COUNTRY$", country_name(e, payer)),
-                                   "$MONEY$", pounds_of(treasury)));
+    int64_t treasury = read<int64_t>(game::country(payer) + game::kCountryTreasury);
+    set_text(e.money_hint,
+             replace(replace(e.t("SE_TREATY_MONEY_TREASURY"), "$COUNTRY$", country_name(e, payer)), "$MONEY$",
+                     pounds_of(treasury)));
 }
 
 // Per frame while typing: a changed text sets the treaty's money at once (replacing money either way).
@@ -967,7 +963,8 @@ void refresh_notice(Editor& e) {
     e.term_page = std::max(0, std::min(e.term_page, pages - 1));
     show(e.term_prev, e.term_page > 0);
     show(e.term_next, e.term_page + 1 < pages);
-    set_text(e.term_page_text, pages > 1 ? std::to_string(e.term_page + 1) + "/" + std::to_string(pages) : "");
+    set_text(e.term_page_text,
+             pages > 1 ? std::to_string(e.term_page + 1) + "/" + std::to_string(pages) : "");
     for (int row = 0; row < kTermRows; ++row) {
         size_t i = static_cast<size_t>(e.term_page * kTermRows + row);
         if (i >= terms.size()) {
@@ -985,18 +982,17 @@ void refresh_notice(Editor& e) {
         }
         show(e.terms[row], true);
         cb_icon(e.term_icons[row], term.cb);
-        button_text(e.terms[row], replace(e.t(term.actor == e.me ? "SE_TREATY_TERM_GAIN" : "SE_TREATY_TERM_GIVE"), "$TERM$", label));
+        button_text(e.terms[row],
+                    replace(e.t(term.actor == e.me ? "SE_TREATY_TERM_GAIN" : "SE_TREATY_TERM_GIVE"), "$TERM$",
+                            label));
     }
 }
 
-void refresh(Editor& e) {
-    if (e.budget < 0) {
-        refresh_notice(e);
-        return;
-    }
-    e.dirty = false;
-    set_text(e.title, e.budget ? replace(e.t("SE_TREATY_DISMANTLE_TITLE"), "$COUNTRY$", country_name(e, e.them))
-                               : e.t("SE_TREATY_TITLE"));
+// Titles, tabs and the buttons at the bottom.
+void refresh_header(Editor& e) {
+    set_text(e.title, e.budget
+                          ? replace(e.t("SE_TREATY_DISMANTLE_TITLE"), "$COUNTRY$", country_name(e, e.them))
+                          : e.t("SE_TREATY_TITLE"));
     set_text(e.terms_label, e.t("SE_TREATY_TERMS"));
     set_text(e.mode_demand_text, e.t("SE_TREATY_MODE_DEMAND"));
     set_text(e.mode_give_text, e.budget ? std::string() : e.t("SE_TREATY_MODE_GIVE"));
@@ -1010,13 +1006,11 @@ void refresh(Editor& e) {
     button_text(e.back, e.t("SE_TREATY_BACK"));
     button_text(e.agree, e.t(e.budget ? "SE_TREATY_IMPOSE" : "SE_TREATY_SEND"));
     button_text(e.decline, e.t("SE_TREATY_CANCEL"));
+}
 
-    // Terms
+// The treaty's rows: the money, then its terms, a page at a time.
+void refresh_terms(Editor& e) {
     std::vector<treaty::Term> terms = treaty::terms(e.action);
-    int gain = 0, give = 0;
-    for (size_t i = 0; i < terms.size(); ++i) {
-        (terms[i].actor == e.me ? gain : give) += treaty::term_points(e.action, i);
-    }
     int64_t m = treaty::money(e.action);
     size_t money_rows = m != 0 ? 1 : 0;
     size_t rows = money_rows + terms.size();
@@ -1024,7 +1018,8 @@ void refresh(Editor& e) {
     e.term_page = std::max(0, std::min(e.term_page, term_pages - 1));
     show(e.term_prev, e.term_page > 0);
     show(e.term_next, e.term_page + 1 < term_pages);
-    set_text(e.term_page_text, term_pages > 1 ? std::to_string(e.term_page + 1) + "/" + std::to_string(term_pages) : "");
+    set_text(e.term_page_text,
+             term_pages > 1 ? std::to_string(e.term_page + 1) + "/" + std::to_string(term_pages) : "");
     for (int row = 0; row < kTermRows; ++row) {
         int i = e.term_page * kTermRows + row;
         if (i >= static_cast<int>(rows)) {
@@ -1036,7 +1031,8 @@ void refresh(Editor& e) {
             std::string label = e.t("SE_TREATY_MONEY") + " " + pounds_of(m);
             show(e.terms[row], true);
             cb_icon(e.term_icons[row], 0);
-            button_text(e.terms[row], replace(e.t(m < 0 ? "SE_TREATY_TERM_GAIN" : "SE_TREATY_TERM_GIVE"), "$TERM$", label));
+            button_text(e.terms[row],
+                        replace(e.t(m < 0 ? "SE_TREATY_TERM_GAIN" : "SE_TREATY_TERM_GIVE"), "$TERM$", label));
             continue;
         }
         const treaty::Term& term = terms[i - money_rows];
@@ -1049,7 +1045,8 @@ void refresh(Editor& e) {
         }
         char cost[16];
         std::snprintf(cost, sizeof(cost), " (%d)", treaty::term_points(e.action, i - money_rows));
-        label = replace(e.t(term.actor == e.me ? "SE_TREATY_TERM_GAIN" : "SE_TREATY_TERM_GIVE"), "$TERM$", label + cost);
+        label = replace(e.t(term.actor == e.me ? "SE_TREATY_TERM_GAIN" : "SE_TREATY_TERM_GIVE"), "$TERM$",
+                        label + cost);
         if (e.budget && treaty::costs_infamy_when_forced(term.cb)) {
             label = "\xA7R" + label + "\xA7W";  // red: it costs infamy even here
         }
@@ -1057,15 +1054,18 @@ void refresh(Editor& e) {
         cb_icon(e.term_icons[row], term.cb);
         button_text(e.terms[row], label);
     }
+}
 
-    // Picker
+// What can be added: CBs, then the picked one's countries or provinces, or the money box.
+void refresh_picker(Editor& e) {
     size_t count = option_count(e);
     int pages = static_cast<int>((count + kPickRows - 1) / kPickRows);
     e.page = std::max(0, std::min(e.page, pages - 1));
-    std::string pick_label = e.picked_cb == kMoneyOption ? e.t("SE_TREATY_PICK_MONEY")
-                             : choosing_country(e) ? replace(e.t("SE_TREATY_PICK_COUNTRY"), "$CB$", cb_name(e, e.picked_cb))
-                             : e.picked_cb ? replace(e.t("SE_TREATY_PICK_PROVINCE"), "$CB$", cb_name(e, e.picked_cb))
-                             : e.t(e.mode == kDemand ? "SE_TREATY_PICK_CB_DEMAND" : "SE_TREATY_PICK_CB_OFFER");
+    std::string pick_label =
+        e.picked_cb == kMoneyOption ? e.t("SE_TREATY_PICK_MONEY")
+        : choosing_country(e)       ? replace(e.t("SE_TREATY_PICK_COUNTRY"), "$CB$", cb_name(e, e.picked_cb))
+        : e.picked_cb               ? replace(e.t("SE_TREATY_PICK_PROVINCE"), "$CB$", cb_name(e, e.picked_cb))
+                      : e.t(e.mode == kDemand ? "SE_TREATY_PICK_CB_DEMAND" : "SE_TREATY_PICK_CB_OFFER");
     if (count == 0 && e.picked_cb != kMoneyOption) {
         pick_label = e.t("SE_TREATY_NO_OPTIONS");
     }
@@ -1073,11 +1073,13 @@ void refresh(Editor& e) {
     for (int i = 0; i < kPickRows; ++i) {
         size_t index = static_cast<size_t>(e.page * kPickRows + i);
         bool visible = index < count;
-        uintptr_t row_cb = visible && !e.picked_cb && e.cb_options[index] != kMoneyOption ? e.cb_options[index] : 0;
+        uintptr_t row_cb =
+            visible && !e.picked_cb && e.cb_options[index] != kMoneyOption ? e.cb_options[index] : 0;
         // In a forced treaty, the rows of a CB that costs infamy there have the red frame (the war goal
         // dialog's invalid one); the plain button is hidden under it.
         uintptr_t frame_cb = e.picked_cb && e.picked_cb != kMoneyOption ? e.picked_cb : row_cb;
-        bool red = visible && e.picks_red[i] && e.budget && frame_cb && treaty::costs_infamy_when_forced(frame_cb);
+        bool red =
+            visible && e.picks_red[i] && e.budget && frame_cb && treaty::costs_infamy_when_forced(frame_cb);
         bool usable = !visible || e.picked_cb || index >= e.cb_enabled.size() || e.cb_enabled[index];
         show(e.picks[i], visible && !red);
         show(e.picks_red[i], red);
@@ -1085,9 +1087,9 @@ void refresh(Editor& e) {
         enable(e.picks_red[i], usable);
         cb_icon(e.pick_icons[i], row_cb);
         if (visible) {
-            std::string label = choosing_country(e)     ? country_name(e, e.country_options[index])
-                                : e.picked_cb             ? place_name(e, e.picked_cb, e.province_options[index])
-                                                          : option_name(e, e.cb_options[index]);
+            std::string label = choosing_country(e) ? country_name(e, e.country_options[index])
+                                : e.picked_cb       ? place_name(e, e.picked_cb, e.province_options[index])
+                                                    : option_name(e, e.cb_options[index]);
             button_text(e.picks[i], label);
             button_text(e.picks_red[i], label);
         }
@@ -1096,43 +1098,70 @@ void refresh(Editor& e) {
     show(e.next, e.page + 1 < pages);
     show(e.back, e.picked_cb != 0);
     refresh_money_edit(e);
+}
 
-    // Summary
+// The summary of a forced treaty.
+void refresh_forced_summary(Editor& e) {
     std::string why = treaty::problem(e.action);
-    if (e.budget) {
-        // Forced, one short line each (the boxes hold one line): the points spent of the budget (red past
-        // it); then a problem, else the infamy it costs (past the budget and the red terms), else that they
-        // must accept.
-        int spent = treaty::points(e.action);
-        std::string spent_text = spent > e.budget ? "\xA7R" + std::to_string(spent) + "\xA7W" : std::to_string(spent);
-        set_text(e.score, replace(replace(e.t("SE_TREATY_DISMANTLE_POINTS"), "$SPENT$", spent_text), "$BUDGET$",
-                                  std::to_string(e.budget)));
-        int infamy = treaty::infamy_past_budget(spent - e.budget) + treaty::forced_terms_infamy(e.action);
-        std::string line = why;
-        if (line.empty() && infamy > 0) {
-            char amount[32];
-            std::snprintf(amount, sizeof(amount), "%d.%02d", infamy / 1000, infamy % 1000 / 10);
-            line = replace(e.t("SE_TREATY_DISMANTLE_INFAMY"), "$INFAMY$", amount);
-        } else if (line.empty()) {
-            line = e.t("SE_TREATY_DISMANTLE_FORCED");
-        }
-        set_text(e.acceptance, replace(line, "$COUNTRY$", country_name(e, e.them)));
-        bool gone = !treaty::possible(e.me, e.them);  // Impose then only closes it
-        if (gone) {
-            button_text(e.agree, e.t("SE_TREATY_CANCEL"));
-        }
-        enable(e.agree, gone || (why.empty() && treaty::can_send(e.action)));
-        return;
+    // Forced, one short line each (the boxes hold one line): the points spent of the budget (red past
+    // it); then a problem, else the infamy it costs (past the budget and the red terms), else that they
+    // must accept.
+    int spent = treaty::points(e.action);
+    std::string spent_text =
+        spent > e.budget ? "\xA7R" + std::to_string(spent) + "\xA7W" : std::to_string(spent);
+    set_text(e.score, replace(replace(e.t("SE_TREATY_DISMANTLE_POINTS"), "$SPENT$", spent_text), "$BUDGET$",
+                              std::to_string(e.budget)));
+    int infamy = treaty::infamy_past_budget(spent - e.budget) + treaty::forced_terms_infamy(e.action);
+    std::string line = why;
+    if (line.empty() && infamy > 0) {
+        char amount[32];
+        std::snprintf(amount, sizeof(amount), "%d.%02d", infamy / 1000, infamy % 1000 / 10);
+        line = replace(e.t("SE_TREATY_DISMANTLE_INFAMY"), "$INFAMY$", amount);
+    } else if (line.empty()) {
+        line = e.t("SE_TREATY_DISMANTLE_FORCED");
     }
+    set_text(e.acceptance, replace(line, "$COUNTRY$", country_name(e, e.them)));
+    bool gone = !treaty::possible(e.me, e.them);  // Impose then only closes it
+    if (gone) {
+        button_text(e.agree, e.t("SE_TREATY_CANCEL"));
+    }
+    enable(e.agree, gone || (why.empty() && treaty::can_send(e.action)));
+}
+
+// The summary of an ordinary treaty: both sides' points, then a problem or the AI's answer.
+void refresh_summary(Editor& e) {
+    std::vector<treaty::Term> terms = treaty::terms(e.action);
+    int gain = 0, give = 0;
+    for (size_t i = 0; i < terms.size(); ++i) {
+        (terms[i].actor == e.me ? gain : give) += treaty::term_points(e.action, i);
+    }
+    std::string why = treaty::problem(e.action);
     std::string score = e.t("SE_TREATY_SCORE");
     score = replace(replace(score, "$GAIN$", std::to_string(gain)), "$GIVE$", std::to_string(give));
     set_text(e.score, score);
     std::string acceptance = why;
     if (why.empty() && !treaty::is_human(e.them)) {
-        acceptance = treaty::ai_accepts(e.action, e.them) ? e.t("SE_TREATY_WILL_ACCEPT") : e.t("SE_TREATY_WILL_NOT_ACCEPT");
+        acceptance = treaty::ai_accepts(e.action, e.them) ? e.t("SE_TREATY_WILL_ACCEPT")
+                                                          : e.t("SE_TREATY_WILL_NOT_ACCEPT");
     }
     set_text(e.acceptance, replace(acceptance, "$COUNTRY$", country_name(e, e.them)));
     enable(e.agree, why.empty() && treaty::can_send(e.action));
+}
+
+void refresh(Editor& e) {
+    if (e.budget < 0) {
+        refresh_notice(e);
+        return;
+    }
+    e.dirty = false;
+    refresh_header(e);
+    refresh_terms(e);
+    refresh_picker(e);
+    if (e.budget) {
+        refresh_forced_summary(e);
+    } else {
+        refresh_summary(e);
+    }
 }
 
 void reset_picker(Editor& e) {
@@ -1185,7 +1214,8 @@ void __fastcall on_click(uintptr_t dialog, void*, uintptr_t button) {
                     e->term_page = 1 << 20;  // show the last page, where the new term is
                 }
             } else if (e->picked_cb && index < e->province_options.size()) {
-                treaty::add_term(e->action, {e->picked_cb, e->gains(), e->gives(), e->province_options[index], e->picked_third});
+                treaty::add_term(e->action, {e->picked_cb, e->gains(), e->gives(), e->province_options[index],
+                                             e->picked_third});
                 e->term_page = 1 << 20;  // show the last page, where the new term is
             }
             int page = e->page;
@@ -1241,7 +1271,10 @@ uintptr_t g_forced_dialog = 0;  // the dismantle editor on screen
 using ForcedQueue = std::deque<std::pair<uintptr_t, uintptr_t>>;
 ForcedQueue& g_forced_waiting() { static ForcedQueue v; return v; }  // {gui owner, invitation} to show next
 using Dropped = std::vector<std::pair<int, uintptr_t>>;
-Dropped& g_forced_dropped() { static Dropped v; return v; }  // {country, invitation}: to leave its pending list
+Dropped& g_forced_dropped() {
+    static Dropped v;
+    return v;
+}  // {country, invitation}: to leave its pending list
 
 // Takes the dropped invitations out of their pending lists (which deletes them). Only from a point outside
 // GuiOwner_UpdateDialogs' pending walk.
@@ -1290,7 +1323,9 @@ void __fastcall editor_agree(uintptr_t dialog, void*) {
     *reinterpret_cast<uint8_t*>(dialog + kDialogClosed) = 1;
 }
 
-void __fastcall dialog_close(uintptr_t dialog, void*) { *reinterpret_cast<uint8_t*>(dialog + kDialogClosed) = 1; }
+void __fastcall dialog_close(uintptr_t dialog, void*) {
+    *reinterpret_cast<uint8_t*>(dialog + kDialogClosed) = 1;
+}
 
 void open_next_forced();
 
@@ -1320,6 +1355,74 @@ void __fastcall forced_agree(uintptr_t dialog, void*) {
 
 void __fastcall forced_stay(uintptr_t, void*) {}  // no way to cancel it
 
+// Names shown in the editor: our texts, the treaty CBs, the countries and the provinces.
+std::map<std::string, std::string> editor_texts() {
+    std::vector<std::string> keys(std::begin(kUiKeys), std::end(kUiKeys));
+    for (uintptr_t cb : treaty::treaty_cbs()) {
+        keys.push_back(GameString::copy(cb + game::kCbName));
+    }
+    int country_count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
+    for (int c = 1; c < country_count; ++c) {
+        uint32_t tag = read<uint32_t>(game::country(c) + game::kCountryTag);
+        keys.emplace_back(reinterpret_cast<const char*>(&tag), 3);
+    }
+    // Every province, not only the two countries': the first editor reads the files, the others do not.
+    size_t province_count = game::vector_at(game::world() + game::kWorldProvinces).size();
+    for (size_t id = 1; id < province_count; ++id) {
+        keys.push_back("PROV" + std::to_string(id));
+    }
+    return game::read_localisation(keys);
+}
+
+// The window's elements the editor writes to, and our observer on its buttons.
+void find_controls(Editor& e) {
+    uintptr_t w = read<uintptr_t>(e.dialog + kDialogWindow);
+    e.window = w;
+    auto button = [&](const std::string& name) {
+        uintptr_t b = find(w, kFindButton, name);
+        if (b) {
+            observe(b, &e.glue, true);
+            e.observed.push_back(b);
+        } else {
+            logf("treaty: %s has no button %s", kEditorType, name.c_str());
+        }
+        return b;
+    };
+    for (int i = 0; i < kMaxRows; ++i) {
+        if (i < kTermRows) {
+            e.terms[i] = button("se_term_" + std::to_string(i));
+            e.term_icons[i] = find(w, kFindIcon, "se_term_icon_" + std::to_string(i));
+        }
+        if (i < kPickRows) {
+            e.picks[i] = button("se_pick_" + std::to_string(i));
+            e.picks_red[i] = button("se_pick_red_" + std::to_string(i));
+            e.pick_icons[i] = find(w, kFindIcon, "se_pick_icon_" + std::to_string(i));
+        }
+    }
+    e.term_prev = button("se_term_prev");
+    e.term_next = button("se_term_next");
+    e.term_page_text = find(w, kFindTextBox, "se_term_page");
+    e.mode_demand_text = find(w, kFindTextBox, "se_mode_demand_text");
+    e.mode_give_text = find(w, kFindTextBox, "se_mode_give_text");
+    e.mode_demand = button("se_mode_demand");
+    e.mode_give = button("se_mode_give");
+    e.prev = button("se_pick_prev");
+    e.next = button("se_pick_next");
+    e.back = button("se_pick_back");
+    e.agree = find(w, kFindButton, "AgreeButton");
+    e.decline = find(w, kFindButton, "DeclineButton");
+    e.title = find(w, kFindTextBox, "Title");
+    e.terms_label = find(w, kFindTextBox, "se_terms_label");
+    e.pick_label = find(w, kFindTextBox, "se_pick_label");
+    e.score = find(w, kFindTextBox, "score");
+    e.acceptance = find(w, kFindTextBox, "acceptance");
+    e.money_edit = find(w, kFindEditBox, kMoneyEdit);
+    e.money_hint = find(w, kFindTextBox, "se_money_hint");
+    if (!e.money_edit) {
+        logf("treaty: %s has no edit box %s", kEditorType, kMoneyEdit);
+    }
+}
+
 bool open_editor(uintptr_t owner, int me, int them, uintptr_t invitation = 0, int budget = 0) {
     ensure_message_texts();
     // A notice shows a copy of its own terms; any other editor starts a treaty of its own.
@@ -1331,7 +1434,8 @@ bool open_editor(uintptr_t owner, int me, int them, uintptr_t invitation = 0, in
     if (budget > 0) {
         treaty::add_free_terms(action);  // a forced treaty starts with them
     }
-    uintptr_t dialog = new_dialog(owner, kEditorType, budget ? g_forced_vtable_storage : g_editor_vtable_storage, sizeof(Editor*));
+    uintptr_t dialog = new_dialog(
+        owner, kEditorType, budget ? g_forced_vtable_storage : g_editor_vtable_storage, sizeof(Editor*));
     if (!dialog) {
         delete_action(action);
         return false;
@@ -1349,84 +1453,23 @@ bool open_editor(uintptr_t owner, int me, int them, uintptr_t invitation = 0, in
     e->glue.owner = dialog;
     e->glue.handlers[kGlueClickWithButton] = reinterpret_cast<uintptr_t>(&on_click);
 
-    // Names shown in the editor: our texts, the treaty CBs, both countries and their provinces.
-    std::vector<std::string> keys(std::begin(kUiKeys), std::end(kUiKeys));
-    for (uintptr_t cb : treaty::treaty_cbs()) {
-        keys.push_back(GameString::copy(cb + kCbName));
-    }
-    int country_count = read<int>(read<uintptr_t>(hooks::exe_va(kCountryManagerVa)));
-    for (int c = 1; c < country_count; ++c) {
-        uint32_t tag = read<uint32_t>(game::country(c) + kCountryTag);
-        keys.emplace_back(reinterpret_cast<const char*>(&tag), 3);
-    }
-    for (int c : {me, them}) {
-        uintptr_t country = game::country(c);
-        for (const int* p = read<const int*>(country + kCountryProvinces); p < read<const int*>(country + kCountryProvinces + 4); ++p) {
-            keys.push_back("PROV" + std::to_string(*p));
-        }
-    }
-    for (const treaty::Term& term : treaty::terms(action)) {
-        if (term.province) {
-            keys.push_back("PROV" + std::to_string(term.province));  // a notice's: no longer the loser's
-        }
-    }
-    e->texts = game::read_localisation(keys);
-
-    uintptr_t w = read<uintptr_t>(dialog + kDialogWindow);
-    e->window = w;
-    auto button = [&](const std::string& name) {
-        uintptr_t b = find(w, kFindButton, name);
-        if (b) {
-            observe(b, &e->glue, true);
-            e->observed.push_back(b);
-        } else {
-            logf("treaty: %s has no button %s", kEditorType, name.c_str());
-        }
-        return b;
-    };
-    for (int i = 0; i < kMaxRows; ++i) {
-        if (i < kTermRows) {
-            e->terms[i] = button("se_term_" + std::to_string(i));
-            e->term_icons[i] = find(w, kFindIcon, "se_term_icon_" + std::to_string(i));
-        }
-        if (i < kPickRows) {
-            e->picks[i] = button("se_pick_" + std::to_string(i));
-            e->picks_red[i] = button("se_pick_red_" + std::to_string(i));
-            e->pick_icons[i] = find(w, kFindIcon, "se_pick_icon_" + std::to_string(i));
-        }
-    }
-    e->term_prev = button("se_term_prev");
-    e->term_next = button("se_term_next");
-    e->term_page_text = find(w, kFindTextBox, "se_term_page");
-    e->mode_demand_text = find(w, kFindTextBox, "se_mode_demand_text");
-    e->mode_give_text = find(w, kFindTextBox, "se_mode_give_text");
-    e->mode_demand = button("se_mode_demand");
-    e->mode_give = button("se_mode_give");
-    e->prev = button("se_pick_prev");
-    e->next = button("se_pick_next");
-    e->back = button("se_pick_back");
-    e->agree = find(w, kFindButton, "AgreeButton");
-    e->decline = find(w, kFindButton, "DeclineButton");
-    e->title = find(w, kFindTextBox, "Title");
-    e->terms_label = find(w, kFindTextBox, "se_terms_label");
-    e->pick_label = find(w, kFindTextBox, "se_pick_label");
-    e->score = find(w, kFindTextBox, "score");
-    e->acceptance = find(w, kFindTextBox, "acceptance");
-    e->money_edit = find(w, kFindEditBox, kMoneyEdit);
-    e->money_hint = find(w, kFindTextBox, "se_money_hint");
-    if (!e->money_edit) {
-        logf("treaty: %s has no edit box %s", kEditorType, kMoneyEdit);
-    }
-    shield(w, kSetLeftShield, me);
-    shield(w, kSetRightShield, them);
+    e->texts = editor_texts();
+    find_controls(*e);
+    shield(e->window, kSetLeftShield, me);
+    shield(e->window, kSetRightShield, them);
     reset_picker(*e);
     refresh(*e);
     add_dialog(owner, dialog);
     if (budget) {
         g_forced_dialog = dialog;
     }
-    logf("treaty: editor %d -> %d (%u treaty CBs%s)", me, them, static_cast<unsigned>(treaty::treaty_cbs().size()),
-         budget > 0 ? ", forced" : budget < 0 ? ", notice" : "");
+    if (g_config.treaty_log) {
+        logf("treaty: editor %d -> %d (%u treaty CBs%s)", me, them,
+             static_cast<unsigned>(treaty::treaty_cbs().size()),
+             budget > 0   ? ", forced"
+             : budget < 0 ? ", notice"
+                          : "");
+    }
     return true;
 }
 
@@ -1481,7 +1524,7 @@ void add_treaty_button(uintptr_t view) {
     uintptr_t gui = read<uintptr_t>(hooks::exe_va(kGuiVa));
     uintptr_t owner = read<uintptr_t>(view + kViewOwner);
     uintptr_t view_window = read<uintptr_t>(view + kViewWindow);
-    uintptr_t ui = read<uintptr_t>(game::world() + kWorldUiManager);
+    uintptr_t ui = read<uintptr_t>(game::world() + game::kWorldIdler);
     if (!gui || !owner || !view_window || !ui || !gui_type_exists(owner, kOptionType)) {
         logf("treaty: no %s window type; no Propose Treaty button", kOptionType);
         return;
@@ -1525,7 +1568,8 @@ void add_treaty_button(uintptr_t view) {
         vt<void(__fastcall*)(uintptr_t, void*)>(view, kViewHide)(view, nullptr);
     }
 
-    TreatyButton& b = g_treaty_buttons()[view];  // the glue stays in the map: a button never points at freed memory
+    TreatyButton& b =
+        g_treaty_buttons()[view];  // the glue stays in the map: a button never points at freed memory
     b.button = find(window, kFindButton, kOptionButton);
     b.glue.vtable = hooks::exe_va(kGlueVtable);
     b.glue.owner = view;
@@ -1534,11 +1578,13 @@ void add_treaty_button(uintptr_t view) {
     auto texts = game::read_localisation({"SE_TREATY_BUTTON"});
     button_text(b.button, texts.count("SE_TREATY_BUTTON") ? texts["SE_TREATY_BUTTON"] : "SE_TREATY_BUTTON");
     enable(b.button, false);  // until the first refresh
-    logf("treaty: Propose Treaty button at %d,%d (%d columns)%s", x, y, columns, b.button ? "" : ", no action_option in it");
+    logf("treaty: Propose Treaty button at %d,%d (%d columns)%s", x, y, columns,
+         b.button ? "" : ", no action_option in it");
 }
 
 // Replaces CDiplomacyView slot 10 (0x0061CA40, thiscall (view, Tooltip* ret, element) RET 8, returns ret):
-// the vanilla tooltip, whose first string (+0) is the text; over our button the text is SE_TREATY_BUTTON_TOOLTIP.
+// the vanilla tooltip, whose first string (+0) is the text; over our button the text is
+// SE_TREATY_BUTTON_TOOLTIP.
 uintptr_t __fastcall view_tooltip(uintptr_t view, void*, uintptr_t ret, uintptr_t element) {
     using TipFn = uintptr_t(__fastcall*)(uintptr_t, void*, uintptr_t, uintptr_t);
     uintptr_t result = reinterpret_cast<TipFn>(g_view_tooltip)(view, nullptr, ret, element);
@@ -1549,7 +1595,8 @@ uintptr_t __fastcall view_tooltip(uintptr_t view, void*, uintptr_t ret, uintptr_
     static std::string text;  // read on the first hover, never under the loader lock
     if (text.empty()) {
         auto texts = game::read_localisation({"SE_TREATY_BUTTON_TOOLTIP"});
-        text = texts.count("SE_TREATY_BUTTON_TOOLTIP") ? texts["SE_TREATY_BUTTON_TOOLTIP"] : "SE_TREATY_BUTTON_TOOLTIP";
+        text = texts.count("SE_TREATY_BUTTON_TOOLTIP") ? texts["SE_TREATY_BUTTON_TOOLTIP"]
+                                                       : "SE_TREATY_BUTTON_TOOLTIP";
     }
     GameString value(text);
     using AssignFn = void(__fastcall*)(uintptr_t, void*, const GameString*, size_t, size_t);
@@ -1574,8 +1621,9 @@ void __stdcall setup_with_treaty_button(uintptr_t view) {
 void __stdcall refresh_treaty_button(uintptr_t view, uintptr_t action) {
     auto it = g_treaty_buttons().find(view);
     if (it != g_treaty_buttons().end()) {
-        enable(it->second.button, treaty::enabled() && treaty::possible(read<int>(action + kActionActorIndex),
-                                                                        read<int>(action + kActionRecipientIndex)));
+        enable(it->second.button,
+               treaty::enabled() && treaty::possible(read<int>(action + kActionActorIndex),
+                                                     read<int>(action + kActionRecipientIndex)));
     }
 }
 
@@ -1631,7 +1679,8 @@ bool install(const Config& config) {
     g_message_types_read = hooks::exe_va(kMessageTypesRead);
     if (!hooks::redirect_call(hooks::exe_va(kMessageTypesCall), g_message_types_read,
                               reinterpret_cast<uintptr_t>(&read_message_types))) {
-        logf("treaty: the message types call at %08X is not the expected one; no answer messages", kMessageTypesCall);
+        logf("treaty: the message types call at %08X is not the expected one; no answer messages",
+             kMessageTypesCall);
     }
     g_gfx_back = hooks::exe_va(kGfxLoopEnd) + sizeof(kGfxLoopEndBytes);
     if (!hooks::jump_hook(hooks::exe_va(kGfxLoopEnd), kGfxLoopEndBytes, sizeof(kGfxLoopEndBytes),
@@ -1639,24 +1688,32 @@ bool install(const Config& config) {
         logf("treaty: the end of the .gfx loop at %08X is not the expected one", kGfxLoopEnd);
         return false;
     }
-    g_can_perform = hooks::exe_va(kCanPerform);
+    g_can_perform = hooks::exe_va(game::kCanPerform);
     g_make_cb_vtable = hooks::exe_va(kMakeCbVtable);
-    if (!hooks::redirect_call(hooks::exe_va(kRefreshCanPerform), g_can_perform, reinterpret_cast<uintptr_t>(&refresh_thunk))) {
-        logf("treaty: the diplomacy buttons' CanPerform call at %08X is not the expected one", kRefreshCanPerform);
+    if (!hooks::redirect_call(hooks::exe_va(kRefreshCanPerform), g_can_perform,
+                              reinterpret_cast<uintptr_t>(&refresh_thunk))) {
+        logf("treaty: the diplomacy buttons' CanPerform call at %08X is not the expected one",
+             kRefreshCanPerform);
         return false;
     }
-    if (!hooks::redirect_call(hooks::exe_va(kGuiFinalizeCall), g_gui_finalize, reinterpret_cast<uintptr_t>(&finalize_thunk))) {
+    if (!hooks::redirect_call(hooks::exe_va(kGuiFinalizeCall), g_gui_finalize,
+                              reinterpret_cast<uintptr_t>(&finalize_thunk))) {
         logf("treaty: the Gui_Finalize call at %08X is not the expected one", kGuiFinalizeCall);
         return false;
     }
     g_view_tooltip = hooks::exe_va(kViewTooltip);
-    if (!hooks::replace_pointer(hooks::exe_va(kViewTooltipSlot), g_view_tooltip, reinterpret_cast<uintptr_t>(&view_tooltip))) {
-        logf("treaty: the diplomacy view's tooltip slot at %08X is not the expected one; no button tooltip", kViewTooltipSlot);
+    if (!hooks::replace_pointer(hooks::exe_va(kViewTooltipSlot), g_view_tooltip,
+                                reinterpret_cast<uintptr_t>(&view_tooltip))) {
+        logf("treaty: the diplomacy view's tooltip slot at %08X is not the expected one; no button tooltip",
+             kViewTooltipSlot);
     }
     g_view_setup = hooks::exe_va(kViewSetup);
     for (uint32_t site : {kViewSetupCallCtor, kViewSetupCallReset}) {
-        if (!hooks::redirect_call(hooks::exe_va(site), g_view_setup, reinterpret_cast<uintptr_t>(&setup_with_treaty_button))) {
-            logf("treaty: the CDiplomacyView_Setup call at %08X is not the expected one; no Propose Treaty button", site);
+        if (!hooks::redirect_call(hooks::exe_va(site), g_view_setup,
+                                  reinterpret_cast<uintptr_t>(&setup_with_treaty_button))) {
+            logf("treaty: the CDiplomacyView_Setup call at %08X is not the expected one; no Propose Treaty "
+                 "button",
+                 site);
         } else {
             logf("treaty: Propose Treaty button after the CDiplomacyView_Setup call at %08X", site);
         }

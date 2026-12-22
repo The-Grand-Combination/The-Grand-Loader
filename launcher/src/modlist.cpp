@@ -49,7 +49,8 @@ std::wstring widen(std::string_view s) {
 }
 
 bool starts_with_mod(const std::wstring& path) {
-    return path.size() > 4 && _wcsnicmp(path.c_str(), L"mod", 3) == 0 && (path[3] == L'\\' || path[3] == L'/');
+    return path.size() > 4 && _wcsnicmp(path.c_str(), L"mod", 3) == 0 &&
+           (path[3] == L'\\' || path[3] == L'/');
 }
 
 std::wstring full_path(const std::wstring& path) {
@@ -73,7 +74,8 @@ bool already_declared(const std::vector<PluginEntry>& plugins, const std::wstrin
 }
 
 // Every `load = "<path>"` of one .mod file (mod_file as given with -mod=, relative to the game folder).
-void read_mod_file(const std::wstring& game_dir, const std::wstring& mod_file, std::vector<PluginEntry>& plugins) {
+void read_mod_file(const std::wstring& game_dir, const std::wstring& mod_file,
+                   std::vector<PluginEntry>& plugins) {
     std::wstring file = mod_file;
     std::replace(file.begin(), file.end(), L'/', L'\\');
     bool absolute = file.size() > 1 && (file[1] == L':' || file[0] == L'\\');

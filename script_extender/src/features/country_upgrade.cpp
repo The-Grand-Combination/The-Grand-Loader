@@ -35,7 +35,6 @@ using game::vector_at;
 constexpr uint32_t kExpandClick = 0x0073D6D0;  // CProvinceView_OnExpandClick, thiscall (view, button), RET 4
 constexpr unsigned char kExpandClickEntry[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
 constexpr uint32_t kTooltipLocalize = 0x00747956;  // CALL Localize with PROVINCE_VIEW_BUILD_ALL_TOOLTIP
-constexpr uint32_t kLocalize = 0x009A8EE0;         // stdcall (out, const std::string* key), RET 8
 
 // CInGameIdler: +0x1C input (vt[0x30] Ctrl held, vt[0x28] Shift held)
 constexpr uint32_t kIdlerInput = 0x1C;
@@ -43,11 +42,6 @@ constexpr uint32_t kInputCtrl = 0x30;
 constexpr uint32_t kInputShift = 0x28;
 constexpr uint32_t kButtonRow = 0x80;            // expand button vt[0x80]: row = province-building index
 // CBuilding, CProvince, CCountry
-constexpr uint32_t kBuildingOnePerState = 0xBE;
-constexpr uint32_t kProvinceOwner = 0x12C;
-constexpr uint32_t kProvinceState = 0x188;
-constexpr uint32_t kCountryOwnedProvinces = 0x9D8;  // vector<int> of province ids
-constexpr uint32_t kCountryMoney = 0xE78;           // i64
 
 constexpr const char* kBuildAllKey = "PROVINCE_VIEW_BUILD_ALL_TOOLTIP";
 constexpr const char* kBuildCountryKey = "SE_PROVINCE_VIEW_BUILD_COUNTRY_TOOLTIP";  // localisation/*.csv
@@ -71,17 +65,16 @@ void expand_in_country(uintptr_t building) {
     if (!country) {
         return;
     }
-    bool one_per_state = read<uint8_t>(building + kBuildingOnePerState) != 0;
-    int64_t money = read<int64_t>(country + kCountryMoney);
+    bool one_per_state = read<uint8_t>(building + game::kBuildingOnePerState) != 0;
+    int64_t money = read<int64_t>(country + game::kCountryTreasury);
     std::set<uintptr_t> states;
-    int posted = 0;
-    Range ids = vector_at(country + kCountryOwnedProvinces);
+    Range ids = vector_at(country + game::kCountryProvinces);
     for (uintptr_t* id = ids.begin; id < ids.end; ++id) {
         uintptr_t province = game::province(static_cast<uint32_t>(*id));
-        if (!province || read<int>(province + kProvinceOwner) != player) {
+        if (!province || read<int>(province + game::kProvinceOwner) != player) {
             continue;
         }
-        uintptr_t state = read<uintptr_t>(province + kProvinceState);
+        uintptr_t state = read<uintptr_t>(province + game::kProvinceState);
         if (one_per_state && states.count(state)) {
             continue;
         }
@@ -94,10 +87,9 @@ void expand_in_country(uintptr_t building) {
         }
         money -= cost;
         states.insert(state);
-        game::post_construction(building, province, read<uint32_t>(game::world() + game::kWorldPlayerTag), player);
-        ++posted;
+        game::post_construction(building, province, read<uint32_t>(game::world() + game::kWorldPlayerTag),
+                                player);
     }
-    logf("country_upgrade: %s in %d provinces", game::building_name(building).c_str(), posted);
 }
 
 // Pre-hook body: true when Ctrl+Shift handled the click.
@@ -144,7 +136,7 @@ bool g_tooltip_read = false;
 
 // Replaces the expand tooltip's Localize call: the build-all line gets the Ctrl+Shift line below it.
 void* __stdcall localize_tooltip(void* out, const GameString* key) {
-    auto original = reinterpret_cast<LocalizeFn>(hooks::exe_va(kLocalize));
+    auto original = reinterpret_cast<LocalizeFn>(hooks::exe_va(game::kLocalize));
     if (GameString::copy(reinterpret_cast<uintptr_t>(key)) != kBuildAllKey) {
         return original(out, key);
     }
@@ -168,6 +160,7 @@ void* __stdcall localize_tooltip(void* out, const GameString* key) {
 
 void install_country_upgrade(const Config& config) {
     if (!config.country_upgrade) {
+        logf("country_upgrade: disabled");
         return;
     }
     uintptr_t click = hooks::exe_va(kExpandClick);
@@ -176,10 +169,11 @@ void install_country_upgrade(const Config& config) {
     }
     if (!g_trampoline || !hooks::jump_hook(click, kExpandClickEntry, sizeof(kExpandClickEntry),
                                            reinterpret_cast<uintptr_t>(&expand_click_thunk))) {
-        logf("country_upgrade: CProvinceView_OnExpandClick at %08X is not the expected one, off", kExpandClick);
+        log_off("country_upgrade: CProvinceView_OnExpandClick at %08X is not the expected one, off",
+                kExpandClick);
         return;
     }
-    if (!hooks::redirect_call(hooks::exe_va(kTooltipLocalize), hooks::exe_va(kLocalize),
+    if (!hooks::redirect_call(hooks::exe_va(kTooltipLocalize), hooks::exe_va(game::kLocalize),
                               reinterpret_cast<uintptr_t>(&localize_tooltip))) {
         logf("country_upgrade: the tooltip call at %08X is not the expected one; no tooltip line",
              kTooltipLocalize);

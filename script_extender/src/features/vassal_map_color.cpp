@@ -92,14 +92,18 @@ __declspec(naked) void get_color_thunk() {
 
 void install_vassal_map_color(const Config& config) {
     if (!config.vassal_map_color) {
+        logf("vassal_map_color: disabled");
         return;
     }
-    int own = config.vassal_map_color_own < 0 ? 0 : config.vassal_map_color_own > 100 ? 100 : config.vassal_map_color_own;
+    int own = config.vassal_map_color_own < 0     ? 0
+              : config.vassal_map_color_own > 100 ? 100
+                                                  : config.vassal_map_color_own;
     g_own = static_cast<float>(own) / 100.0f;
     g_get_color = hooks::exe_va(kGetMapColor);
     int calls = 0;
     for (uint32_t site : kColorCalls) {
-        if (hooks::redirect_call(hooks::exe_va(site), g_get_color, reinterpret_cast<uintptr_t>(&get_color_thunk))) {
+        if (hooks::redirect_call(hooks::exe_va(site), g_get_color,
+                                 reinterpret_cast<uintptr_t>(&get_color_thunk))) {
             ++calls;
         } else {
             logf("vassal_map_color: the Country_GetMapColor call at %08X is not the expected one", site);

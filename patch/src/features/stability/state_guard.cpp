@@ -39,7 +39,8 @@ constexpr unsigned char kPresenceBytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x24, 
 
 constexpr uint32_t kTagRva = 0x8E120;
 constexpr uint32_t kTagResumeRva = 0x8E126;
-constexpr unsigned char kTagBytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x08};  // PUSH EBP; MOV EBP,ESP; SUB ESP,8
+constexpr unsigned char kTagBytes[] = {0x55, 0x8B, 0xEC,
+                                       0x83, 0xEC, 0x08};  // PUSH EBP; MOV EBP,ESP; SUB ESP,8
 
 constexpr uint32_t kLogLimit = 20;
 
@@ -62,7 +63,8 @@ uintptr_t g_walk_not_found[kWalkCount];
 
 void __cdecl report() {
     if (++g_hits <= kLogLimit) {
-        logf("fix_missing_state_crash: a unit stands in a province without a state (no owner); answered 'no state'");
+        logf("fix_missing_state_crash: a unit stands in a province without a state (no owner); answered 'no "
+             "state'");
     }
 }
 
@@ -152,7 +154,8 @@ void install_state_guard(const Config& config) {
                          reinterpret_cast<uintptr_t>(&presence_guard))) {
         sites++;
     } else {
-        logf("fix_missing_state_crash: site %08X not recognised, left alone", hooks::listing_va(kPresenceRva));
+        logf("fix_missing_state_crash: site %08X not recognised, left alone",
+             hooks::listing_va(kPresenceRva));
     }
     if (hooks::jump_hook(hooks::exe_addr(kTagRva), kTagBytes, sizeof(kTagBytes),
                          reinterpret_cast<uintptr_t>(&tag_guard))) {
@@ -167,11 +170,12 @@ void install_state_guard(const Config& config) {
                              reinterpret_cast<uintptr_t>(kWalkGuards[i]))) {
             sites++;
         } else {
-            logf("fix_missing_state_crash: site %08X not recognised, left alone", hooks::listing_va(kWalkSites[i].rva));
+            logf("fix_missing_state_crash: site %08X not recognised, left alone",
+                 hooks::listing_va(kWalkSites[i].rva));
         }
     }
-    logf("fix_missing_state_crash: active on %d of %d sites (a province without a state answers 'none')", sites,
-         2 + kWalkCount);
+    logf("fix_missing_state_crash: active on %d of %d sites (a province without a state answers 'none')",
+         sites, 2 + kWalkCount);
 }
 
 }  // namespace cp::features

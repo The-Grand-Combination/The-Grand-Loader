@@ -5,28 +5,19 @@
 #include <string>
 #include <vector>
 
+#include "game/offsets.h"
+
 // Provinces, states and the map as the land rules of the Script Extender read them: adjacency, coasts,
 // colonial status, continents and positions (from the mod's map files), the game's colonial range.
 // Offsets: docs/re/systems/buildings.md ("Fort"), colonisation.md, symbols/structs.csv. Reads only.
 
 namespace se::game {
 
-constexpr uint32_t kProvinceId = 0x58;
-constexpr uint32_t kProvinceGeo = 0x5C;       // geography: terrain and adjacency
-constexpr uint32_t kGeoNeighbours = 0xC8;     // vector of kNeighbourEntry-byte entries {kind, province id, ...}; end +0xCC
+// vector of kNeighbourEntry-byte entries {kind, province id, ...}; end +0xCC
+constexpr uint32_t kGeoNeighbours = 0xC8;
 constexpr uint32_t kNeighbourEntry = 0x24;
 constexpr int kNeighbourLand = 1;
 constexpr int kNeighbourAcrossWater = 2;  // coastal provinces of neighbouring seas (I): not a border
-constexpr uint32_t kProvinceOwner = 0x12C;    // country index
-constexpr uint32_t kProvinceCoastal = 0x158;  // non-zero: a port can be built
-constexpr uint32_t kProvinceState = 0x188;    // CState*
-constexpr uint32_t kStateProvinceIds = 0x48;  // vector<int>
-constexpr uint32_t kStateColonyStatus = 0x84; // > 0: colonial (CIsColonialTrigger_Evaluate)
-constexpr uint32_t kCountryTag = 0x1C;
-constexpr uint32_t kCountryProvinces = 0x9D8;  // vector<int>; empty = the country does not exist
-constexpr uint32_t kCountryCapital = 0xBE4;    // province id
-constexpr uint32_t kCountryStates = 0xE44;     // list {state, ?, next}
-constexpr uint32_t kCountryStateCount = 0xE4C;
 
 // The province ids of a state, of a country.
 std::vector<uint32_t> state_provinces(uintptr_t state);

@@ -1,12 +1,12 @@
-#include "hooks/memory.h"
+#include "tgl/support/memory.h"
 
 #include <windows.h>
 
 #include <cstring>
 
-#include "log.h"
+#include "tgl/support/log.h"
 
-namespace cp::hooks {
+namespace tgl::hooks {
 
 namespace {
 
@@ -34,8 +34,9 @@ bool readable(const void* p, size_t size) {
     }
     while (at < end) {
         MEMORY_BASIC_INFORMATION info;
-        if (!VirtualQuery(reinterpret_cast<const void*>(at), &info, sizeof(info)) || info.State != MEM_COMMIT ||
-            (info.Protect & kReadable) == 0 || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0) {
+        if (!VirtualQuery(reinterpret_cast<const void*>(at), &info, sizeof(info)) ||
+            info.State != MEM_COMMIT || (info.Protect & kReadable) == 0 ||
+            (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0) {
             return false;
         }
         at = reinterpret_cast<uintptr_t>(info.BaseAddress) + info.RegionSize;
@@ -97,14 +98,14 @@ bool chain_call(uintptr_t site, uintptr_t target, uintptr_t& previous) {
     return previous != 0 && redirect_call(site, previous, target);
 }
 
-bool chain_call_logged(const char* feature, uint32_t site_rva, uint32_t expected_rva, uintptr_t target,
+bool chain_call_logged(const char* feature, uint32_t site_va, uint32_t expected_va, uintptr_t target,
                        uintptr_t& previous) {
-    if (!chain_call(exe_addr(site_rva), target, previous)) {
-        logf("%s: could not patch the call at %08X, off", feature, listing_va(site_rva));
+    if (!chain_call(exe_va(site_va), target, previous)) {
+        log_off("%s: could not patch the call at %08X, off", feature, site_va);
         return false;
     }
-    if (previous != exe_addr(expected_rva)) {
-        logf("%s: the call at %08X was already redirected; chaining to it", feature, listing_va(site_rva));
+    if (previous != exe_va(expected_va)) {
+        logf("%s: the call at %08X was already redirected; chaining to it", feature, site_va);
     }
     return true;
 }
@@ -135,4 +136,4 @@ uintptr_t make_trampoline(uintptr_t site, size_t size) {
     return at;
 }
 
-}  // namespace cp::hooks
+}  // namespace tgl::hooks

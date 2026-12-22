@@ -57,7 +57,8 @@ void report_sync_vectors(const uint32_t* a, size_t n_local, const uint32_t* b, s
     }
     g_last_logged_day = day;
     if (n_local != n_host) {
-        logf("oos_log: day %d: sync vector sizes differ, local %u elements, host %u: the host and this client do "
+        logf("oos_log: day %d: sync vector sizes differ, local %u elements, host %u: the host and this "
+             "client do "
              "not run the same patch settings (state_checksum must be the same for everyone)",
              day, static_cast<unsigned>(n_local), static_cast<unsigned>(n_host));
         return;

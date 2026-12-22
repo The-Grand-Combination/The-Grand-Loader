@@ -49,8 +49,8 @@ void install_background_sleep(const Config& config) {
                  hooks::listing_va(site.rva));
         }
     }
-    logf("background_sleep_ms: active on %d of %d sites, %d ms per frame while the render device is lost", sites,
-         static_cast<int>(std::size(kSites)), ms);
+    logf("background_sleep_ms: active on %d of %d sites, %d ms per frame while the render device is lost",
+         sites, static_cast<int>(std::size(kSites)), ms);
 }
 
 }  // namespace cp::features

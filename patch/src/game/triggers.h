@@ -27,7 +27,7 @@ constexpr uint32_t kTriggerFromFlag = 0x19;      // u8: the value was `FROM`
 constexpr uint32_t kScopeTag = 0x08;       // country tag
 constexpr uint32_t kScopeIndex = 0x0C;     // country index
 constexpr uint32_t kScopeProvince = 0x10;  // province index
-constexpr uint32_t kScopeThis = 0x24;      // THIS scope pointer; the constructor points it at the scope itself
+constexpr uint32_t kScopeThis = 0x24;  // THIS scope pointer; the constructor points it at the scope itself
 constexpr size_t kScopeBytes = 0x48;       // what the constructor writes and EventScope_Copy copies
 constexpr size_t kScopeBuffer = 0x60;      // room the features allocate for one
 

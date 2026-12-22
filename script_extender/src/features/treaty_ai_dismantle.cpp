@@ -32,10 +32,10 @@
 //      continent only on the coast; a colony is x _home_continent% on the gainer's own continent and
 //      x _colony_repeat% per colony already taken on a near or coastal-only continent;
 //   7. anything else is an exclave: treaty_dismantle_ai_exclave% (0: never).
-// Land freed to a third country that already borders another country, or the sea, is x treaty_dismantle_ai_frontier%.
-// Land of interest (common/ai_interests.txt) is exempt from 1, 2 and 4. Every land value is also x the
-// distance factor of the near continents (treaty_dismantle_ai_near / _far / _near_range) where applied.
-// Reads only: the same result on every machine.
+// Land freed to a third country that already borders another country, or the sea, is x
+// treaty_dismantle_ai_frontier%. Land of interest (common/ai_interests.txt) is exempt from 1, 2 and 4. Every
+// land value is also x the distance factor of the near continents (treaty_dismantle_ai_near / _far /
+// _near_range) where applied. Reads only: the same result on every machine.
 
 namespace se::features::treaty_ai {
 
@@ -43,8 +43,6 @@ namespace {
 
 using game::GameString;
 using game::read;
-
-constexpr uint32_t kCbName = 0x14;  // std::string
 
 // Per continent of map/continent.txt: named in the two ini lists.
 struct ContinentLists {
@@ -55,7 +53,9 @@ struct ContinentLists {
 std::vector<std::string> name_list(std::string text) {
     std::vector<std::string> out;
     for (char& ch : text) {
-        ch = ch == ',' || ch == ';' || ch == '\t' ? ' ' : static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        ch = ch == ',' || ch == ';' || ch == '\t'
+                 ? ' '
+                 : static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
     }
     for (size_t at = 0; at < text.size();) {
         size_t space = text.find(' ', at);
@@ -74,7 +74,8 @@ ContinentLists continent_lists(const Config& k) {
     std::vector<std::string> near = name_list(k.treaty_dismantle_ai_near_continents);
     ContinentLists lists;
     for (const std::string& name : c.names) {
-        lists.coastal_only.push_back(std::find(coastal_only.begin(), coastal_only.end(), name) != coastal_only.end());
+        lists.coastal_only.push_back(std::find(coastal_only.begin(), coastal_only.end(), name) !=
+                                     coastal_only.end());
         lists.near.push_back(std::find(near.begin(), near.end(), name) != near.end());
     }
     return lists;
@@ -110,19 +111,22 @@ bool states_on_continent(const std::vector<uintptr_t>& states, int continent) {
 struct Candidate {
     treaty::Term term;
     int cost;       // points of the budget it spends
-    int64_t value;  // x100: its war score, x core_gain for the winner's cores, x the CB's weight, x ally, x interest, x infamy
-    std::vector<uintptr_t> states;  // the loser's states it moves (a single province: its state); empty: no land
+    int64_t value;  // x100: its war score, x core_gain for the winner's cores, x the CB's weight, x ally, x
+                    // interest, x infamy
+    std::vector<uintptr_t>
+        states;  // the loser's states it moves (a single province: its state); empty: no land
     int gainer;                     // who gets the land: the third country when there is one, else the winner
     bool one_province;              // po_demand_province: the province, not the state
     bool colonial;                  // every state colonial
     bool coastal;                   // a state has a coastal province
     bool interest;                  // land of the gainer's interest (common/ai_interests.txt)
     int infamy;                     // x1000: what it costs the dismantler (dismantle_infamy CBs), else 0
-    int near;                       // percent by the distance to the gainer's land on a near continent, else 100
+    int near;  // percent by the distance to the gainer's land on a near continent, else 100
     bool home_continent;            // a state on the continent of the gainer's capital
     bool coastal_only_continent;    // a state on a treaty_dismantle_ai_coastal_only continent
     bool near_continent;            // a state on a treaty_dismantle_ai_near_continents continent
-    bool in_colonial_range;         // a coastal province within the gainer's colonial range (colonies, existing gainer)
+    bool in_colonial_range;  // a coastal province within the gainer's colonial range (colonies, existing
+                            // gainer)
     bool frontier;                  // a state borders a province of a country other than the loser
 };
 
@@ -141,7 +145,8 @@ bool moves(const Moved& m, uint32_t province, uintptr_t state) {
 // Percent of a land term's value by its distance to the gainer's provinces on a near continent:
 // 100 + treaty_dismantle_ai_near at distance 0, falling to treaty_dismantle_ai_far at near_range map units.
 int near_percent(const Config& k, const std::vector<uintptr_t>& states, int gainer, bool near_continent) {
-    if (k.treaty_dismantle_ai_near <= 0 || states.empty() || !near_continent || !game::country_exists(gainer)) {
+    if (k.treaty_dismantle_ai_near <= 0 || states.empty() || !near_continent ||
+        !game::country_exists(gainer)) {
         return 100;
     }
     float distance = game::distance_to_country(states, gainer);
@@ -165,7 +170,8 @@ bool borders_where(const std::vector<uintptr_t>& states, Visit visit) {
         for (uint32_t id : game::state_provinces(state)) {
             for (uint32_t other : game::neighbours(id)) {
                 uintptr_t other_state = read<uintptr_t>(game::province(other) + game::kProvinceState);
-                if (std::find(states.begin(), states.end(), other_state) == states.end() && visit(other, other_state)) {
+                if (std::find(states.begin(), states.end(), other_state) == states.end() &&
+                    visit(other, other_state)) {
                     return true;
                 }
             }
@@ -175,14 +181,16 @@ bool borders_where(const std::vector<uintptr_t>& states, Visit visit) {
 }
 
 // One of `states` borders a province `gainer` owns, or (with_moved) land the treaty gives it.
-bool borders_gainer(const std::vector<uintptr_t>& states, int gainer, const std::vector<Moved>& moved, bool with_moved) {
+bool borders_gainer(const std::vector<uintptr_t>& states, int gainer, const std::vector<Moved>& moved,
+                    bool with_moved) {
     bool owns = game::country_exists(gainer);
     return borders_where(states, [&](uint32_t province, uintptr_t state) {
         if (owns && read<int>(game::province(province) + game::kProvinceOwner) == gainer) {
             return true;
         }
-        return with_moved && std::any_of(moved.begin(), moved.end(),
-                                         [&](const Moved& m) { return m.gainer == gainer && moves(m, province, state); });
+        return with_moved && std::any_of(moved.begin(), moved.end(), [&](const Moved& m) {
+                   return m.gainer == gainer && moves(m, province, state);
+               });
     });
 }
 
@@ -202,7 +210,8 @@ bool province_borders(uint32_t province, int gainer, const std::vector<Moved>& m
         if (owns && read<int>(game::province(other) + game::kProvinceOwner) == gainer) {
             return true;
         }
-        if (std::any_of(moved.begin(), moved.end(), [&](const Moved& m) { return m.gainer == gainer && moves(m, other, other_state); })) {
+        if (std::any_of(moved.begin(), moved.end(),
+                        [&](const Moved& m) { return m.gainer == gainer && moves(m, other, other_state); })) {
             return true;
         }
     }
@@ -210,13 +219,14 @@ bool province_borders(uint32_t province, int gainer, const std::vector<Moved>& m
 }
 
 // The loser's provinces the treaty leaves it, without those a term takes (`states`, or one `province`).
-std::vector<uint32_t> provinces_left_to(int loser, const std::vector<Moved>& moved, const std::vector<uintptr_t>& states,
-                                        uint32_t province) {
+std::vector<uint32_t> provinces_left_to(int loser, const std::vector<Moved>& moved,
+                                        const std::vector<uintptr_t>& states, uint32_t province) {
     std::vector<uint32_t> out;
     for (uint32_t id : game::owned_provinces(loser)) {
         uintptr_t state = read<uintptr_t>(game::province(id) + game::kProvinceState);
-        bool gone = id == province || (!province && std::find(states.begin(), states.end(), state) != states.end()) ||
-                    std::any_of(moved.begin(), moved.end(), [&](const Moved& m) { return moves(m, id, state); });
+        bool gone =
+            id == province || (!province && std::find(states.begin(), states.end(), state) != states.end()) ||
+            std::any_of(moved.begin(), moved.end(), [&](const Moved& m) { return moves(m, id, state); });
         if (!gone) {
             out.push_back(id);
         }
@@ -229,12 +239,14 @@ std::vector<uint32_t> provinces_left_to(int loser, const std::vector<Moved>& mov
 bool splits_loser(int loser, const std::vector<Moved>& moved, const Candidate& c) {
     uint32_t province = c.one_province ? c.term.province : 0;
     std::vector<uint32_t> after = provinces_left_to(loser, moved, c.states, province);
-    return !after.empty() && game::components(after) > game::components(provinces_left_to(loser, moved, {}, 0));
+    return !after.empty() &&
+           game::components(after) > game::components(provinces_left_to(loser, moved, {}, 0));
 }
 
 // Every term the winner could impose on the loser now (as the editor offers them), with its value and
 // the facts the land rules read.
-std::vector<Candidate> candidates(const Config& k, uintptr_t action, int winner, int loser, const ContinentLists& lists) {
+std::vector<Candidate> candidates(const Config& k, uintptr_t action, int winner, int loser,
+                                  const ContinentLists& lists) {
     std::vector<Candidate> out;
     int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
     for (uintptr_t cb : treaty::treaty_cbs()) {
@@ -278,9 +290,11 @@ std::vector<Candidate> candidates(const Config& k, uintptr_t action, int winner,
                 c.gainer = third ? third : winner;
                 c.one_province = one_province;
                 c.states = treaty::states_moved(term);
-                c.colonial = !c.states.empty() && std::all_of(c.states.begin(), c.states.end(), game::is_colonial_state);
+                c.colonial = !c.states.empty() &&
+                             std::all_of(c.states.begin(), c.states.end(), game::is_colonial_state);
                 c.coastal = std::any_of(c.states.begin(), c.states.end(), game::is_coastal_state);
-                c.interest = one_province ? treaty::province_of_interest(province, c.gainer) : treaty::of_interest(c.states, c.gainer);
+                c.interest = one_province ? treaty::province_of_interest(province, c.gainer)
+                                          : treaty::of_interest(c.states, c.gainer);
                 c.home_continent = states_on_continent(c.states, game::capital_continent(c.gainer));
                 c.coastal_only_continent = states_on(c.states, lists.coastal_only);
                 c.near_continent = states_on(c.states, lists.near);
@@ -314,7 +328,7 @@ std::vector<Candidate> candidates(const Config& k, uintptr_t action, int winner,
                 c.infamy = 0;
                 if (treaty::costs_infamy_when_forced(cb)) {
                     if (k.treaty_dismantle_ai_infamy <= 0 && !c.interest) {
-                        continue;  // land without a claim only with treaty_dismantle_ai_infamy, or of interest
+                        continue; // land without a claim only with treaty_dismantle_ai_infamy, or of interest
                     }
                     c.infamy = treaty::term_infamy(term);
                     if (!c.interest) {
@@ -349,7 +363,9 @@ public:
     // middle.
     int64_t worth(const Candidate& c, const char** why) const {
         int64_t value = land_value(c, why);
-        return value > 0 && c.term.third && (c.frontier || c.coastal) ? value * k_.treaty_dismantle_ai_frontier / 100 : value;
+        return value > 0 && c.term.third && (c.frontier || c.coastal)
+                   ? value * k_.treaty_dismantle_ai_frontier / 100
+                   : value;
     }
 
     int64_t land_value(const Candidate& c, const char** why) const {
@@ -375,7 +391,8 @@ public:
                 return 0;
             }
             say("abroad, borders land the gainer already owned");
-            return c.value * k_.treaty_dismantle_ai_border / 100 * near / 100 * k_.treaty_dismantle_ai_abroad / 100;
+            return c.value * k_.treaty_dismantle_ai_border / 100 * near / 100 *
+                   k_.treaty_dismantle_ai_abroad / 100;
         }
         if (borders_gainer(c.states, c.gainer, moved_, true)) {
             say("borders the gainer");
@@ -385,7 +402,9 @@ public:
             say("colony out of colonial range");  // before any adjacency bonus: no colonies across the map
             return 0;
         }
-        bool gainer_has_land = gainer_exists || std::any_of(moved_.begin(), moved_.end(), [&](const Moved& m) { return m.gainer == c.gainer; });
+        bool gainer_has_land =
+            gainer_exists ||
+            std::any_of(moved_.begin(), moved_.end(), [&](const Moved& m) { return m.gainer == c.gainer; });
         if (!gainer_has_land) {
             // the first state of a country yet to exist: next to other freed land when it can be; its later
             // states must border it (no country in two pieces), so no such bonus below
@@ -408,9 +427,12 @@ public:
                 return c.value * near / 100;
             }
             say(c.home_continent ? "colony on the home continent" : "colony across the sea");
-            int64_t value = (c.home_continent ? c.value * k_.treaty_dismantle_ai_home_continent / 100 : c.value) * near / 100;
+            int64_t value =
+                (c.home_continent ? c.value * k_.treaty_dismantle_ai_home_continent / 100 : c.value) * near /
+                100;
             if (c.coastal_only_continent || c.near_continent) {
-                for (const Moved& m : moved_) {  // the more colonies taken on these continents, the less the next is worth
+                for (const Moved& m :
+                     moved_) {  // the more colonies taken on these continents, the less the next is worth
                     value = m.listed_colony ? value * k_.treaty_dismantle_ai_colony_repeat / 100 : value;
                 }
             }
@@ -437,7 +459,8 @@ public:
         if (!c.states.empty() && splits_loser(loser_, moved_, c)) {
             return "would leave the loser an enclave or a detached part";
         }
-        if (c.infamy > 0 && treaty::infamy_x1000(winner_) + infamy_taken_ + c.infamy > game::badboy_limit_x1000()) {
+        if (c.infamy > 0 &&
+            treaty::infamy_x1000(winner_) + infamy_taken_ + c.infamy > game::badboy_limit_x1000()) {
             return "over BADBOY_LIMIT";
         }
         return nullptr;
@@ -454,7 +477,8 @@ public:
         homeland_left_ -= homeland(c);
         for (uintptr_t s : c.states) {
             std::vector<uintptr_t> one{s};
-            bool listed = game::is_colonial_state(s) && (states_on(one, lists.near) || states_on(one, lists.coastal_only));
+            bool listed = game::is_colonial_state(s) &&
+                          (states_on(one, lists.near) || states_on(one, lists.coastal_only));
             moved_.push_back({s, c.one_province ? c.term.province : 0, c.gainer, listed});
         }
     }
@@ -465,24 +489,31 @@ public:
 
 private:
     // A single province does not take its state from the loser: it counts for no state.
-    static int whole_states(const Candidate& c) { return c.one_province ? 0 : static_cast<int>(c.states.size()); }
+  static int whole_states(const Candidate& c) {
+      return c.one_province ? 0 : static_cast<int>(c.states.size());
+  }
     static int homeland(const Candidate& c) {
-        return c.one_province ? 0 : static_cast<int>(std::count_if(c.states.begin(), c.states.end(), [](uintptr_t s) { return !game::is_colonial_state(s); }));
+        return c.one_province
+                   ? 0
+                   : static_cast<int>(std::count_if(c.states.begin(), c.states.end(),
+                                                    [](uintptr_t s) { return !game::is_colonial_state(s); }));
     }
     bool is_new(const Candidate& c) const {
         int third = c.term.third;
-        return third && !game::country_exists(third) && std::find(new_countries_.begin(), new_countries_.end(), third) == new_countries_.end();
+        return third && !game::country_exists(third) &&
+               std::find(new_countries_.begin(), new_countries_.end(), third) == new_countries_.end();
     }
 
     const Config& k_;
     uintptr_t action_;
-    int winner_, loser_, budget_, limit_ = 0, spent_ = 0, states_left_ = 0, homeland_left_ = 0, infamy_taken_ = 0;
+    int winner_, loser_, budget_, limit_ = 0, spent_ = 0, states_left_ = 0, homeland_left_ = 0,
+                                  infamy_taken_ = 0;
     std::vector<Moved> moved_;
     std::vector<int> new_countries_;
 };
 
 std::string describe(const Candidate& c) {
-    std::string text = GameString::copy(c.term.cb + kCbName);
+    std::string text = GameString::copy(c.term.cb + game::kCbName);
     if (c.term.third) {
         text += " to " + treaty::tag_name(c.term.third);
     }
@@ -538,12 +569,13 @@ void impose(const Config& k, int winner, int loser, int budget) {
             const char* why = "";
             int64_t now = picker.worth(c, &why);
             logf("treaty:   %s: cost %d, value %lld -> %lld, %s%s", describe(c).c_str(), c.cost,
-                 static_cast<long long>(c.value / 100), static_cast<long long>(now / 100), why, c.interest ? ", of interest" : "");
+                 static_cast<long long>(c.value / 100), static_cast<long long>(now / 100), why,
+                 c.interest ? ", of interest" : "");
         }
         picker.take(c, lists);
     }
-    logf("treaty: AI %d dismantles %d: %u terms, %d of %d points, %u new countries (%u candidates)", winner, loser,
-         static_cast<unsigned>(treaty::goal_count(action)), picker.spent(), picker.budget(),
+    logf("treaty: AI %d dismantles %d: %u terms, %d of %d points, %u new countries (%u candidates)", winner,
+         loser, static_cast<unsigned>(treaty::goal_count(action)), picker.spent(), picker.budget(),
          static_cast<unsigned>(picker.new_countries()), static_cast<unsigned>(all.size()));
     treaty::show_to_local_human(action, loser);
     treaty::execute(action);

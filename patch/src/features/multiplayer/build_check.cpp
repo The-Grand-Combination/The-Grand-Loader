@@ -4,14 +4,15 @@
 #include <psapi.h>
 
 #include <cstdint>
-#include <cstring>
 #include <cwctype>
 #include <fstream>
 #include <iterator>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "features/multiplayer/build_settings.h"
 #include "log.h"
 
 // The fingerprint covers, in a fixed order (sorted by path relative to the game folder, lower case, so
@@ -19,43 +20,17 @@
 // - the bytes of every loaded DLL in the game folder's mod\ tree (the plugins) and of dinput8.dll (the
 //   loader). Other DLLs of the game folder (a d3d9.dll translation layer, overlays) are left out: they
 //   differ between players without changing the simulation, which pin_fpu already pins.
-// - for each such DLL, the `key = value` lines of the .ini of the same name next to it, sorted by key,
-//   except the keys that only act on this machine (kLocalKeys, and any key ending in _log, _profiler or
-//   _profiling). An unknown key counts: a false alarm is cheaper than a missed difference.
+// - for each such DLL, the settings of the .ini of the same name next to it that every machine must share
+//   (shared_settings), sorted by key.
+// - for each such DLL, the .txt files of the common\ folder next to it (add_scripts).
 // FNV-1a over all of it, computed once.
 
 namespace cp::features {
 
 namespace {
 
-// Options that change nothing the other machines compute: display, input, the network wait, logs.
-const char* const kLocalKeys[] = {
-    // Performance Patch
-    "skip_network_wait", "engine_worker_threads", "background_sleep_ms", "mp_host_wait_days", "oos_notice",
-    "borderless_fullscreen", "fix_edge_scroll", "edge_scroll_lock", "clipboard_paste", "save_last_ip",
-    "join_port", "chat_line_seconds", "compress_flag_cache", "share_flag_atlases", "oos_test_button",
-    // Script Extender
-    "building_map_mode", "vassal_map_color", "vassal_map_color_own", "event_background",
-};
-const char* const kLocalSuffixes[] = {"_log", "_profiler", "_profiling"};
-
-bool ends_with(const std::string& s, const char* suffix) {
-    size_t n = std::strlen(suffix);
-    return s.size() >= n && s.compare(s.size() - n, n, suffix) == 0;
-}
-
-bool local_key(const std::string& key) {
-    for (const char* k : kLocalKeys) {
-        if (key == k) {
-            return true;
-        }
-    }
-    for (const char* s : kLocalSuffixes) {
-        if (ends_with(key, s)) {
-            return true;
-        }
-    }
-    return false;
+bool ends_with(const std::wstring& s, std::wstring_view suffix) {
+    return s.size() >= suffix.size() && s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
 }
 
 std::wstring lower(std::wstring s) {
@@ -71,12 +46,6 @@ std::string narrow(const std::wstring& s) {
         out += c < 0x80 ? static_cast<char>(c) : '?';
     }
     return out;
-}
-
-std::string trim(const std::string& s) {
-    size_t b = s.find_first_not_of(" \t\r\n");
-    size_t e = s.find_last_not_of(" \t\r\n");
-    return b == std::string::npos ? std::string() : s.substr(b, e - b + 1);
 }
 
 struct Hash {
@@ -113,7 +82,7 @@ std::map<std::wstring, std::wstring> covered_modules() {
             continue;
         }
         std::wstring rel = low.substr(game.size());
-        if (rel == L"dinput8.dll" || (rel.compare(0, 4, L"mod\\") == 0 && ends_with(narrow(rel), ".dll"))) {
+        if (rel == L"dinput8.dll" || (rel.compare(0, 4, L"mod\\") == 0 && ends_with(rel, L".dll"))) {
             out[rel] = full;
         }
     }
@@ -130,31 +99,43 @@ bool add_file(Hash& hash, const std::wstring& path) {
     return true;
 }
 
-// The settings of the ini next to `dll`, local keys left out; returns how many were hashed.
+// The settings of the ini next to `dll`; returns how many were hashed.
 int add_settings(Hash& hash, const std::wstring& dll) {
-    std::wstring ini = dll.substr(0, dll.size() - 4) + L".ini";
-    std::ifstream in(ini, std::ios::binary);
-    std::map<std::string, std::string> settings;
-    std::string line;
-    while (std::getline(in, line)) {
-        size_t hash_at = line.find('#');
-        if (hash_at != std::string::npos) {
-            line.resize(hash_at);
-        }
-        size_t eq = line.find('=');
-        if (eq == std::string::npos) {
-            continue;
-        }
-        std::string key = trim(line.substr(0, eq));
-        if (!key.empty() && !local_key(key)) {
-            settings[key] = trim(line.substr(eq + 1));
-        }
-    }
+    std::ifstream in(dll.substr(0, dll.size() - 4) + L".ini", std::ios::binary);
+    std::map<std::string, std::string> settings = shared_settings(in);
     for (const auto& [key, value] : settings) {
         hash.add(key);
         hash.add(value);
     }
     return static_cast<int>(settings.size());
+}
+
+// The script files in the common\ folder next to `dll` (the Script Extender's treaty CBs, partitions and
+// interests), sorted by name, without their CRs; *.generated.txt is written at every start from files
+// that are covered already. Returns how many were hashed.
+int add_scripts(Hash& hash, const std::wstring& dll) {
+    std::wstring folder = dll.substr(0, dll.rfind(L'\\') + 1) + L"common\\";
+    std::map<std::wstring, std::wstring> files;  // lower-case name -> path
+    WIN32_FIND_DATAW data;
+    HANDLE find = FindFirstFileW((folder + L"*.txt").c_str(), &data);
+    if (find == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+    do {
+        std::wstring name = lower(data.cFileName);
+        if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !ends_with(name, L".generated.txt")) {
+            files[name] = folder + data.cFileName;
+        }
+    } while (FindNextFileW(find, &data));
+    FindClose(find);
+    for (const auto& [name, path] : files) {
+        hash.add(narrow(name));
+        std::ifstream in(path, std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::erase(text, '\r');
+        hash.add(text);
+    }
+    return static_cast<int>(files.size());
 }
 
 uint32_t compute() {
@@ -167,7 +148,10 @@ uint32_t compute() {
             hash.add(std::string("unreadable"));
         }
         int settings = add_settings(hash, full);
-        files += (files.empty() ? "" : ", ") + name + (settings ? " + " + std::to_string(settings) + " settings" : "");
+        int scripts = add_scripts(hash, full);
+        files += (files.empty() ? "" : ", ") + name;
+        files += settings ? " + " + std::to_string(settings) + " settings" : "";
+        files += scripts ? " + " + std::to_string(scripts) + " script files" : "";
     }
     logf("build_check: fingerprint %08X over %s", hash.h, files.empty() ? "nothing" : files.c_str());
     return hash.h;

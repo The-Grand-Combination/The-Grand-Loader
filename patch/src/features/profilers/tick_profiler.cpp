@@ -43,12 +43,25 @@ struct Known {
     const char* name;
 };
 constexpr Known kKnown[] = {
-    {kWorldUpdateRva, "world_update"},  {0x2859C0, "day_tick"},     {0x0B1A10, "provinces"},    {0x1091A0, "countries"},
-    {0x45CCB0, "ai"},            {0x45CF10, "country_ai2"},  {0x119F80, "country_post"}, {0x4A7CD0, "events"},
-    {0x285620, "time_throttle"}, {0x5B7700, "rng_refill"}, {0x089990, "economy_update"},
-    {0x108590, "country_prepass"}, {kFrameUpdateRva, "frame_update"}, {0x282BD0, "time_advance"},
-    {0x5DF2B0, "message_pump"}, {0x084060, "world_market"}, {0x0808D0, "goods_distribution"},
-    {0x082FF0, "wm_factory_step"}, {0x085E40, "wm_country_step"},
+    {kWorldUpdateRva, "world_update"},
+    {0x2859C0, "day_tick"},
+    {0x0B1A10, "provinces"},
+    {0x1091A0, "countries"},
+    {0x45CCB0, "ai"},
+    {0x45CF10, "country_ai2"},
+    {0x119F80, "country_post"},
+    {0x4A7CD0, "events"},
+    {0x285620, "time_throttle"},
+    {0x5B7700, "rng_refill"},
+    {0x089990, "economy_update"},
+    {0x108590, "country_prepass"},
+    {kFrameUpdateRva, "frame_update"},
+    {0x282BD0, "time_advance"},
+    {0x5DF2B0, "message_pump"},
+    {0x084060, "world_market"},
+    {0x0808D0, "goods_distribution"},
+    {0x082FF0, "wm_factory_step"},
+    {0x085E40, "wm_country_step"},
 };
 
 struct Level1 {
@@ -120,13 +133,14 @@ void report() {
         frames = static_cast<double>(g_targets[g_frame_target].calls) / days;
     }
     int year = g_window_start_day / 365 - 5000;
-    cp::logf("tick_profiler: year %d, days %d-%d, %d days, wall %.1f ms/day; "
-             "frame_update %.1f ms/day over %.1f frames/day "
-             "(%.1f ms/day of it is world_update); outside frame_update %.1f ms/day (message pump, present, idle)",
-             year, g_window_start_day, g_last_day, days, wall, frame, frames, inside,
-             wall - frame);
-    cp::logf("tick_profiler: %.1f frames/day rendered from inside world_update (UpdateTimeThrottle), %.2f ms/day",
-             static_cast<double>(g_nested_frames) / days, ms(g_nested_frame_ticks) / days);
+    cp::logf(
+        "tick_profiler: year %d, days %d-%d, %d days, wall %.1f ms/day; "
+        "frame_update %.1f ms/day over %.1f frames/day "
+        "(%.1f ms/day of it is world_update); outside frame_update %.1f ms/day (message pump, present, idle)",
+        year, g_window_start_day, g_last_day, days, wall, frame, frames, inside, wall - frame);
+    cp::logf(
+        "tick_profiler: %.1f frames/day rendered from inside world_update (UpdateTimeThrottle), %.2f ms/day",
+        static_cast<double>(g_nested_frames) / days, ms(g_nested_frame_ticks) / days);
     cp::logf("tick_profiler:   %-22s %9s %9s %10s", "block", "incl ms", "excl ms", "calls/day");
     std::vector<size_t> order(g_targets.size());
     for (size_t i = 0; i < order.size(); i++) {
@@ -139,8 +153,8 @@ void report() {
         if (t.calls == 0) {
             continue;
         }
-        cp::logf("tick_profiler:   %-22s %9.2f %9.2f %10.1f", t.name, ms(t.inclusive) / days, ms(t.exclusive) / days,
-                 static_cast<double>(t.calls) / days);
+        cp::logf("tick_profiler:   %-22s %9.2f %9.2f %10.1f", t.name, ms(t.inclusive) / days,
+                 ms(t.exclusive) / days, static_cast<double>(t.calls) / days);
     }
     if (g_lost_frames) {
         cp::logf("tick_profiler: frames were lost at least once in this window (exception unwind); "
@@ -484,7 +498,7 @@ void install_tick_profiler(const Config& config) {
     add_crash_context(&tick_profiler_crash_context);
 
     auto fail = [](const char* what) {
-        logf("tick_profiler: %s not recognised, feature off", what);
+        log_off("tick_profiler: %s not recognised, feature off", what);
         g_site_count = 0;
         g_targets.clear();
         g_sites_added.clear();

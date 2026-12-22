@@ -92,7 +92,7 @@ void install_ai_queue(const Config& config) {
     g_ai_frame_update = reinterpret_cast<AiFrameUpdateFn>(hooks::exe_addr(kAiFrameUpdateRva));
     if (!hooks::redirect_call(hooks::exe_addr(kCallSiteRva), hooks::exe_addr(kAiFrameUpdateRva),
                               reinterpret_cast<uintptr_t>(&ai_queue_thunk))) {
-        logf("fast_ai_queue: call site %08X not recognised or already hooked, feature off",
+        log_off("fast_ai_queue: call site %08X not recognised or already hooked, feature off",
              hooks::listing_va(kCallSiteRva));
         return;
     }

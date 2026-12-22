@@ -46,7 +46,8 @@ constexpr uint32_t kScanCallRva = 0x2861E8;
 constexpr uint32_t kScanRva = 0x4A7CD0;
 constexpr uint32_t kFireRva = 0x4A8120;
 constexpr uint32_t kFireCallRvas[] = {0x4A7EF4, 0x4A80D5};
-constexpr uint32_t kCountryEvaluateReturnRva = 0x4A7DEF;   // after the scan's `CALL EDX` (trigger) in the country pass
+// after the scan's `CALL EDX` (trigger) in the country pass
+constexpr uint32_t kCountryEvaluateReturnRva = 0x4A7DEF;
 constexpr uint32_t kProvinceEvaluateReturnRva = 0x4A7FD0;  // the same in the province pass
 constexpr uint32_t kEventId = 0x0C;                        // CEvent: (type, id) at +0x08/+0x0C
 constexpr uint32_t kProvinceSourcePtrRva = 0xE5870C;   // object; vt[0x24] = province count
@@ -168,7 +169,8 @@ char __fastcall evaluate_hook(void* self, void*, void* scope) {
         return g_original_evaluate(self, nullptr, scope);
     }
     uintptr_t s = reinterpret_cast<uintptr_t>(self);
-    uint32_t key = read32(reinterpret_cast<uintptr_t>(scope) + (g_country_pass ? kScopeCountry : kScopeProvince));
+    uint32_t key =
+        read32(reinterpret_cast<uintptr_t>(scope) + (g_country_pass ? kScopeCountry : kScopeProvince));
     if (g_next >= g_seq.size() || g_seq[g_next].self != s || g_seq[g_next].key != key) {
         // The scan skipped entries (a candidate list changed since it was listed): look a little ahead.
         size_t limit = g_next + kResyncWindow < g_seq.size() ? g_next + kResyncWindow : g_seq.size();
@@ -208,7 +210,8 @@ char __fastcall evaluate_hook(void* self, void*, void* scope) {
                 logf("parallel_events: MISMATCH event %u for %s: serial %d, parallel %d (computed %u entries "
                      "earlier, %llu events fired today)",
                      read32(s - kEventTrigger + kEventId), entity, serial, result,
-                     static_cast<unsigned>(g_next - 1 - g_chunk_begin), static_cast<unsigned long long>(g_fires));
+                     static_cast<unsigned>(g_next - 1 - g_chunk_begin),
+                     static_cast<unsigned long long>(g_fires));
             }
         }
         return serial;
@@ -239,7 +242,8 @@ void __cdecl scan_begin() {
     if (!world || !manager) {
         return;
     }
-    int32_t days = (static_cast<int32_t>(read32(world + kWorldDate)) - game::kDateBaseHours) / game::kHoursPerDay;
+    int32_t days =
+        (static_cast<int32_t>(read32(world + kWorldDate)) - game::kDateBaseHours) / game::kHoursPerDay;
     g_country_pass = days % 2 == 1;
     uintptr_t countries = read32(manager + 4);
     if (g_country_pass) {
@@ -257,8 +261,9 @@ void __cdecl scan_begin() {
             if (!owner) {
                 continue;
             }
-            if (static_cast<int32_t>((read32(owner + kCountryProvincesEnd) - read32(owner + kCountryProvincesBegin)) &
-                                     0xFFFFFFFCu) <= 0) {
+            if (static_cast<int32_t>(
+                    (read32(owner + kCountryProvincesEnd) - read32(owner + kCountryProvincesBegin)) &
+                    0xFFFFFFFCu) <= 0) {
                 continue;
             }
             uintptr_t begin = read32(owner + kCountryEvents), end = read32(owner + kCountryEvents + 4);
@@ -279,7 +284,8 @@ void __cdecl scan_begin() {
             if (!province || read32(province + kProvinceOwner) == 0) {
                 continue;  // null slot (as state_checksum's hashes skip them) or unowned
             }
-            uintptr_t begin = read32(province + kProvinceEvents), end = read32(province + kProvinceEvents + 4);
+            uintptr_t begin = read32(province + kProvinceEvents),
+                      end = read32(province + kProvinceEvents + 4);
             for (uintptr_t it = begin; it < end; it += 4) {
                 add_entry(read32(it), static_cast<uint32_t>(p), 0);
             }
@@ -296,7 +302,8 @@ void __cdecl scan_end() {
     }
     auto ull = [](uint64_t v) { return static_cast<unsigned long long>(v); };
     double ms_day = util::qpc_ms(static_cast<int64_t>(g_batch_ticks)) / kReportEveryScans;
-    logf("parallel_events: last %d scans: %llu triggers/day listed, %llu served, %llu passed through, %llu chunks, "
+    logf("parallel_events: last %d scans: %llu triggers/day listed, %llu served, %llu passed through, %llu "
+         "chunks, "
          "%llu events fired, batches %.2f ms/day (%d workers + game thread)",
          kReportEveryScans, ull(g_entries / kReportEveryScans), ull(g_served / kReportEveryScans),
          ull(g_passthrough / kReportEveryScans), ull(g_chunks), ull(g_fires), ms_day, parallel::workers());
@@ -367,15 +374,18 @@ void install_events_parallel(const Config& config) {
         !hooks::expect_bytes(hooks::exe_addr(kScanCallRva), "\xE8", 1) ||
         !hooks::expect_bytes(g_country_evaluate_return - 2, "\xFF\xD2\x84\xC0", 4) ||  // CALL EDX; TEST AL,AL
         !hooks::expect_bytes(g_province_evaluate_return - 2, "\xFF\xD2\x84\xC0", 4)) {
-        logf("parallel_events: CAndTrigger::Evaluate %08X, the scan call %08X or its trigger calls (%08X, %08X) not "
-             "recognised, feature off",
-             hooks::listing_va_of(reinterpret_cast<uintptr_t>(g_original_evaluate)), hooks::listing_va(kScanCallRva),
-             hooks::listing_va(kCountryEvaluateReturnRva), hooks::listing_va(kProvinceEvaluateReturnRva));
+        log_off("parallel_events: CAndTrigger::Evaluate %08X, the scan call %08X or its trigger calls (%08X, "
+                "%08X) not "
+                "recognised, feature off",
+                hooks::listing_va_of(reinterpret_cast<uintptr_t>(g_original_evaluate)),
+                hooks::listing_va(kScanCallRva), hooks::listing_va(kCountryEvaluateReturnRva),
+                hooks::listing_va(kProvinceEvaluateReturnRva));
         return;
     }
     for (uint32_t site : kFireCallRvas) {
         if (!hooks::expect_bytes(hooks::exe_addr(site), "\xE8", 1)) {
-            logf("parallel_events: Event_Fire call %08X not recognised, feature off", hooks::listing_va(site));
+            log_off("parallel_events: Event_Fire call %08X not recognised, feature off",
+                    hooks::listing_va(site));
             return;
         }
     }
@@ -384,13 +394,15 @@ void install_events_parallel(const Config& config) {
     // Event_Fire first: with the scan hooked but not these, a fired event would leave stale results.
     for (uint32_t site : kFireCallRvas) {
         if (!hooks::redirect_call(hooks::exe_addr(site), g_fire, reinterpret_cast<uintptr_t>(&fire_thunk))) {
-            logf("parallel_events: Event_Fire call %08X does not call Event_Fire or is already hooked, feature off",
-                 hooks::listing_va(site));
+            log_off("parallel_events: Event_Fire call %08X does not call Event_Fire or is already hooked, "
+                    "feature off",
+                    hooks::listing_va(site));
             return;  // a redirected fire site alone only marks results stale, which nothing reads
         }
     }
-    if (!hooks::redirect_call(hooks::exe_addr(kScanCallRva), g_scan, reinterpret_cast<uintptr_t>(&scan_thunk))) {
-        logf("parallel_events: scan call site %08X already hooked (tick_profiler?), feature off",
+    if (!hooks::redirect_call(hooks::exe_addr(kScanCallRva), g_scan,
+                              reinterpret_cast<uintptr_t>(&scan_thunk))) {
+        log_off("parallel_events: scan call site %08X already hooked (tick_profiler?), feature off",
              hooks::listing_va(kScanCallRva));
         return;
     }

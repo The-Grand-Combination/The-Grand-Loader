@@ -47,8 +47,10 @@ bool on_hourly_tick(void (*fn)()) {
     if (g_original_execute == 0) {
         uintptr_t slot = exe_addr(kSlotRva);
         uintptr_t current = *reinterpret_cast<const uintptr_t*>(slot);
-        if (current != exe_addr(kExecuteRva) || !replace_pointer(slot, current, reinterpret_cast<uintptr_t>(&thunk))) {
-            logf("hourly_tick: CHourlyTickCommand::Execute slot %08X not recognised (expected %08X, holds %08X)",
+        if (current != exe_addr(kExecuteRva) ||
+            !replace_pointer(slot, current, reinterpret_cast<uintptr_t>(&thunk))) {
+            logf("hourly_tick: CHourlyTickCommand::Execute slot %08X not recognised (expected %08X, holds "
+                 "%08X)",
                  listing_va(kSlotRva), listing_va(kExecuteRva), listing_va_of(current));
             return false;
         }

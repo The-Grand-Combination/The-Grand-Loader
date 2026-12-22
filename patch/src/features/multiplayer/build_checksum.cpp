@@ -55,7 +55,8 @@ void __stdcall history_init(uintptr_t context) {
     at(context, kChecksumSum) =
         static_cast<int32_t>(static_cast<uint32_t>(at(context, kChecksumSum)) + fingerprint);
     letters(at(context, kChecksumBase) + at(context, kChecksumSum), after);
-    logf("build_checksum: checksum %s (game files) -> %s (with the plugin files and settings)", before, after);
+    logf("build_checksum: checksum %s (game files) -> %s (with the plugin files and settings)", before,
+         after);
 }
 
 }  // namespace

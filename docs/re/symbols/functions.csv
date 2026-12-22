@@ -883,3 +883,5 @@ va,name,conf,area,src,note
 0x008802F0,CGovernmentEffect_Execute,I,effects,cp,slot 11 of CGovernmentEffect
 0x008829B0,CSetCountryFlagEffect_Parse,C,effects,cp,slot 7 of CSetCountryFlagEffect (token 0x40B): copies the value text into the name std::string at +0x20
 0x007E06F0,FlagOwner_ctor,I,flags,cp,"fills the flag fields (+0x6BD6C.., +0x6BDAC CTernary<int>) and sets g_flagOwner = this"
+0x0049E870,Map_ParsePositionsProvince,C,map,cp,"one positions.txt province block: building_position entries until naval_base; samples the province pixel map at its point (four offsets (+1,0) (0,+1) (-1,0) (0,-1) applied cumulatively, so only the original point counts); water -> new CPort at province+0x158 and province+0xDC = sea province; no naval_base or a land pixel -> no port"
+0x008255A0,AI_UnitPortSeaZone,I,ai,cp,"thiscall (ECX = unit), RET 0xC; for a unit in a land province (geography+0x2A) reads province+0x158 (CPort) +0x18 with no null check (crash at 0x008256B5 when the province has no port); from FUN_00822C70, FUN_008230A0, FUN_00823890, FUN_00823E70"

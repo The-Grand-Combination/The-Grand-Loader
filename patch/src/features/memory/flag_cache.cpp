@@ -8,7 +8,8 @@
 #include "hooks/memory.h"
 #include "log.h"
 
-// v2game.exe 3.04, FUN_007E3900 (flag atlas builder/loader, "/flags/flagfiles.tga"; docs/re/systems/flags.md):
+// v2game.exe 3.04, FUN_007E3900 (flag atlas builder/loader, "/flags/flagfiles.tga";
+// docs/re/systems/flags.md):
 //
 //   0x007E55CC  CALL [D3DXCreateTextureFromFileInMemoryEx]  individual flags (TAG_gov.tga) read to build the
 //                                                           atlas: left alone (small, not multiples of 4)
@@ -40,12 +41,13 @@ constexpr DWORD kFormatDxt1 = 0x31545844;  // D3DFMT_DXT1, FOURCC 'DXT1'
 constexpr DWORD kFileFormatTga = 2;  // D3DXIFF_TGA
 constexpr DWORD kFileFormatDds = 4;  // D3DXIFF_DDS
 
-using CreateTextureFn = HRESULT(WINAPI*)(void* device, UINT width, UINT height, UINT mips, DWORD usage, DWORD format,
-                                         DWORD pool, void** texture);
+using CreateTextureFn = HRESULT(WINAPI*)(void* device, UINT width, UINT height, UINT mips, DWORD usage,
+                                         DWORD format, DWORD pool, void** texture);
 using SaveTextureFn = HRESULT(WINAPI*)(void** buffer, DWORD file_format, void* texture, const void* palette);
-using LoadTextureFn = HRESULT(WINAPI*)(void* device, const void* data, UINT size, UINT width, UINT height, UINT mips,
-                                       DWORD usage, DWORD format, DWORD pool, DWORD filter, DWORD mip_filter,
-                                       DWORD color_key, void* src_info, void* palette, void** texture);
+using LoadTextureFn = HRESULT(WINAPI*)(void* device, const void* data, UINT size, UINT width, UINT height,
+                                       UINT mips, DWORD usage, DWORD format, DWORD pool, DWORD filter,
+                                       DWORD mip_filter, DWORD color_key, void* src_info, void* palette,
+                                       void** texture);
 
 CreateTextureFn g_create_texture = nullptr;
 SaveTextureFn g_save_texture = nullptr;
@@ -65,8 +67,8 @@ bool is_dxt1_dds(const void* data, UINT size) {
     return fourcc == kFormatDxt1;
 }
 
-HRESULT WINAPI create_copy(void* device, UINT width, UINT height, UINT mips, DWORD usage, DWORD format, DWORD pool,
-                           void** texture) {
+HRESULT WINAPI create_copy(void* device, UINT width, UINT height, UINT mips, DWORD usage, DWORD format,
+                           DWORD pool, void** texture) {
     // D3DXLoadSurfaceFromSurface then compresses the built atlas into this texture.
     if (format == kFormatA8R8G8B8 && width % 4 == 0 && height % 4 == 0) {
         format = kFormatDxt1;
@@ -83,9 +85,9 @@ HRESULT WINAPI save_cache(void** buffer, DWORD file_format, void* texture, const
     return g_save_texture(buffer, file_format, texture, palette);
 }
 
-HRESULT WINAPI load_cache(void* device, const void* data, UINT size, UINT width, UINT height, UINT mips, DWORD usage,
-                          DWORD format, DWORD pool, DWORD filter, DWORD mip_filter, DWORD color_key, void* src_info,
-                          void* palette, void** texture) {
+HRESULT WINAPI load_cache(void* device, const void* data, UINT size, UINT width, UINT height, UINT mips,
+                          DWORD usage, DWORD format, DWORD pool, DWORD filter, DWORD mip_filter,
+                          DWORD color_key, void* src_info, void* palette, void** texture) {
     if (format == kFormatUnknown && !is_dxt1_dds(data, size)) {
         // An uncompressed (or earlier DXT5) cache is compressed here on every start until it is rebuilt;
         // a DXT1 cache loads as it is.
@@ -95,8 +97,9 @@ HRESULT WINAPI load_cache(void* device, const void* data, UINT size, UINT width,
             g_loads++;
             g_converted++;
             if (g_converted == 1) {
-                logf("compress_flag_cache: an uncompressed flag cache was converted while loading; delete the "
-                     "flagfiles* caches once to have them rewritten as DXT1 and skip this on every start");
+                logf(
+                    "compress_flag_cache: an uncompressed flag cache was converted while loading; delete the "
+                    "flagfiles* caches once to have them rewritten as DXT1 and skip this on every start");
             }
             return hr;
         }
@@ -106,10 +109,11 @@ HRESULT WINAPI load_cache(void* device, const void* data, UINT size, UINT width,
         g_loads++;
     }
     if (g_loads == 1 || g_loads % 10 == 0) {
-        logf("compress_flag_cache: %d flag atlas(es) loaded as DXT1 (%d converted on load)", g_loads, g_converted);
+        logf("compress_flag_cache: %d flag atlas(es) loaded as DXT1 (%d converted on load)", g_loads,
+             g_converted);
     }
-    return g_load_texture(device, data, size, width, height, mips, usage, format, pool, filter, mip_filter, color_key,
-                          src_info, palette, texture);
+    return g_load_texture(device, data, size, width, height, mips, usage, format, pool, filter, mip_filter,
+                          color_key, src_info, palette, texture);
 }
 
 // The 6-byte `CALL dword ptr [exe+iat_rva]` expected at an import call site.
@@ -145,7 +149,7 @@ void install_flag_cache(const Config& config) {
     g_save_texture = *reinterpret_cast<SaveTextureFn*>(hooks::exe_addr(kIatSaveTextureToFileInMemory));
     g_load_texture = *reinterpret_cast<LoadTextureFn*>(hooks::exe_addr(kIatCreateTextureFromFileInMemoryEx));
     if (!g_create_texture || !g_save_texture || !g_load_texture) {
-        logf("compress_flag_cache: D3DX imports not resolved, feature off");
+        log_off("compress_flag_cache: D3DX imports not resolved, feature off");
         return;
     }
     struct Site {
@@ -163,13 +167,15 @@ void install_flag_cache(const Config& config) {
         uint8_t expected[6];
         import_call_bytes(s.iat, expected);
         if (!hooks::expect_bytes(hooks::exe_addr(s.site), expected, sizeof(expected))) {
-            logf("compress_flag_cache: call site %08X not recognised, feature off", hooks::listing_va(s.site));
+            log_off("compress_flag_cache: call site %08X not recognised, feature off",
+                    hooks::listing_va(s.site));
             return;
         }
     }
     for (const Site& s : sites) {
         if (!hook_import_call(s.site, s.iat, s.wrapper)) {
-            logf("compress_flag_cache: could not patch call site %08X, stopping here", hooks::listing_va(s.site));
+            logf("compress_flag_cache: could not patch call site %08X, stopping here",
+                 hooks::listing_va(s.site));
             return;
         }
     }

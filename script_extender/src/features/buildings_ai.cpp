@@ -51,7 +51,6 @@ constexpr uint32_t kJobRailroad = 0x78;
 constexpr uint32_t kJobFort = 0x7C;
 constexpr uint32_t kJobNavalBase = 0x80;
 // CBuilding type
-constexpr uint32_t kBuildingType = 0x10;
 constexpr int kTypeInfrastructure = 2;
 constexpr int kTypeNavalBase = 3;
 constexpr int kTypeFort = 4;
@@ -63,29 +62,9 @@ constexpr uint32_t kMtthBase = 0x08;
 constexpr uint32_t kMtthModifiers = 0x0C;
 constexpr uint32_t kModifierChildren = 0x08;
 constexpr uint32_t kModifierFactor = 0x20;
-constexpr uint32_t kTriggerEvaluate = 0x18;  // trigger vt: bool (CEventScope*)
 // CEventScope: a province scope as EventManager_DailyScan makes it
-constexpr uint32_t kEventScopeCtor = 0x008A8650;  // thiscall (parent)
-constexpr uint32_t kEventScopeSize = 0x48;
-constexpr uint32_t kScopeCountryTag = 0x08;
-constexpr uint32_t kScopeCountryIndex = 0x0C;
-constexpr uint32_t kScopeProvince = 0x10;
 constexpr uint32_t kNoTag = 0x2D2D2D;  // "---"
 // Country, province, world
-constexpr uint32_t kCountryTag = 0x1C;
-constexpr uint32_t kCountryAtWar = 0x67C;
-constexpr uint32_t kCountryProvinces = 0x9D8;  // vector<int> of province ids
-constexpr uint32_t kCountryTreasury = 0xE78;   // i64, 2^15 fixed point
-constexpr uint32_t kProvinceId = 0x58;
-constexpr uint32_t kProvinceOwner = 0x12C;
-constexpr uint32_t kProvinceConstructions = 0xD8;  // list head; nodes {entry, ?, next}
-constexpr uint32_t kProvinceBuildings = 0x118;     // vector<CProvinceBuilding*> by CBuilding+0x134
-constexpr uint32_t kProvinceBuildingLevel = 0x20;  // x1000
-constexpr uint32_t kBuildingProvinceIndex = 0x134;
-constexpr uint32_t kConstructionIsBuilding = 0x30;  // entry vt slot 12: a CBuildingConstruction
-constexpr uint32_t kConstructionBuilding = 0x58;
-constexpr uint32_t kWorldDate = 0xB0C;
-constexpr uint32_t kWorldHumans = 0xAEC;  // vector<int>: 0 = AI
 
 constexpr const wchar_t* kFile = L"common\\buildings_ai.txt";
 constexpr int kLoggedBuilds = 50;   // constructions logged one by one; then the monthly summary only
@@ -239,12 +218,12 @@ int64_t weigh(uintptr_t weight, uint32_t province_id) {
     if (!weight) {
         return 1000;
     }
-    alignas(8) uint8_t scope[kEventScopeSize];
+    alignas(8) uint8_t scope[game::kEventScopeSize];
     using ScopeCtorFn = void(__fastcall*)(void*, void*, void*);
-    reinterpret_cast<ScopeCtorFn>(hooks::exe_va(kEventScopeCtor))(scope, nullptr, nullptr);
-    *reinterpret_cast<uint32_t*>(scope + kScopeCountryTag) = kNoTag;
-    *reinterpret_cast<int*>(scope + kScopeCountryIndex) = 0;
-    *reinterpret_cast<uint32_t*>(scope + kScopeProvince) = province_id;
+    reinterpret_cast<ScopeCtorFn>(hooks::exe_va(game::kEventScopeCtor))(scope, nullptr, nullptr);
+    *reinterpret_cast<uint32_t*>(scope + game::kScopeCountryTag) = kNoTag;
+    *reinterpret_cast<int*>(scope + game::kScopeCountryIndex) = 0;
+    *reinterpret_cast<uint32_t*>(scope + game::kScopeProvince) = province_id;
     int64_t value = read<int>(weight + kMtthBase);
     using EvalFn = bool(__fastcall*)(uintptr_t, void*, void*);
     uintptr_t begin = read<uintptr_t>(weight + kMtthModifiers);
@@ -256,7 +235,7 @@ int64_t weigh(uintptr_t weight, uint32_t province_id) {
         bool holds = true;
         for (; child < children_end && holds; child += 4) {
             uintptr_t trigger = read<uintptr_t>(child);
-            holds = read<EvalFn>(read<uintptr_t>(trigger) + kTriggerEvaluate)(trigger, nullptr, scope);
+            holds = read<EvalFn>(read<uintptr_t>(trigger) + game::kTriggerEvaluate)(trigger, nullptr, scope);
         }
         if (holds) {
             value = value * read<int>(modifier + kModifierFactor) / 1000;
@@ -266,7 +245,7 @@ int64_t weigh(uintptr_t weight, uint32_t province_id) {
 }
 
 bool is_human(int index) {
-    uintptr_t humans = game::world() + kWorldHumans;
+    uintptr_t humans = game::world() + game::kWorldHumans;
     auto begin = read<const int*>(humans);
     auto end = read<const int*>(humans + 4);
     return index >= 0 && index < end - begin && begin[index] != 0;
@@ -289,11 +268,11 @@ void run_entries(uintptr_t job) {
     }
     int index = read<int>(job + kJobCountry);
     uintptr_t country = game::country(index);
-    if (!country || is_human(index) || read<uint8_t>(country + kCountryAtWar)) {
+    if (!country || is_human(index) || read<uint8_t>(country + game::kCountryAtWar)) {
         return;
     }
-    uint32_t tag = read<uint32_t>(country + kCountryTag);
-    uint32_t date = read<uint32_t>(game::world() + kWorldDate);
+    uint32_t tag = read<uint32_t>(country + game::kCountryTag);
+    uint32_t date = read<uint32_t>(game::world() + game::kWorldDate);
     int64_t spent = 0;  // posted this run: the commands pay only when they execute
     for (size_t e = 0; e < g_entries().size(); ++e) {
         Entry& entry = g_entries()[e];
@@ -302,13 +281,13 @@ void run_entries(uintptr_t job) {
             continue;
         }
         entry.won += g_log;
-        int64_t treasury = read<int64_t>(country + kCountryTreasury) - spent;
+        int64_t treasury = read<int64_t>(country + game::kCountryTreasury) - spent;
         std::vector<Candidate> candidates;
         int64_t total = 0;
-        game::Range ids = game::vector_at(country + kCountryProvinces);
+        game::Range ids = game::vector_at(country + game::kCountryProvinces);
         for (uintptr_t* id = ids.begin; id < ids.end; ++id) {
             uintptr_t province = game::province(static_cast<uint32_t>(*id));
-            if (!province || read<int>(province + kProvinceOwner) != index ||
+            if (!province || read<int>(province + game::kProvinceOwner) != index ||
                 !game::can_expand(country, entry.building, province)) {
                 continue;
             }
@@ -316,7 +295,7 @@ void run_entries(uintptr_t job) {
             if (cost * entry.money / 1000 >= treasury) {
                 continue;
             }
-            int64_t weight = weigh(entry.weight, read<uint32_t>(province + kProvinceId));
+            int64_t weight = weigh(entry.weight, read<uint32_t>(province + game::kProvinceId));
             if (weight <= 0) {
                 continue;
             }
@@ -344,7 +323,8 @@ void run_entries(uintptr_t job) {
         ++entry.posted;
         if (++g_builds <= kLoggedBuilds) {
             logf("buildings_ai: %s builds %s in province %u (%u candidates, weight %lld of %lld)%s",
-                 tag_text(tag).c_str(), entry.name.c_str(), read<uint32_t>(chosen->province + kProvinceId),
+                 tag_text(tag).c_str(), entry.name.c_str(),
+                 read<uint32_t>(chosen->province + game::kProvinceId),
                  static_cast<unsigned>(candidates.size()), chosen->weight, total,
                  g_builds == kLoggedBuilds ? "; further ones only in the monthly summary" : "");
         }
@@ -355,7 +335,7 @@ void run_entries(uintptr_t job) {
 void count_in_ai_provinces(uintptr_t building, int64_t& levels, int& constructions) {
     levels = 0;
     constructions = 0;
-    int slot = read<int>(building + kBuildingProvinceIndex);
+    int slot = read<int>(building + game::kBuildingProvinceIndex);
     int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
     using IsBuildingFn = bool(__fastcall*)(uintptr_t, void*);
     for (int index = 1; index < count; ++index) {
@@ -363,25 +343,25 @@ void count_in_ai_provinces(uintptr_t building, int64_t& levels, int& constructio
         if (!country || is_human(index)) {
             continue;
         }
-        game::Range ids = game::vector_at(country + kCountryProvinces);
+        game::Range ids = game::vector_at(country + game::kCountryProvinces);
         for (uintptr_t* id = ids.begin; id < ids.end; ++id) {
             uintptr_t province = game::province(static_cast<uint32_t>(*id));
-            if (!province || read<int>(province + kProvinceOwner) != index) {
+            if (!province || read<int>(province + game::kProvinceOwner) != index) {
                 continue;
             }
-            game::Range buildings = game::vector_at(province + kProvinceBuildings);
+            game::Range buildings = game::vector_at(province + game::kProvinceBuildings);
             if (slot >= 0 && static_cast<size_t>(slot) < buildings.size() && buildings.begin[slot]) {
-                levels += read<int>(buildings.begin[slot] + kProvinceBuildingLevel) / 1000;
+                levels += read<int>(buildings.begin[slot] + game::kProvinceBuildingLevel) / 1000;
             }
-            for (uintptr_t node = read<uintptr_t>(province + kProvinceConstructions); node;
+            for (uintptr_t node = read<uintptr_t>(province + game::kProvinceConstructions); node;
                  node = read<uintptr_t>(node + 8)) {
                 uintptr_t entry = read<uintptr_t>(node);
                 if (!entry) {
                     continue;
                 }
-                auto is_building = read<IsBuildingFn>(read<uintptr_t>(entry) + kConstructionIsBuilding);
+                auto is_building = read<IsBuildingFn>(read<uintptr_t>(entry) + game::kConstructionIsBuilding);
                 if (is_building(entry, nullptr) &&
-                    read<uintptr_t>(entry + kConstructionBuilding) == building) {
+                    read<uintptr_t>(entry + game::kConstructionBuilding) == building) {
                     ++constructions;
                 }
             }
@@ -391,7 +371,7 @@ void count_in_ai_provinces(uintptr_t building, int64_t& levels, int& constructio
 
 // Every kSummaryDays: per entry, what happened since the last summary and what the AI countries hold.
 void log_summary() {
-    int period = static_cast<int>(read<uint32_t>(game::world() + kWorldDate) / 24 / kSummaryDays);
+    int period = static_cast<int>(read<uint32_t>(game::world() + game::kWorldDate) / 24 / kSummaryDays);
     if (period == g_summary_period) {
         return;
     }
@@ -434,7 +414,7 @@ void name_vanilla_buildings(uintptr_t job) {
             continue;
         }
         uintptr_t building = building_named(s.name);
-        if (building && read<int>(building + kBuildingType) == s.type) {
+        if (building && read<int>(building + game::kBuildingType) == s.type) {
             *reinterpret_cast<uintptr_t*>(job + s.field) = building;
         }
     }
@@ -456,13 +436,14 @@ void __fastcall construction_update(uintptr_t job, void* edx) {
 
 void install_buildings_ai(const Config& config) {
     if (!config.buildings_ai) {
+        logf("buildings_ai: disabled");
         return;
     }
     g_log = config.buildings_ai_log;
     g_original = hooks::exe_va(kJobUpdate);
     if (!hooks::replace_pointer(hooks::exe_va(kJobUpdateSlot), g_original,
                                 reinterpret_cast<uintptr_t>(&construction_update))) {
-        logf("buildings_ai: the construction job's vtable entry at %08X is not the expected one, off",
+        log_off("buildings_ai: the construction job's vtable entry at %08X is not the expected one, off",
              kJobUpdateSlot);
         return;
     }

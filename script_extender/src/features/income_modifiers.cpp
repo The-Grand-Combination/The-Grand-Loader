@@ -45,9 +45,6 @@ constexpr unsigned char kSwitchPatch[] = {0xEB, 0x3C};  // JMP 0x0095A6EF
 constexpr uint32_t kPopProvince = 0x64;
 constexpr uint32_t kPopType = 0x68;
 constexpr uint32_t kPopTypeStrata = 0x3C;  // 0 poor, 1 middle, 2 rich
-constexpr uint32_t kProvinceModifiers = 0x9C;  // i64 per modifier definition
-constexpr uint32_t kProvinceOwner = 0x12C;
-constexpr uint32_t kCountryModifiers = 0xA60;
 constexpr uint32_t kRichIncome = 87;  // then middle 88, poor 89
 
 uintptr_t g_add_money = 0;
@@ -66,9 +63,9 @@ void __stdcall scale_income(uintptr_t pop, int64_t* amount) {
     if (strata < 0 || strata > 2 || !province) {
         return;
     }
-    int64_t factor = 1000 + income_modifier(read<uintptr_t>(province + kProvinceModifiers), strata);
-    if (int owner = read<int>(province + kProvinceOwner)) {
-        factor += income_modifier(read<uintptr_t>(game::country(owner) + kCountryModifiers), strata);
+    int64_t factor = 1000 + income_modifier(read<uintptr_t>(province + game::kProvinceModifiers), strata);
+    if (int owner = read<int>(province + game::kProvinceOwner)) {
+        factor += income_modifier(read<uintptr_t>(game::country(owner) + game::kCountryModifiers), strata);
     }
     if (factor == 1000) {
         return;
@@ -99,13 +96,13 @@ void install_income_modifiers(const Config& config) {
     g_add_money = hooks::exe_va(kAddMoney);
     for (uint32_t site : kIncomeCalls) {
         if (hooks::call_target(hooks::exe_va(site)) != g_add_money) {
-            logf("income_modifiers: site %08X not recognised, off", site);
+            log_off("income_modifiers: site %08X not recognised, off", site);
             return;
         }
     }
     uintptr_t sw = hooks::exe_va(kWorkingCashSwitch);
     if (!hooks::expect_bytes(sw, kSwitchBytes, sizeof(kSwitchBytes))) {
-        logf("income_modifiers: site %08X not recognised, off", kWorkingCashSwitch);
+        log_off("income_modifiers: site %08X not recognised, off", kWorkingCashSwitch);
         return;
     }
     for (uint32_t site : kIncomeCalls) {

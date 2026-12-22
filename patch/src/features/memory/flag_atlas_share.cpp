@@ -37,7 +37,8 @@ constexpr uint32_t kBuildCallSite = 0x3E0DE1;    // 0x007E0DE1
 constexpr uint32_t kBuildOrLoad = 0x3E3900;      // 0x007E3900 FlagAtlas_BuildOrLoad
 constexpr size_t kAtlasBytes = 0x44;
 
-using BuildFn = void(__stdcall*)(void* atlas, void* folder, void* countries, void* device, const game::GameString* type);
+using BuildFn = void(__stdcall*)(void* atlas, void* folder, void* countries, void* device,
+                                 const game::GameString* type);
 
 BuildFn g_build = nullptr;
 
@@ -50,7 +51,8 @@ std::vector<Built>& g_built() {
     return v;
 }
 
-void __stdcall share_or_build(void* atlas, void* folder, void* countries, void* device, const game::GameString* type) {
+void __stdcall share_or_build(void* atlas, void* folder, void* countries, void* device,
+                              const game::GameString* type) {
     std::string name = type ? std::string(type->c_str(), type->size) : std::string();
     for (const Built& b : g_built()) {
         if (b.type == name) {
@@ -60,8 +62,8 @@ void __stdcall share_or_build(void* atlas, void* folder, void* countries, void* 
                 using AddRefFn = ULONG(__stdcall*)(void*);
                 (*static_cast<AddRefFn**>(texture))[1](texture);  // IUnknown::AddRef
             }
-            logf("share_flag_atlases: flagfiles%s%s shared with an earlier government", name.empty() ? "" : "_",
-                 name.c_str());
+            logf("share_flag_atlases: flagfiles%s%s shared with an earlier government",
+                 name.empty() ? "" : "_", name.c_str());
             return;
         }
     }
@@ -79,7 +81,7 @@ void install_flag_atlas_share(const Config& config) {
     g_build = reinterpret_cast<BuildFn>(hooks::exe_addr(kBuildOrLoad));
     if (!hooks::redirect_call(hooks::exe_addr(kBuildCallSite), hooks::exe_addr(kBuildOrLoad),
                               reinterpret_cast<uintptr_t>(&share_or_build))) {
-        logf("share_flag_atlases: site %08X not recognised, off", hooks::listing_va(kBuildCallSite));
+        log_off("share_flag_atlases: site %08X not recognised, off", hooks::listing_va(kBuildCallSite));
         return;
     }
     logf("share_flag_atlases: active, governments with the same flagType share one flag atlas");

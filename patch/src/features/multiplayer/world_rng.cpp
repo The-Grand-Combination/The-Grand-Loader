@@ -193,7 +193,8 @@ void install_world_rng(const Config& config) {
                  hooks::listing_va(kSiteRvas[i]));
         }
     }
-    logf("sync_world_rng: active on %d of %d world-RNG draw sites (lockstep draws go to the global generator, counted)",
+    logf("sync_world_rng: active on %d of %d world-RNG draw sites (lockstep draws go to the global "
+         "generator, counted)",
          sites, kSiteCount);
 }
 
