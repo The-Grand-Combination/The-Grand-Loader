@@ -18,7 +18,7 @@ constexpr uint32_t kRngCallsRva = 0xB20C14;           // g_rngCalls: draws on it
 constexpr uint32_t kRngNextRva = 0x5B7610;            // Rng_Next: MT19937 step on the state in EAX
 constexpr uint32_t kOperatorNewRva = 0x6AE9AF;        // cdecl (size), malloc or throw
 constexpr uint32_t kOperatorDeleteRva = 0x6AE91B;     // cdecl (ptr), free
-constexpr uint32_t kStringAssignRva = 0x8ED0;         // std::string::assign, thiscall (src*, pos, count), RET 0xC
+constexpr uint32_t kStringAssignRva = 0x8ED0;  // std::string::assign, thiscall (src*, pos, count), RET 0xC
 constexpr uint32_t kInGameIdlerVtableRva = 0xA0A34C;  // CInGameIdler::vftable
 
 // Calendar: hours since year -5000, 365-day years, no leap years.
@@ -37,8 +37,8 @@ constexpr uint32_t kWorldIdler = 0xB24;          // the active idler; CInGameIdl
 constexpr uint32_t kWorldSpeed = 0xB28;          // speed index 0..4
 constexpr uint32_t kWorldWars = 0xB3C;           // list of ongoing wars: node {war +0, ?, next +8}
 constexpr uint32_t kWorldPlayerCountry = 0xB60;  // the local player's country index
-constexpr uint32_t kWorldSyncVector = 0xB74;     // vector<int> {begin +0, end +4, capacity +8}: the sync check
-constexpr uint32_t kWorldOosShown = 0xBA8;       // u8: the OOS dialog and pause happened; never reset by the game
+constexpr uint32_t kWorldSyncVector = 0xB74;  // vector<int> {begin +0, end +4, capacity +8}: the sync check
+constexpr uint32_t kWorldOosShown = 0xBA8;   // u8: the OOS dialog and pause happened; never reset by the game
 
 // Player entry of the world's list
 constexpr uint32_t kPlayerId = 0x1C;    // -1 for an unused entry
@@ -74,7 +74,7 @@ constexpr uint32_t kCountryMoney = 0xE78;         // int64
 // The country index inside the three AI objects the patch meets; each is a different class.
 constexpr uint32_t kAiFrameJobCountry = 0x34;   // AI_DecisionUpdate's object (FUN_0081E9E0 ESI): tag +0x30
 constexpr uint32_t kAiDailyCountry = 0x0C;      // AI_DailyUpdate / AI_DiplomacyUpdate's object (ESI)
-constexpr uint32_t kAiCountryJobCountry = 0x38; // AI_CountryDailyJob / AI_TargetScan's object (ECX)
+constexpr uint32_t kAiCountryJobCountry = 0x38;  // AI_CountryDailyJob / AI_TargetScan's object (ECX)
 
 // CPop
 constexpr uint32_t kPopId = 0x0C;
@@ -105,7 +105,9 @@ inline uintptr_t country(size_t index) { return read32(read32(country_manager() 
 inline void* allocate(size_t size) {
     return reinterpret_cast<void*(__cdecl*)(size_t)>(hooks::exe_addr(kOperatorNewRva))(size);
 }
-inline void release(void* p) { reinterpret_cast<void(__cdecl*)(void*)>(hooks::exe_addr(kOperatorDeleteRva))(p); }
+inline void release(void* p) {
+    reinterpret_cast<void(__cdecl*)(void*)>(hooks::exe_addr(kOperatorDeleteRva))(p);
+}
 
 // Game day of `world`, or -1 without a world.
 inline int32_t day(uintptr_t world) {

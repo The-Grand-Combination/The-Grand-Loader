@@ -52,8 +52,8 @@ void reposition() {
     POINT origin = {0, 0};
     ClientToScreen(g_game_window, &origin);
     bool visible = !IsIconic(g_game_window) && IsWindowVisible(g_game_window);
-    SetWindowPos(g_overlay, HWND_TOPMOST, origin.x + client.right - kWidth - kMargin, origin.y + kMargin, kWidth,
-                 kHeight, SWP_NOACTIVATE | (visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
+    SetWindowPos(g_overlay, HWND_TOPMOST, origin.x + client.right - kWidth - kMargin, origin.y + kMargin,
+                 kWidth, kHeight, SWP_NOACTIVATE | (visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
 }
 
 // Ctrl+Shift+O while the game window has the focus, on its press.
@@ -102,8 +102,8 @@ DWORD WINAPI overlay_thread(void*) {
         return 0;
     }
     auto id = reinterpret_cast<HMENU>(static_cast<uintptr_t>(kButtonId));
-    HWND button = CreateWindowExA(0, "BUTTON", "Force OOS", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 0, 0, kWidth,
-                                  kHeight, g_overlay, id, wc.hInstance, nullptr);
+    HWND button = CreateWindowExA(0, "BUTTON", "Force OOS", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 0, 0,
+                                  kWidth, kHeight, g_overlay, id, wc.hInstance, nullptr);
     SendMessageA(button, WM_SETFONT, reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)), TRUE);
     SetTimer(g_overlay, kTimerId, 250, nullptr);
     reposition();
@@ -156,7 +156,7 @@ void install_oos_test(const Config& config) {
         return;
     }
     if (!hooks::on_hourly_tick(&on_tick)) {
-        logf("oos_test_button: hourly tick hook unavailable, off");
+        log_off("oos_test_button: hourly tick hook unavailable, off");
         return;
     }
     logf("oos_test_button: active (button over the game window's top-right corner, or Ctrl+Shift+O)");

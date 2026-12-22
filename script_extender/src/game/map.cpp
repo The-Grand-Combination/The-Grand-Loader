@@ -6,7 +6,7 @@
 
 #include "game/localisation.h"
 #include "game/objects.h"
-#include "game/script.h"
+#include "game/script_text.h"
 #include "hooks/memory.h"
 #include "log.h"
 
@@ -24,7 +24,8 @@ std::string lower_case(std::string s) {
 }
 
 bool is_number(const std::string& word) {
-    return !word.empty() && std::all_of(word.begin(), word.end(), [](char c) { return c >= '0' && c <= '9'; });
+    return !word.empty() &&
+           std::all_of(word.begin(), word.end(), [](char c) { return c >= '0' && c <= '9'; });
 }
 
 // Walks `words` as nested blocks: visit(depth, key, value) for every `key = value` (value empty when it is
@@ -52,16 +53,18 @@ Continents load_continents() {
     Continents c;
     std::wstring path = game_file(L"map\\continent.txt");
     bool in_provinces = false;
-    walk_blocks(script_words(read_file(path)), [&](int depth, const std::string& key, const std::string& value) {
-        if (depth == 0 && value.empty()) {
-            c.names.push_back(lower_case(key));
-            in_provinces = false;
-        } else if (depth == 1 && value.empty()) {
-            in_provinces = key == "provinces";
-        } else if (depth == 2 && in_provinces && !c.names.empty() && is_number(key)) {
-            c.of_province[static_cast<uint32_t>(std::strtoul(key.c_str(), nullptr, 10))] = static_cast<int>(c.names.size()) - 1;
-        }
-    });
+    walk_blocks(script_words(read_file(path)),
+                [&](int depth, const std::string& key, const std::string& value) {
+                    if (depth == 0 && value.empty()) {
+                        c.names.push_back(lower_case(key));
+                        in_provinces = false;
+                    } else if (depth == 1 && value.empty()) {
+                        in_provinces = key == "provinces";
+                    } else if (depth == 2 && in_provinces && !c.names.empty() && is_number(key)) {
+                        c.of_province[static_cast<uint32_t>(std::strtoul(key.c_str(), nullptr, 10))] =
+                            static_cast<int>(c.names.size()) - 1;
+                    }
+                });
     logf("map: %u continents, %u provinces in %ls", static_cast<unsigned>(c.names.size()),
          static_cast<unsigned>(c.of_province.size()), path.c_str());
     return c;
@@ -72,16 +75,17 @@ std::map<uint32_t, Position> load_positions() {
     std::wstring path = game_file(L"map\\positions.txt");
     uint32_t province = 0;
     bool in_unit = false;
-    walk_blocks(script_words(read_file(path)), [&](int depth, const std::string& key, const std::string& value) {
-        if (depth == 0 && value.empty()) {
-            province = static_cast<uint32_t>(std::strtoul(key.c_str(), nullptr, 10));
-        } else if (depth == 1 && value.empty()) {
-            in_unit = key == "unit";
-        } else if (depth == 2 && in_unit && province && (key == "x" || key == "y")) {
-            Position& pos = p[province];
-            (key == "x" ? pos.x : pos.y) = static_cast<float>(std::atof(value.c_str()));
-        }
-    });
+    walk_blocks(script_words(read_file(path)),
+                [&](int depth, const std::string& key, const std::string& value) {
+                    if (depth == 0 && value.empty()) {
+                        province = static_cast<uint32_t>(std::strtoul(key.c_str(), nullptr, 10));
+                    } else if (depth == 1 && value.empty()) {
+                        in_unit = key == "unit";
+                    } else if (depth == 2 && in_unit && province && (key == "x" || key == "y")) {
+                        Position& pos = p[province];
+                        (key == "x" ? pos.x : pos.y) = static_cast<float>(std::atof(value.c_str()));
+                    }
+                });
     logf("map: %u province positions from %ls", static_cast<unsigned>(p.size()), path.c_str());
     return p;
 }
@@ -150,7 +154,8 @@ bool is_coastal_state(uintptr_t state) {
 
 int homeland_states(int country) {
     int n = 0;
-    for (uintptr_t node = read<uintptr_t>(game::country(country) + kCountryStates); node; node = read<uintptr_t>(node + 8)) {
+    for (uintptr_t node = read<uintptr_t>(game::country(country) + kCountryStates); node;
+         node = read<uintptr_t>(node + 8)) {
         uintptr_t state = read<uintptr_t>(node);
         n += state && !is_colonial_state(state) ? 1 : 0;
     }
@@ -194,7 +199,8 @@ int continent_of(uint32_t province) {
 }
 
 int capital_continent(int country) {
-    return country_exists(country) ? continent_of(read<uint32_t>(game::country(country) + kCountryCapital)) : -1;
+    return country_exists(country) ? continent_of(read<uint32_t>(game::country(country) + kCountryCapital))
+                                   : -1;
 }
 
 const std::map<uint32_t, Position>& positions() {

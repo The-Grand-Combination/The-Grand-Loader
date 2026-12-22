@@ -47,17 +47,13 @@ constexpr uint32_t kSlotEvaluate = 6;
 constexpr uint32_t kSlotTooltip = 10;
 constexpr uint32_t kTriggerFlagName = 0x1C;  // std::string
 
-constexpr uint32_t kStringAssign = 0x00409350;  // std::string::assign, thiscall (const char*, size), RET 8
 constexpr uint32_t kKeyCalls[] = {0x008CCC8A, 0x008CCF37};  // HAVE_NOT_COUNTRY_FLAG, HAVE_COUNTRY_FLAG
 constexpr uint32_t kKeyHaveNot = 0x00E2D93C;  // "HAVE_NOT_COUNTRY_FLAG"
 constexpr uint32_t kKeyHave = 0x00E2D954;     // "HAVE_COUNTRY_FLAG"
 constexpr char kProvinceHaveNot[] = "HAVE_NOT_PROVINCE_FLAG";
 constexpr char kProvinceHave[] = "HAVE_PROVINCE_FLAG";
 
-constexpr uint32_t kScopeProvince = 0x10;
-constexpr uint32_t kProvinceFlags = 0x328;  // CFlags
 constexpr uint32_t kFlagsFind = 2;          // CFlags slot 2: thiscall (const char* name) -> entry or 0
-constexpr uint32_t kFlagSet = 0x1C;         // u8 in the entry
 
 uintptr_t g_factory_trampoline = 0;
 uintptr_t g_base_vtable = 0;
@@ -73,19 +69,20 @@ const char* game_string_text(uintptr_t s) {
 
 // Slot 6: bool thiscall Evaluate(CEventScope*), RET 4.
 bool __fastcall evaluate(uintptr_t trigger, void*, uintptr_t scope) {
-    int id = read<int>(scope + kScopeProvince);
+    int id = read<int>(scope + game::kScopeProvince);
     if (id <= 0) {
         return false;
     }
-    uintptr_t flags = game::province(static_cast<uint32_t>(id)) + kProvinceFlags;
+    uintptr_t flags = game::province(static_cast<uint32_t>(id)) + game::kProvinceFlags;
     using FindFn = uintptr_t(__fastcall*)(uintptr_t, void*, const char*);
     auto find = reinterpret_cast<FindFn>(read<uintptr_t>(read<uintptr_t>(flags) + kFlagsFind * 4));
     uintptr_t entry = find(flags, nullptr, game_string_text(trigger + kTriggerFlagName));
-    return entry && read<uint8_t>(entry + kFlagSet) != 0;
+    return entry && read<uint8_t>(entry + game::kFlagSet) != 0;
 }
 
 // Slot 10: thiscall (std::string* out, ?, bool negated, ?), RET 0x10; returns out.
-uintptr_t __fastcall tooltip(uintptr_t trigger, void*, uintptr_t out, uint32_t a, uint32_t negated, uint32_t b) {
+uintptr_t __fastcall tooltip(uintptr_t trigger, void*, uintptr_t out, uint32_t a, uint32_t negated,
+                             uint32_t b) {
     using TooltipFn = uintptr_t(__fastcall*)(uintptr_t, void*, uintptr_t, uint32_t, uint32_t, uint32_t);
     t_in_tooltip = true;
     uintptr_t result = reinterpret_cast<TooltipFn>(g_original_tooltip)(trigger, nullptr, out, a, negated, b);
@@ -148,7 +145,8 @@ void install_province_flags(const Config& config) {
     g_base_vtable = hooks::exe_va(kHasCountryFlagVtable);
     g_original_tooltip = hooks::exe_va(kHasCountryFlagTooltip);
     if (read<uintptr_t>(g_base_vtable + kSlotTooltip * 4) != g_original_tooltip) {
-        logf("province_flags: CHasCountryFlagTrigger vtable %08X not recognised, off", kHasCountryFlagVtable);
+        log_off("province_flags: CHasCountryFlagTrigger vtable %08X not recognised, off",
+                kHasCountryFlagVtable);
         return;
     }
     g_vtable_storage[0] = read<uintptr_t>(g_base_vtable - 4);
@@ -161,10 +159,10 @@ void install_province_flags(const Config& config) {
 
     uintptr_t factory = hooks::exe_va(kTriggerFactory);
     if (!hooks::expect_bytes(factory, kTriggerFactoryEntry, sizeof(kTriggerFactoryEntry))) {
-        logf("province_flags: site %08X not recognised, off", kTriggerFactory);
+        log_off("province_flags: site %08X not recognised, off", kTriggerFactory);
         return;
     }
-    g_assign = hooks::exe_va(kStringAssign);
+    g_assign = hooks::exe_va(game::kStringAssign);
     bool keys = true;
     for (uint32_t site : kKeyCalls) {
         keys = keys && hooks::call_target(hooks::exe_va(site)) == g_assign;
@@ -172,7 +170,7 @@ void install_province_flags(const Config& config) {
     if (!(g_factory_trampoline = hooks::make_trampoline(factory, sizeof(kTriggerFactoryEntry))) ||
         !hooks::jump_hook(factory, kTriggerFactoryEntry, sizeof(kTriggerFactoryEntry),
                           reinterpret_cast<uintptr_t>(&trigger_factory))) {
-        logf("province_flags: site %08X could not be hooked, off", kTriggerFactory);
+        log_off("province_flags: site %08X could not be hooked, off", kTriggerFactory);
         return;
     }
     if (keys) {

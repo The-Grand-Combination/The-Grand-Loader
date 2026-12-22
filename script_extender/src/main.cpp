@@ -16,32 +16,27 @@
 #include "hooks/memory.h"
 #include "log.h"
 
-namespace {
-const TGL_HostApi* g_host = nullptr;
-}
-
-namespace se {
-const TGL_HostApi& host() { return *g_host; }
-}  // namespace se
-
 extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     if (!host || host->api_version != TGL_PLUGIN_API_VERSION || host->struct_size < sizeof(TGL_HostApi)) {
         return 1;
     }
-    g_host = host;
+    tgl::set_host(host);
     se::hooks::set_exe_base(host->exe_base);
     se::logf("Victoria II Script Extender for TGC %s", SCRIPT_EXTENDER_VERSION);
 
     se::Config config = se::load_config(host->config_file);
     se::features::install_building_map_mode(config);
     se::features::install_buildings_ai(config);
-    se::features::install_change_flag(config);
     se::features::install_country_upgrade(config);
     se::features::install_demand_province(config);
+    // demand_province, change_flag and treaty chain onto the same CALL CBManager_Load (0x0063DCD2), and
+    // treaty onto demand_province's OnKeyword slot: demand_province before treaty.
+    se::features::install_change_flag(config);
     se::features::install_event_background(config);
     se::features::install_income_modifiers(config);
     se::features::install_province_flags(config);
-    se::features::install_treaty(config);  // after demand_province: it chains onto the same two sites
+    se::features::install_treaty(config);
     se::features::install_vassal_map_color(config);
+    tgl::log_off_summary();
     return 0;
 }

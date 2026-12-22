@@ -74,7 +74,8 @@ bool load_plugin(const PluginEntry& entry, const std::wstring& game_dir) {
     }
     auto init = reinterpret_cast<TGL_PluginInitFn>(GetProcAddress(module, "TGL_PluginInit"));
     if (!init) {
-        log::linef(kLoaderTag, "%s does not export TGL_PluginInit, ignoring", log::narrow(entry.name).c_str());
+        log::linef(kLoaderTag, "%s does not export TGL_PluginInit, ignoring",
+                   log::narrow(entry.name).c_str());
         FreeLibrary(module);
         return false;
     }
@@ -105,7 +106,8 @@ bool load_plugin(const PluginEntry& entry, const std::wstring& game_dir) {
     };
     g_plugins.push_back(plugin);
 
-    log::linef(kLoaderTag, "loading %s (load = in %s)", log::narrow(dll).c_str(), log::narrow(entry.mod_file).c_str());
+    log::linef(kLoaderTag, "loading %s (load = in %s)", log::narrow(dll).c_str(),
+               log::narrow(entry.mod_file).c_str());
     int rc = init(&plugin->api);
     if (rc != 0) {
         log::linef(kLoaderTag, "%s returned %d from TGL_PluginInit", plugin->name.c_str(), rc);

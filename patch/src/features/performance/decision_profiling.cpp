@@ -104,19 +104,22 @@ void write_header(FILE* out, int32_t last_day, int32_t days, double wall_ms_day,
         gated += d.gate ? 1 : 0;
         ai_gated += d.ai_child ? 1 : 0;
     }
-    fprintf(out,
-            "# decision profiling: running per-day averages since the decisions were loaded; rewritten every %d game "
-            "days.\n"
-            "# days %d-%d (%d days), wall %.1f ms/day, cull_decision_checks=%d\n"
-            "# %llu potential evaluations/day costing %.2f ms/day (1 in %llu timed), %llu passed/day\n"
-            "# %zu decisions: %zu tag-locked (T), %zu with a flag gate (F), %zu with a top-level ai check (A)\n",
-            kReportEveryDays, g_window.first_day, last_day, days, wall_ms_day, g_cull ? 1 : 0,
-            ull(g_total_calls / days), eval_ms_day, ull(kSample), ull(passed * kSample / days), g_decisions.size(),
-            tag_locked, gated, ai_gated);
+    fprintf(
+        out,
+        "# decision profiling: running per-day averages since the decisions were loaded; rewritten every %d "
+        "game "
+        "days.\n"
+        "# days %d-%d (%d days), wall %.1f ms/day, cull_decision_checks=%d\n"
+        "# %llu potential evaluations/day costing %.2f ms/day (1 in %llu timed), %llu passed/day\n"
+        "# %zu decisions: %zu tag-locked (T), %zu with a flag gate (F), %zu with a top-level ai check (A)\n",
+        kReportEveryDays, g_window.first_day, last_day, days, wall_ms_day, g_cull ? 1 : 0,
+        ull(g_total_calls / days), eval_ms_day, ull(kSample), ull(passed * kSample / days),
+        g_decisions.size(), tag_locked, gated, ai_gated);
     const CullStats& c = g_cull_stats;
     if (g_cull && c.ai_requests && c.list_builds) {
         fprintf(out,
-                "# cull: AI loop saw %.0f decisions per country on average; list builds left out %llu by tag, %llu by "
+                "# cull: AI loop saw %.0f decisions per country on average; list builds left out %llu by "
+                "tag, %llu by "
                 "ai, %llu dead per build (%llu builds, %.2f ms/day)\n",
                 static_cast<double>(c.ai_decisions_seen) / static_cast<double>(c.ai_requests),
                 ull(c.removed_tag / c.list_builds), ull(c.removed_ai / c.list_builds),
@@ -139,9 +142,10 @@ void write_rows(FILE* out, int32_t days) {
     for (size_t i : order) {
         const DecisionInfo& d = g_decisions[i];
         double ns = d.calls ? 1e6 * ms(d.ticks) / static_cast<double>(d.calls) : 0.0;
-        fprintf(out, "%9.3f %10llu %8.0f %11llu  %c%c%c  %s\n", ms(d.ticks) * static_cast<double>(kSample) / days,
-                ull(d.calls * kSample / days), ns, ull(d.passed * kSample / days), d.locked_country >= 0 ? 'T' : '-',
-                d.gate ? 'F' : '-', d.ai_child ? 'A' : '-', decision_name(d.decision).c_str());
+        fprintf(out, "%9.3f %10llu %8.0f %11llu  %c%c%c  %s\n",
+                ms(d.ticks) * static_cast<double>(kSample) / days, ull(d.calls * kSample / days), ns,
+                ull(d.passed * kSample / days), d.locked_country >= 0 ? 'T' : '-', d.gate ? 'F' : '-',
+                d.ai_child ? 'A' : '-', decision_name(d.decision).c_str());
     }
 }
 
@@ -189,7 +193,8 @@ void write_report(int32_t last_day) {
     }
     double wall_ms_day = ms(static_cast<uint64_t>(util::qpc() - g_window.first_qpc)) / days;
     double eval_ms_day = ms(ticks) * static_cast<double>(kSample) / days;
-    logf("decision_profiling: days %d-%d (%d days, %.1f ms/day wall): %llu potential evaluations/day, %.2f ms/day, "
+    logf("decision_profiling: days %d-%d (%d days, %.1f ms/day wall): %llu potential evaluations/day, %.2f "
+         "ms/day, "
          "%llu passed/day -> performance_patch_decisions.log",
          g_window.first_day, last_day, days, wall_ms_day, ull(g_total_calls / days), eval_ms_day,
          ull(passed * kSample / days));

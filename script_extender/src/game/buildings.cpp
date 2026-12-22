@@ -17,10 +17,6 @@ constexpr uint32_t kConstructCommandCtor = 0x0057B560;
 constexpr uint32_t kConstructCommandSize = 0x58;
 // CInGameIdler (world+0xB24): vt[0x44] -> +0x38 network session, vt[0x18] NetSession_QueueCommand (command)
 constexpr uint32_t kIdlerSessionOwner = 0x44;
-constexpr uint32_t kSessionOwnerSession = 0x38;
-constexpr uint32_t kSessionQueueCommand = 0x18;
-constexpr uint32_t kProvinceId = 0x58;
-constexpr uint32_t kCountryStockpile = 0x1184;
 
 template <class Fn>
 Fn method(uintptr_t object, uint32_t slot) {

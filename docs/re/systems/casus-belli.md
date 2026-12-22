@@ -79,7 +79,7 @@ provinces when the scope has a province at `+0x18`, else the country's `+0x9D8`,
 current scope. So with FROM kept only in THIS, `any_owned_province = { is_core = FROM }` never sees it:
 `free_peoples` / `liberate_country` goals never pass `WarGoal_IsValid` that way. `WarGoal_GetTargetStates`
 puts FROM in the evaluated scope and works. The Script Extender's treaties set FROM in both scopes
-(`treaty.cpp`, `goal_valid_scoped`).
+(`treaty/goals.cpp`, `goal_valid_scoped`).
 
 ## CB layout used by the dialog **[C]**
 

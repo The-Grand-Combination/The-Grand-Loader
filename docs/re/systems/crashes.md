@@ -26,6 +26,7 @@ user logs, crash dumps and the decompilation. `[C]` confirmed in the listing, `[
 | Production view of a country with a factory whose type has no local-supply source | `FUN_004D1560` reads `type+0x12C` (null) at `0x004D15EB` **[C]** (reported by V2DLL) | `fix_supply_crash` |
 | Technology window with an invention without a status object | `invention+0x430 -> +0x310 -> +0x40` unchecked in the sort comparator (`0x007A918A`) and the folder builder (`0x007ADE98`) **[C]** (reported by V2DLL) | `fix_tech_window_crash` |
 | Pie chart with a slice of more points than the vertex buffer | `FUN_009E0EF0` writes the slice's points into a 153-entry stack buffer unchecked **[C]**; needs corrupt chart data | none (implemented, then dropped: never seen) |
+| Game start or AI tick with a fleet in a land province that has no port (seen 2026-11-18 at the first AI frame: a mod's history navy in a coastal province whose `positions.txt` block has no `naval_base`) | `Map_ParsePositionsProvince` (`0x0049E870`) creates `province+0x158` (`CPort`) only when the `naval_base` point is a water pixel; `AI_UnitPortSeaZone` (`0x008255A0`) reads `[[province+0x158]+0x18]` for a unit in a land province with no null check (`0x008256B5`, reading `0x18`) **[C]**; the other readers (`Building_CanBuildInProvince`, `FUN_004B8B00`) test it | none |
 
 ## Crashes caused by the patch
 

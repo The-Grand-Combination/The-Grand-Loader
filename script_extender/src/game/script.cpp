@@ -2,9 +2,6 @@
 
 #include <windows.h>
 
-#include <fstream>
-#include <iterator>
-
 #include "game/objects.h"
 #include "hooks/memory.h"
 #include "log.h"
@@ -13,13 +10,11 @@ namespace se::game {
 
 namespace {
 
-constexpr uint32_t kOperatorNew = 0x00AAE9AF;      // cdecl (size)
 constexpr uint32_t kOperatorDelete = 0x00AAE91B;   // cdecl (p)
 constexpr uint32_t kFileReaderCtor = 0x0098FFC0;   // thiscall (const std::string* path)
 constexpr uint32_t kFileReaderSize = 0x114;
 constexpr uint32_t kTokenReaderVtable = 0x00E37C3C;
 constexpr uint32_t kParserBlockCtor = 0x009A0BF0;  // EDX = const std::string* name, (mem, reader, 1)
-constexpr uint32_t kParserBlockSize = 0x360;
 constexpr uint32_t kReadBlock = 0x009A2A90;  // Persistent_ReadBlock: thiscall (parser); calls slots 4 and 5
 constexpr uint32_t kEmptyMethod = 0x004010C0;  // RET: slot 5 of objects without an end-of-block step
 
@@ -135,40 +130,5 @@ void skip_value(uintptr_t parser) {
 }
 
 std::string value_text(uintptr_t parser) { return reinterpret_cast<const char*>(parser + kParserValueText); }
-
-}  // namespace se::game
-
-namespace se::game {
-
-std::string read_file(const std::wstring& path) {
-    std::ifstream in(path, std::ios::binary);
-    return in ? std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()) : std::string();
-}
-
-std::vector<std::string> script_words(const std::string& text) {
-    std::vector<std::string> words;
-    std::string word;
-    bool comment = false;
-    for (char c : text + "\n") {
-        if (comment) {
-            comment = c != '\n';
-            continue;
-        }
-        bool separator = c == '#' || c == '=' || c == '{' || c == '}' || static_cast<unsigned char>(c) <= ' ';
-        if (!separator) {
-            word += c;
-            continue;
-        }
-        if (!word.empty()) {
-            words.push_back(word);
-            word.clear();
-        }
-        comment = c == '#';
-        if (c == '=' || c == '{' || c == '}') {
-            words.push_back(std::string(1, c));
-        }
-    }
-    return words;
-}
 
 }  // namespace se::game

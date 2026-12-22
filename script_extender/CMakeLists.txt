@@ -5,7 +5,6 @@ project(script_extender VERSION 0.1.0 LANGUAGES CXX)
 add_library(script_extender SHARED
     src/main.cpp
     src/config.cpp
-    src/hooks/memory.cpp
     src/features/building_map_mode.cpp
     src/features/change_flag.cpp
     src/features/buildings_ai.cpp
@@ -15,6 +14,15 @@ add_library(script_extender SHARED
     src/features/income_modifiers.cpp
     src/features/province_flags.cpp
     src/features/treaty.cpp
+    src/features/treaty/action.cpp
+    src/features/treaty/api.cpp
+    src/features/treaty/dismantle.cpp
+    src/features/treaty/goals.cpp
+    src/features/treaty/helpers.cpp
+    src/features/treaty/keywords.cpp
+    src/features/treaty/lists.cpp
+    src/features/treaty/rules.cpp
+    src/features/treaty/score.cpp
     src/features/treaty_ai_dismantle.cpp
     src/features/treaty_ui.cpp
     src/features/vassal_map_color.cpp
@@ -23,11 +31,12 @@ add_library(script_extender SHARED
     src/game/effects.cpp
     src/game/localisation.cpp
     src/game/script.cpp
+    src/game/script_text.cpp
     src/game/map.cpp
 )
 
 target_include_directories(script_extender PRIVATE src)
-target_link_libraries(script_extender PRIVATE tgl::plugin_api shell32)
+target_link_libraries(script_extender PRIVATE tgl::support shell32)
 target_compile_definitions(script_extender PRIVATE SCRIPT_EXTENDER_VERSION="${PROJECT_VERSION}")
 set_target_properties(script_extender PROPERTIES PREFIX "" OUTPUT_NAME "script_extender")
 

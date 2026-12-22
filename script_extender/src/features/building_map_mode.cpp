@@ -46,7 +46,6 @@ constexpr uint32_t kColorCall = 0x0066CABE;       // CALL MapColor_Infrastructur
 constexpr uint32_t kInfraColor = 0x008014D0;      // MapColor_Infrastructure, stdcall (CProvinceManager*)
 constexpr uint32_t kCanBuildInProvince = 0x00511EF0;
 constexpr uint32_t kTooltipLocalize = 0x0070C5C8;  // CALL Localize with the MAPMODE_<n> key
-constexpr uint32_t kLocalize = 0x009A8EE0;         // stdcall (out, const std::string* key), RET 8
 constexpr uint32_t kSetMapModeButtons = 0x0066C180;  // stdcall (idler, button), RET 8
 constexpr unsigned char kSetMapModeButtonsEntry[] = {0x55, 0x8B, 0xEC, 0x64, 0xA1, 0x00, 0x00, 0x00, 0x00};
 constexpr uint32_t kMapView = 0x012588DC;         // g_mapView
@@ -71,24 +70,8 @@ constexpr uint32_t kIdlerMapMode = 0xDB4;
 constexpr uint32_t kManagerRecords = 0x1C;  // vector<record*>: +0 primary ARGB, +4 secondary, +0xC CProvince*
 constexpr uint32_t kRecordProvince = 0xC;
 // CBuilding, CProvinceBuilding
-constexpr uint32_t kBuildingType = 0x10;
-constexpr uint32_t kBuildingFileIndex = 0x58;
-constexpr uint32_t kBuildingPort = 0xBD;
-constexpr uint32_t kBuildingMaxLevel = 0xC4;
-constexpr uint32_t kBuildingProvinceIndex = 0x134;
-constexpr uint32_t kProvinceBuildingLevel = 0x20;  // x1000
 // CProvince
-constexpr uint32_t kProvinceTerrain = 0x5C;  // +0x14 -> +0x34: byte[] min_build per building file index
-constexpr uint32_t kProvinceBuildings = 0x118;  // vector<CProvinceBuilding*>
-constexpr uint32_t kProvinceOwner = 0x12C;
-constexpr uint32_t kProvinceController = 0x134;
-constexpr uint32_t kProvinceCoastal = 0x158;  // non-zero: a port building can go here
-constexpr uint32_t kProvinceConstructions = 0xD8;  // list head
 // CBuildingConstruction, CCountry
-constexpr uint32_t kConstructionIsBuilding = 0x30;  // vtable slot 12, thiscall () -> bool
-constexpr uint32_t kConstructionBuilding = 0x58;
-constexpr uint32_t kCountryTechnology = 0xBCC;
-constexpr uint32_t kTechMaxLevels = 0x08;  // int[] indexed by CBuilding+0x58 (max_<building>)
 
 constexpr int kRailroadType = 2;
 
@@ -123,13 +106,14 @@ bool can_build(uintptr_t building, uintptr_t country, uintptr_t province) {
 // entry vt[0x30] = is a building construction, entry+0x58 = CBuilding*).
 bool is_constructing(uintptr_t province, uintptr_t building) {
     using IsBuildingFn = bool(__fastcall*)(uintptr_t self, void*);
-    for (uintptr_t node = read<uintptr_t>(province + kProvinceConstructions); node; node = read<uintptr_t>(node + 8)) {
+    for (uintptr_t node = read<uintptr_t>(province + game::kProvinceConstructions); node;
+         node = read<uintptr_t>(node + 8)) {
         uintptr_t entry = read<uintptr_t>(node);
         if (!entry) {
             continue;
         }
-        auto is_building = read<IsBuildingFn>(read<uintptr_t>(entry) + kConstructionIsBuilding);
-        if (is_building(entry, nullptr) && read<uintptr_t>(entry + kConstructionBuilding) == building) {
+        auto is_building = read<IsBuildingFn>(read<uintptr_t>(entry) + game::kConstructionIsBuilding);
+        if (is_building(entry, nullptr) && read<uintptr_t>(entry + game::kConstructionBuilding) == building) {
             return true;
         }
     }
@@ -142,22 +126,23 @@ bool is_constructing(uintptr_t province, uintptr_t building) {
 void classify(uintptr_t province, uintptr_t building, uintptr_t country, int player, uint32_t& primary,
               uint32_t& secondary) {
     primary = secondary = kNeutral;
-    int owner = read<int>(province + kProvinceOwner);
-    Range slots = vector_at(province + kProvinceBuildings);
-    auto index = read<uint32_t>(building + kBuildingProvinceIndex);
+    int owner = read<int>(province + game::kProvinceOwner);
+    Range slots = vector_at(province + game::kProvinceBuildings);
+    auto index = read<uint32_t>(building + game::kBuildingProvinceIndex);
     if (owner != player || index >= slots.size()) {
         return;
     }
-    if (read<uint8_t>(building + kBuildingPort) != 0 && read<int>(province + kProvinceCoastal) == 0) {
+    if (read<uint8_t>(building + game::kBuildingPort) != 0 &&
+        read<int>(province + game::kProvinceCoastal) == 0) {
         return;
     }
     uintptr_t slot = slots.begin[index];
     bool building_now = is_constructing(province, building);
-    int level = (slot ? read<int>(slot + kProvinceBuildingLevel) / 1000 : 0) + (building_now ? 1 : 0);
+    int level = (slot ? read<int>(slot + game::kProvinceBuildingLevel) / 1000 : 0) + (building_now ? 1 : 0);
 
-    auto file_index = read<uint32_t>(building + kBuildingFileIndex);
+    auto file_index = read<uint32_t>(building + game::kBuildingFileIndex);
     int reduction = 0;
-    uintptr_t terrain = read<uintptr_t>(province + kProvinceTerrain);
+    uintptr_t terrain = read<uintptr_t>(province + game::kProvinceGeo);
     terrain = terrain ? read<uintptr_t>(terrain + 0x14) : 0;
     terrain = terrain ? read<uintptr_t>(terrain + 0x34) : 0;
     if (terrain) {
@@ -165,9 +150,9 @@ void classify(uintptr_t province, uintptr_t building, uintptr_t country, int pla
     }
     // The highest level reachable now: max_level, and the tech's max_<building> less the terrain reduction
     // (Building_CanBuildInProvince's limits).
-    uintptr_t tech = read<uintptr_t>(country + kCountryTechnology);
-    uintptr_t max_levels = tech ? read<uintptr_t>(tech + kTechMaxLevels) : 0;
-    int cap = read<int>(building + kBuildingMaxLevel);
+    uintptr_t tech = read<uintptr_t>(country + game::kCountryTechnology);
+    uintptr_t max_levels = tech ? read<uintptr_t>(tech + game::kTechMaxLevels) : 0;
+    int cap = read<int>(building + game::kBuildingMaxLevel);
     if (max_levels) {
         cap = (std::min)(cap, read<int>(max_levels + file_index * 4) - reduction);
     }
@@ -177,7 +162,8 @@ void classify(uintptr_t province, uintptr_t building, uintptr_t country, int pla
     }
 
     // The game's check sees the level before a construction; `level < cap` already covers the one after.
-    bool expandable = read<int>(province + kProvinceController) == owner && can_build(building, country, province);
+    bool expandable =
+        read<int>(province + game::kProvinceController) == owner && can_build(building, country, province);
     primary = expandable ? kBlue : kRed;
     secondary = kNeutral;  // stripes of the colour other countries and inland provinces get
 }
@@ -247,7 +233,7 @@ std::string& g_title() { static std::string v; return v; }
 
 // Replaces the menubar tooltip's Localize call: the infrastructure title names the shown building.
 void* __stdcall localize_tooltip(void* out, const GameString* key) {
-    auto original = reinterpret_cast<LocalizeFn>(hooks::exe_va(kLocalize));
+    auto original = reinterpret_cast<LocalizeFn>(hooks::exe_va(game::kLocalize));
     Range buildings = province_buildings();
     if (g_selected < 0 || static_cast<size_t>(g_selected) >= buildings.size() ||
         GameString::copy(reinterpret_cast<uintptr_t>(key)) != kModeKey) {
@@ -273,8 +259,8 @@ uintptr_t g_trampoline = 0;              // MenuBar_SetMapModeButtons minus its 
 // Alpha 255 (the secondary colour) on 40% of each diagonal period, as in the game's stripes.dds.
 IDirect3DTexture9* create_thick_stripes(IDirect3DDevice9* device) {
     IDirect3DTexture9* texture = nullptr;
-    if (FAILED(device->CreateTexture(kStripeSize, kStripeSize, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture,
-                                     nullptr))) {
+    if (FAILED(device->CreateTexture(kStripeSize, kStripeSize, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED,
+                                     &texture, nullptr))) {
         return nullptr;
     }
     D3DLOCKED_RECT rect;
@@ -342,7 +328,7 @@ __declspec(naked) void set_buttons_thunk() {
 // First province building of the railroad type (what vanilla shows), else the first one.
 int default_selection(Range buildings) {
     for (size_t i = 0; i < buildings.size(); ++i) {
-        if (read<int>(buildings.begin[i] + kBuildingType) == kRailroadType) {
+        if (read<int>(buildings.begin[i] + game::kBuildingType) == kRailroadType) {
             return static_cast<int>(i);
         }
     }
@@ -358,7 +344,6 @@ void __fastcall on_button(uintptr_t idler, void*) {
         } else if (read<int>(idler + kIdlerMapMode) == kInfrastructureMode) {
             g_selected = static_cast<int>((static_cast<size_t>(g_selected) + 1) % buildings.size());
         }
-        logf("building_map_mode: %s", building_name(buildings.begin[g_selected]).c_str());
     }
     reinterpret_cast<void(__fastcall*)(uintptr_t, void*)>(hooks::exe_va(kInfraHandler))(idler, nullptr);
 }
@@ -367,21 +352,24 @@ void __fastcall on_button(uintptr_t idler, void*) {
 
 void install_building_map_mode(const Config& config) {
     if (!config.building_map_mode) {
+        logf("building_map_mode: disabled");
         return;
     }
     if (!hooks::redirect_call(hooks::exe_va(kColorCall), hooks::exe_va(kInfraColor),
                               reinterpret_cast<uintptr_t>(&color_provinces))) {
-        logf("building_map_mode: the colour call at %08X is not the expected one, off", kColorCall);
+        log_off("building_map_mode: the colour call at %08X is not the expected one, off", kColorCall);
         return;
     }
     if (!hooks::replace_pointer(hooks::exe_va(kHandlerImm), hooks::exe_va(kInfraHandler),
                                 reinterpret_cast<uintptr_t>(&on_button))) {
         // Nothing is ever selected then, and color_provinces keeps drawing vanilla's railroad colours.
-        logf("building_map_mode: the button handler at %08X is not the expected one; no cycling", kHandlerImm);
+        logf("building_map_mode: the button handler at %08X is not the expected one; no cycling",
+             kHandlerImm);
     }
-    if (!hooks::redirect_call(hooks::exe_va(kTooltipLocalize), hooks::exe_va(kLocalize),
+    if (!hooks::redirect_call(hooks::exe_va(kTooltipLocalize), hooks::exe_va(game::kLocalize),
                               reinterpret_cast<uintptr_t>(&localize_tooltip))) {
-        logf("building_map_mode: the tooltip call at %08X is not the expected one; vanilla title", kTooltipLocalize);
+        logf("building_map_mode: the tooltip call at %08X is not the expected one; vanilla title",
+             kTooltipLocalize);
     }
     uintptr_t buttons = hooks::exe_va(kSetMapModeButtons);
     if (hooks::expect_bytes(buttons, kSetMapModeButtonsEntry, sizeof(kSetMapModeButtonsEntry))) {

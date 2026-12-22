@@ -2,7 +2,8 @@
 
 ## Source
 
-`patch/src/features/multiplayer/build_checksum.cpp` (the hook) and `build_check.cpp` (the fingerprint);
+`patch/src/features/multiplayer/build_checksum.cpp` (the hook) and `build_check.cpp` (the fingerprint;
+`build_settings.cpp`: which settings count);
 reverse engineering in [re/systems/checksum.md](re/systems/checksum.md) ("The letters and the lobby").
 
 ## Why
@@ -22,9 +23,12 @@ could join each other, and went out of sync later with no cause named.
   - the bytes of every DLL loaded from the game folder's `mod\` tree (the plugins) and of
     `dinput8.dll` (the loader). Other DLLs in the game folder, such as a `d3d9.dll` translation layer
     or an overlay, are left out.
-  - the `key = value` lines of the `.ini` next to each of those DLLs, sorted by key. Options that act
+  - the settings in the `.ini` next to each of those DLLs, sorted by key, read as the plugins read them:
+    comments and spacing do not count. Options that act
     only on the local machine are left out: display, mouse, chat, the network wait, the flag atlases,
     worker thread count, and any key ending in `_log`, `_profiler` or `_profiling`.
+  - the `.txt` files in the `common\` folder next to each of those DLLs (treaty CBs, partitions,
+    interests), except the `.generated.txt` one the plugin writes itself.
 - The fingerprint is the same on two installations in different folders, with CRLF or LF inis.
 - `the_grand_loader.log` shows the files covered and both checksums:
   `build_check: fingerprint XXXXXXXX over ...` and

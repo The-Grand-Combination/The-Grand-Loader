@@ -35,7 +35,8 @@ constexpr uint32_t kCallSiteRva = 0x25571C;
 constexpr uint32_t kAdvanceRva = 0x282BD0;
 constexpr uint32_t kStaleAfterMs = 15000;
 constexpr int kMaxTracked = 32;
-constexpr int kMaxPlausibleLagDays = 365;  // a player entry that never reported holds year 1 (1835 years behind)
+// a player entry that never reported holds year 1 (1835 years behind)
+constexpr int kMaxPlausibleLagDays = 365;
 
 struct Tracked {
     int32_t id;
@@ -179,8 +180,9 @@ void install_host_wait(const Config& config) {
     }
     g_max_days = config.mp_host_wait_days;
     g_original = hooks::exe_addr(kAdvanceRva);
-    if (!hooks::redirect_call(hooks::exe_addr(kCallSiteRva), g_original, reinterpret_cast<uintptr_t>(&advance_thunk))) {
-        logf("mp_host_wait: call site %08X not recognised, off", hooks::listing_va(kCallSiteRva));
+    if (!hooks::redirect_call(hooks::exe_addr(kCallSiteRva), g_original,
+                              reinterpret_cast<uintptr_t>(&advance_thunk))) {
+        log_off("mp_host_wait: call site %08X not recognised, off", hooks::listing_va(kCallSiteRva));
         return;
     }
     logf("mp_host_wait: active, the host holds its ticks while a player is more than %d day(s) behind "

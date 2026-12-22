@@ -1,0 +1,19 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Pinned: a newer compiler can bring new warnings, and warnings are errors here.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      # Configures, builds, installs into build/ and runs the unit tests. check_patch_sites.sh needs the
+      # game's exe, so it stays a local check.
+      - run: .\build.cmd x86-release
+        shell: cmd

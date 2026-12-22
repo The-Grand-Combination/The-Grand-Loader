@@ -37,7 +37,8 @@ namespace {
 constexpr uint32_t kDayTickCallRva = 0x283AB1;     // CALL DayTick in Update_World_and_Advance_Time
 constexpr uint32_t kDayTickRva = 0x2859C0;         // DayTick
 constexpr uint32_t kDeleteUnitRva = 0x28AA10;      // World_DeleteArmy
-constexpr unsigned char kDeleteUnitBytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};  // PUSH EBP; MOV EBP,ESP; AND ESP,-8
+constexpr unsigned char kDeleteUnitBytes[] = {0x55, 0x8B, 0xEC,
+                                              0x83, 0xE4, 0xF8};  // PUSH EBP; MOV EBP,ESP; AND ESP,-8
 constexpr uint32_t kCountryUnits = 0x7B4;          // list head node
 constexpr uint32_t kCountryUnitCount = 0x7BC;
 constexpr uint32_t kUnitOwner = 0xC4;              // country index
@@ -137,7 +138,8 @@ void install_ghost_units(const Config& config) {
     }
     g_delete_unit = hooks::exe_addr(kDeleteUnitRva);
     if (!hooks::expect_bytes(g_delete_unit, kDeleteUnitBytes, sizeof(kDeleteUnitBytes))) {
-        logf("fix_ghost_units: World_DeleteArmy at %08X not recognised, off", hooks::listing_va(kDeleteUnitRva));
+        log_off("fix_ghost_units: World_DeleteArmy at %08X not recognised, off",
+                hooks::listing_va(kDeleteUnitRva));
         return;
     }
     if (!hooks::chain_call_logged("fix_ghost_units", kDayTickCallRva, kDayTickRva,

@@ -143,7 +143,8 @@ void install_sync_check(const Config& config) {
     }
     if (hooks::chain_call_logged("fix_rng_resync", kResyncCallRva, kResyncRva,
                                  reinterpret_cast<uintptr_t>(&resync_thunk), g_original_resync)) {
-        logf("fix_rng_resync: active, a sync mismatch realigns the RNG to the host's position instead of the seed");
+        logf("fix_rng_resync: active, a sync mismatch realigns the RNG to the host's position instead of the "
+             "seed");
     }
 }
 

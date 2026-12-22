@@ -50,7 +50,7 @@ void install_fpu_pin(const Config& config) {
     }
     g_precision = config.fpu_precision == 53 ? hooks::kX87Precision53 : hooks::kX87Precision24;
     if (!hooks::on_hourly_tick(&pin)) {
-        logf("pin_fpu: hourly tick hook unavailable, off");
+        log_off("pin_fpu: hourly tick hook unavailable, off");
         return;
     }
     logf("pin_fpu: active, %d-bit x87 precision, round to nearest, MXCSR default, set every tick",

@@ -37,7 +37,8 @@ void install_worker_threads(const Config& config) {
     void* original = hooks::hook_iat(GetModuleHandleW(nullptr), "tbb.dll", kTbbInitialize,
                                      reinterpret_cast<void*>(&initialize_hook));
     if (!original) {
-        logf("worker_threads: tbb.dll!task_scheduler_init::initialize not found in the exe import table");
+        log_off(
+            "worker_threads: tbb.dll!task_scheduler_init::initialize not found in the exe import table, off");
         return;
     }
     g_original = reinterpret_cast<InitializeFn>(original);

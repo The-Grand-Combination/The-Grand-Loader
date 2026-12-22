@@ -9,6 +9,7 @@
 
 #include "game/objects.h"
 #include "hooks/memory.h"
+#include "hooks/thunk.h"
 #include "log.h"
 
 // Events and their window: docs/re/systems/events.md ("Event window", "A background command").
@@ -37,12 +38,9 @@ constexpr uint32_t kWindowCtorCalls[] = {
     0x0041F54E,  // Console_Event
 };
 constexpr uint32_t kSpriteTypesFind = 0x005C2AD0;     // EAX = table, (const std::string* name), RET 4
-constexpr uint32_t kTexturedSpriteCtor = 0x009C4B50;  // stdcall (this, size, path, template, device), RET 0x14
+constexpr uint32_t kTexturedSpriteCtor = 0x009C4B50; // stdcall (this, size, path, template, device), RET 0x14
 constexpr uint32_t kTexturedSpriteSize = 0x1AC;
-constexpr uint32_t kOperatorNew = 0x00AAE9AF;   // cdecl (size)
-constexpr uint32_t kPhysfsExists = 0x00B21820;  // cdecl (const char* path) -> nonzero when found
 constexpr uint32_t kRenderDevice = 0x01258A74;  // g_renderDevice
-constexpr uint32_t kSearchPaths = 0x012586E0;   // g_searchPaths
 
 // g_renderDevice: the sprite-type table, and the two values the picture code packs as the sprite size
 constexpr uint32_t kSpriteTypes = 0xA0;
@@ -50,16 +48,10 @@ constexpr uint32_t kDeviceSizeLow = 0x6B9BC;
 constexpr uint32_t kDeviceSizeHigh = 0x6B9C0;
 // g_searchPaths: folder i of the game at +0x84 + i * 0x1C, of the mod at +0x244 + i * 0x1C (std::string);
 // +0x4C = 1 mod only, 2 mod then game, else game. Folder 2 is the one the picture code takes ("gfx").
-constexpr uint32_t kSearchMode = 0x4C;
-constexpr uint32_t kGameFolders = 0x84;
-constexpr uint32_t kModFolders = 0x244;
-constexpr uint32_t kFolderSize = 0x1C;
-constexpr uint32_t kGfxFolder = 2;
 constexpr const char* kBackgroundFolder = "/pictures/events/backgrounds/";
 constexpr const char* kExtensions[] = {".dds", ".tga"};
 
 constexpr int kTokenBackground = 0x99;
-constexpr uint32_t kParserValueText = 0x22C;  // NUL-terminated value of the key just read
 constexpr uint32_t kEventWindowWindow = 0x04;
 constexpr uint32_t kEventWindowEvent = 0x0C;
 constexpr uint32_t kFindChild = 0x44;  // window vt: thiscall (const std::string* name) -> element or 0
@@ -73,8 +65,14 @@ constexpr const char* kTemplates[] = {"GFX_event_country_bg", "GFX_event_no_imag
 // (docs/CODING.md, 1). The mutex too: events may be read off the main thread.
 std::mutex& g_mutex() { static std::mutex v; return v; }
 using Backgrounds = std::map<uintptr_t, std::string>;
-Backgrounds& g_backgrounds() { static Backgrounds v; return v; }  // event -> file name without folder and extension
-std::set<std::string>& g_reported() { static std::set<std::string> v; return v; }  // missing files already logged
+Backgrounds& g_backgrounds() {
+    static Backgrounds v;
+    return v;
+}  // event -> file name without folder and extension
+std::set<std::string>& g_reported() {
+    static std::set<std::string> v;
+    return v;
+}                                                // missing files already logged
 uintptr_t g_window_ctor = 0;                     // EventWindow_ctor, resolved
 uintptr_t g_ctor_return = 0;                     // caller of the thunk; the constructor is not reentrant
 
@@ -85,7 +83,7 @@ void __fastcall on_token(uintptr_t event, void*, uintptr_t parser, int token) {
         reinterpret_cast<OnTokenFn>(hooks::exe_va(kEventOnToken))(event, nullptr, parser, token);
         return;
     }
-    const char* value = reinterpret_cast<const char*>(parser + kParserValueText);
+    const char* value = reinterpret_cast<const char*>(parser + game::kParserValueText);
     std::lock_guard<std::mutex> lock(g_mutex());
     g_backgrounds()[event] = value;
 }
@@ -95,30 +93,25 @@ T vt(uintptr_t object, uint32_t slot) {
     return read<T>(read<uintptr_t>(object) + slot);
 }
 
-// The listing VA of a vtable, for the log.
-uint32_t listing_va(uintptr_t runtime) {
-    return static_cast<uint32_t>(runtime - hooks::exe_base() + hooks::kListingBase);
-}
-
 bool physfs_exists(const std::string& path) {
     using ExistsFn = int(__cdecl*)(const char*);
-    return reinterpret_cast<ExistsFn>(hooks::exe_va(kPhysfsExists))(path.c_str()) != 0;
+    return reinterpret_cast<ExistsFn>(hooks::exe_va(game::kPhysfsExists))(path.c_str()) != 0;
 }
 
 // The file of `name` as the game finds a picture: in the mod's gfx folder, then in the game's; .dds
 // before .tga. Empty when there is none.
 std::string find_file(const std::string& name) {
-    uintptr_t paths = read<uintptr_t>(hooks::exe_va(kSearchPaths));
+    uintptr_t paths = read<uintptr_t>(hooks::exe_va(game::kSearchPaths));
     if (!paths) {
         return {};
     }
-    int mode = read<int>(paths + kSearchMode);
+    int mode = read<int>(paths + game::kSearchMode);
     std::vector<std::string> roots;
     if (mode == 1 || mode == 2) {
-        roots.push_back(GameString::copy(paths + kModFolders + kGfxFolder * kFolderSize));
+        roots.push_back(GameString::copy(paths + game::kModFolders + game::kGfxFolder * game::kFolderSize));
     }
     if (mode != 1) {
-        roots.push_back(GameString::copy(paths + kGameFolders + kGfxFolder * kFolderSize));
+        roots.push_back(GameString::copy(paths + game::kGameFolders + game::kGfxFolder * game::kFolderSize));
     }
     for (const std::string& root : roots) {
         for (const char* ext : kExtensions) {
@@ -176,7 +169,8 @@ uintptr_t make_sprite(const std::string& path) {
         logf("event_background: none of the template sprite types is declared");
         return 0;
     }
-    void* memory = reinterpret_cast<void*(__cdecl*)(size_t)>(hooks::exe_va(kOperatorNew))(kTexturedSpriteSize);
+    void* memory =
+        reinterpret_cast<void*(__cdecl*)(size_t)>(hooks::exe_va(game::kOperatorNew))(kTexturedSpriteSize);
     if (!memory) {
         return 0;
     }
@@ -184,7 +178,8 @@ uintptr_t make_sprite(const std::string& path) {
                     (read<uint32_t>(device + kDeviceSizeHigh) << 16);
     GameString game_path(path);  // the constructor copies it
     using CtorFn = uintptr_t(__stdcall*)(void*, uint32_t, const GameString*, uintptr_t, uintptr_t);
-    return reinterpret_cast<CtorFn>(hooks::exe_va(kTexturedSpriteCtor))(memory, size, &game_path, tmpl, device);
+    return reinterpret_cast<CtorFn>(hooks::exe_va(kTexturedSpriteCtor))(memory, size, &game_path, tmpl,
+                                                                        device);
 }
 
 void __stdcall after_window(uintptr_t event_window) {
@@ -227,7 +222,8 @@ void __stdcall after_window(uintptr_t event_window) {
     }
     using SetSpriteFn = void(__fastcall*)(uintptr_t self, void*, uintptr_t sprite);
     vt<SetSpriteFn>(child, kSetSprite)(child, nullptr, sprite);
-    logf("event_background: %s (Background element vtable %08X)", path.c_str(), listing_va(read<uintptr_t>(child)));
+    logf("event_background: %s (Background element vtable %08X)", path.c_str(),
+         hooks::listing_va_of(read<uintptr_t>(child)));
 }
 
 // Replaces CALL EventWindow_ctor: the arguments stay where the caller pushed them (the scope is a
@@ -236,10 +232,10 @@ __declspec(naked) void window_ctor_thunk() {
     __asm {
         pop g_ctor_return
         call g_window_ctor
-        push eax
+        SE_SAVE_ALL
         push eax
         call after_window
-        pop eax
+        SE_RESTORE_ALL
         push g_ctor_return
         ret
     }
@@ -249,17 +245,20 @@ __declspec(naked) void window_ctor_thunk() {
 
 void install_event_background(const Config& config) {
     if (!config.event_background) {
+        logf("event_background: disabled");
         return;
     }
     g_window_ctor = hooks::exe_va(kWindowCtor);
     if (!hooks::replace_pointer(hooks::exe_va(kEventOnTokenSlot), hooks::exe_va(kEventOnToken),
                                 reinterpret_cast<uintptr_t>(&on_token))) {
-        logf("event_background: CEvent vtable slot at %08X is not the expected one, off", kEventOnTokenSlot);
+        log_off("event_background: CEvent vtable slot at %08X is not the expected one, off",
+                kEventOnTokenSlot);
         return;
     }
     int calls = 0;
     for (uint32_t site : kWindowCtorCalls) {
-        if (hooks::redirect_call(hooks::exe_va(site), g_window_ctor, reinterpret_cast<uintptr_t>(&window_ctor_thunk))) {
+        if (hooks::redirect_call(hooks::exe_va(site), g_window_ctor,
+                                 reinterpret_cast<uintptr_t>(&window_ctor_thunk))) {
             ++calls;
         } else {
             logf("event_background: the EventWindow_ctor call at %08X is not the expected one", site);

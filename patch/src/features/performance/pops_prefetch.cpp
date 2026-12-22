@@ -292,7 +292,8 @@ void install_pops_prefetch(const Config& config) {
     };
     int active = 0;
     for (const Site& s : sites) {
-        if (hooks::redirect_call(hooks::exe_addr(s.call_rva), s.target, reinterpret_cast<uintptr_t>(s.thunk))) {
+        if (hooks::redirect_call(hooks::exe_addr(s.call_rva), s.target,
+                                 reinterpret_cast<uintptr_t>(s.thunk))) {
             active++;
         } else {
             logf("prefetch_pops: call site %08X (%s) not recognised or already hooked, skipped",
@@ -300,7 +301,7 @@ void install_pops_prefetch(const Config& config) {
         }
     }
     if (active == 0) {
-        logf("prefetch_pops: off (every site taken)");
+        log_off("prefetch_pops: off (every site taken)");
         return;  // g_enabled stays false: country_prepass's pop prefetch is a no-op too
     }
     g_enabled = true;

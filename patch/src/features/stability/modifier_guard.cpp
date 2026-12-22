@@ -69,8 +69,9 @@ constexpr size_t kMaxPending = 256;
 
 constexpr uint32_t kStaticModifiersPtrRva = 0xE5A660;  // g_staticModifiers
 constexpr uint32_t kCountryTriggerFindRva = 0x4CD7A7;  // the country parser's last lookup; EDI = trigger
-constexpr uint32_t kProvinceTriggerFindRva = 0x4CDEAA; // the province parser's lookup; ESI = trigger
-constexpr uint32_t kModifiersLoadedCallRva = 0x23C356; // CALL 0x00401280 ending "Static Modifiers Initialized"
+constexpr uint32_t kProvinceTriggerFindRva = 0x4CDEAA;  // the province parser's lookup; ESI = trigger
+// CALL 0x00401280 ending "Static Modifiers Initialized"
+constexpr uint32_t kModifiersLoadedCallRva = 0x23C356;
 constexpr uint32_t kLogEndRva = 0x001280;              // 0x00401280, cdecl, one argument
 constexpr uint32_t kTriggerModifier = 0x1C;
 constexpr uint32_t kTriggerTooltipSlot = 0x28;
@@ -183,14 +184,17 @@ uint32_t __cdecl resolve_pending(uintptr_t effect, int index, int executing) {
         uint32_t modifier = find_modifier(p.name);
         if (modifier) {
             *reinterpret_cast<uint32_t*>(effect + kEffects[index].modifier_offset) = modifier;
-            logf("fix_missing_modifier: '%s' found after loading, %s works", p.name.c_str(), kEffects[index].name);
+            logf("fix_missing_modifier: '%s' found after loading, %s works", p.name.c_str(),
+                 kEffects[index].name);
             return modifier;
         }
-        logf("fix_missing_modifier: '%s' does not exist, %s does nothing", p.name.c_str(), kEffects[index].name);
+        logf("fix_missing_modifier: '%s' does not exist, %s does nothing", p.name.c_str(),
+             kEffects[index].name);
         break;
     }
     if (executing && ++g_logged <= kLogLimit) {
-        logf("fix_missing_modifier: %s with an unknown modifier executed, nothing done", kEffects[index].name);
+        logf("fix_missing_modifier: %s with an unknown modifier executed, nothing done",
+             kEffects[index].name);
     }
     return 0;
 }
@@ -288,9 +292,11 @@ constexpr void (*kTooltips[])() = {&tooltip_add_province, &tooltip_add_country, 
 constexpr void (*kExecutes[])() = {&execute_add_province, &execute_add_country, &execute_remove_province,
                                    &execute_remove_country};
 static_assert(std::size(kTooltips) == kEffectCount && std::size(kExecutes) == kEffectCount);
-static_assert(game::kStringSizeOffset == 0x10 && game::kStringCapacityOffset == 0x14, "offsets in the guards");
+static_assert(game::kStringSizeOffset == 0x10 && game::kStringCapacityOffset == 0x14,
+              "offsets in the guards");
 
-void __cdecl report_trigger_lookup(uintptr_t trigger, const game::GameString* name, uint32_t result, int index) {
+void __cdecl report_trigger_lookup(uintptr_t trigger, const game::GameString* name, uint32_t result,
+                                   int index) {
     if (result != 0) {
         return;
     }
@@ -327,7 +333,8 @@ void __cdecl resolve_pending_triggers() {
         }
     }
     if (!g_pending_triggers.empty()) {
-        logf("fix_missing_modifier: %zu has_country_modifier / has_province_modifier triggers parsed before the "
+        logf("fix_missing_modifier: %zu has_country_modifier / has_province_modifier triggers parsed before "
+             "the "
              "modifiers were loaded; %zu found now, %zu do not exist",
              g_pending_triggers.size(), found, missing.size());
     }
@@ -416,7 +423,8 @@ int install_triggers() {
         const Trigger& t = kTriggers[i];
         g_original_trigger_tooltip[i] = hooks::exe_addr(t.tooltip_rva);
         uintptr_t slot = hooks::exe_addr(t.vtable_rva) + kTriggerTooltipSlot;
-        if (hooks::replace_pointer(slot, g_original_trigger_tooltip[i], reinterpret_cast<uintptr_t>(kTriggerTooltips[i]))) {
+        if (hooks::replace_pointer(slot, g_original_trigger_tooltip[i],
+                                   reinterpret_cast<uintptr_t>(kTriggerTooltips[i]))) {
             sites++;
         } else {
             logf("fix_missing_modifier: %s tooltip slot not recognised, left alone", t.name);
@@ -426,13 +434,19 @@ int install_triggers() {
     g_log_end = hooks::exe_addr(kLogEndRva);
     if (!hooks::redirect_call(hooks::exe_addr(kModifiersLoadedCallRva), g_log_end,
                               reinterpret_cast<uintptr_t>(&modifiers_loaded_thunk))) {
-        logf("fix_missing_modifier: the modifiers-loaded call %08X not recognised, early triggers stay unresolved",
+        logf("fix_missing_modifier: the modifiers-loaded call %08X not recognised, early triggers stay "
+             "unresolved",
              hooks::listing_va(kModifiersLoadedCallRva));
         return sites;
     }
     sites++;
-    sites += install_parse_site(kCountryTriggerFindRva, &find_country_trigger_thunk, "has_country_modifier") ? 1 : 0;
-    sites += install_parse_site(kProvinceTriggerFindRva, &find_province_trigger_thunk, "has_province_modifier") ? 1 : 0;
+    sites += install_parse_site(kCountryTriggerFindRva, &find_country_trigger_thunk, "has_country_modifier")
+                 ? 1
+                 : 0;
+    sites +=
+        install_parse_site(kProvinceTriggerFindRva, &find_province_trigger_thunk, "has_province_modifier")
+            ? 1
+            : 0;
     return sites;
 }
 
@@ -481,7 +495,8 @@ void install_modifier_guard(const Config& config) {
          "looked up again on first use, else empty tooltip, no effect, logged)",
          slots, kEffectCount * 2, sites);
     int trigger_sites = install_triggers();
-    logf("fix_missing_modifier: has_country_modifier / has_province_modifier triggers: %d of 5 sites (2 tooltips, "
+    logf("fix_missing_modifier: has_country_modifier / has_province_modifier triggers: %d of 5 sites (2 "
+         "tooltips, "
          "the parsers' lookups and the after-loading lookup)",
          trigger_sites);
 }

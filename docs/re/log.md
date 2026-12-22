@@ -890,3 +890,35 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   day, just before the log ends (`0x0083381E`, `0x00853F74`, `0x00856971`, `0x008595C4`). If they draw on
   the host only, that is the documented weakness of the dispatcher's rule. To check, compare with the
   client's log of the same session.
+
+## 2026-11-18 — Crash at 0x008256B5: a fleet in a land province without a port
+
+- **Seen (user):** a mod crashed at the first AI frame after the game started: access violation at
+  `0x008256B5` reading `0x18`, `EAX = 0`. Chain: `CInGameIdler_Update` → `AI_FrameUpdate` →
+  `AI_CountryFrameJob` → `AI_CountryDailyJob_Update` → `FUN_00826480` → `FUN_00821DC0` → `FUN_00822C70` →
+  `AI_UnitPortSeaZone` (`0x008255A0`, ECX = unit, `FUN_005CC3E0` reads its owner at `+0xC4`).
+- **Found:** `province+0x158` is a `CPort*`, not a coastal flag (structs.csv corrected); `CPort+0x18` is the
+  sea province. `Map_ParsePositionsProvince` (`0x0049E870`) creates it only when the province's `naval_base`
+  point in `positions.txt` lands on a water pixel. Its "look around" uses four offsets that add up to zero
+  (`DAT_00F092DC` = -1.0), so only the point itself counts. A block without `naval_base` gets no port.
+  `AI_UnitPortSeaZone` takes the port of a unit's land province without testing it; the engine's other
+  readers test it for null.
+- **Checked:** a script over `provinces.bmp`, `definition.csv`, `positions.txt` and the history navies:
+  with positions `y` taken as rows from the top of the image, TGC has 0 navies in a land province
+  without a port and the crashing mod exactly one (its coastal province's `positions.txt` block has no
+  `naval_base`; the block's trailing comment names an inland neighbour, i.e. a copied block). With `y`
+  from the bottom TGC would have 14, so the orientation is settled by TGC loading fine. **[I]** for the
+  orientation, **[C]** for the rest.
+- **Open:** a guard (`fix_missing_port_crash`?) answering "no port" as the other readers do; the four
+  callers of `AI_UnitPortSeaZone` would then need checking for what they do with that answer.
+
+## 2026-12-21 — `demand_province` was off since `change_flag` (2026-11-08)
+
+- **Seen:** `demand_province: ... keyword off` in every game log since `change_flag` was added.
+- **Found:** both hook the CALL `CBManager_Load` (`0x0063DCD2`). `change_flag` was installed first, and
+  `demand_province` used `redirect_call`, which refuses a call that no longer reaches the vanilla target.
+- **Changed:** `demand_province` chains (`chain_call_logged`) as `change_flag` and `treaty` do, and is
+  installed before them. The last startup line of each plugin now names the features that are off.
+- **Also:** `build_check` hashed the `;` comment lines of the inis that contain a `=`; it now reads them as
+  the plugins do.
+- **Open:** untested in game.

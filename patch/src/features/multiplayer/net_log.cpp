@@ -82,8 +82,8 @@ void note_event(uintptr_t host, const uint32_t* event) {
     uint32_t type = event[0];
     if (type == kEventReceive) {
         if (s.peers > 0 && s.last_receive && now - s.last_receive > kSilenceMs && g_lines++ < kMaxLines) {
-            logf("network_log: host %08X: %lu ms without a packet, traffic again", static_cast<unsigned>(host),
-                 now - s.last_receive);
+            logf("network_log: host %08X: %lu ms without a packet, traffic again",
+                 static_cast<unsigned>(host), now - s.last_receive);
         }
         s.last_receive = now;
         return;
@@ -126,12 +126,13 @@ void install_net_log(const Config& config) {
         trampoline = hooks::make_trampoline(service, sizeof(kPrologue));
     }
     if (!trampoline) {
-        logf("network_log: enet_host_service not recognised, off");
+        log_off("network_log: enet_host_service not recognised, off");
         return;
     }
-    if (!hooks::jump_hook(service, kPrologue, sizeof(kPrologue), reinterpret_cast<uintptr_t>(&service_hook))) {
+    if (!hooks::jump_hook(service, kPrologue, sizeof(kPrologue),
+                          reinterpret_cast<uintptr_t>(&service_hook))) {
         VirtualFree(reinterpret_cast<void*>(trampoline), 0, MEM_RELEASE);  // make_trampoline's page, unused
-        logf("network_log: enet_host_service %08X not patched, off", hooks::listing_va(kServiceRva));
+        log_off("network_log: enet_host_service %08X not patched, off", hooks::listing_va(kServiceRva));
         return;
     }
     g_original = reinterpret_cast<ServiceFn>(trampoline);

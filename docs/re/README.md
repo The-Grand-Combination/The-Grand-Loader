@@ -93,7 +93,7 @@ docs/re/
   in XMM registers, and in `ECX`/`EDX`, across calls to functions that the optimiser knows leave
   them alone (`0x0084D866` converts an XMM0 computed before a `Rng_Next` call). Every patch thunk
   that calls C++ code therefore saves all general registers, the flags and XMM0-7
-  (`CP_SAVE_ALL` / `CP_RESTORE_ALL` in `patch/src/hooks/thunk.h`). Thunks that reach x87 code also save
+  (`CP_SAVE_ALL` / `CP_RESTORE_ALL` in `patch/src/hooks/thunk.h`, from `common/include/tgl/support/thunk.h`). Thunks that reach x87 code also save
   the x87 state.
 - Many internal functions take arguments in registers (`EDI`, `ESI`, `ECX` + `EDX` + stack). Ghidra's
   signature is a starting point. Read the call site before writing a thunk.

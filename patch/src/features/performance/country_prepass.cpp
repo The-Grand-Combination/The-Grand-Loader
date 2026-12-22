@@ -37,8 +37,8 @@ namespace {
 constexpr uint32_t kResetCallRva = 0x10861B;   // CALL FUN_0051FD10 in Country_PrePass
 constexpr uint32_t kResetRva = 0x11FD10;       // FUN_0051FD10
 constexpr uint32_t kResetValueRva = 0xFF3688;  // DAT_013F3688 (+4: DAT_013F368C)
-constexpr uint32_t kGoodsSourceRva = 0xE587F0; // DAT_012587F0: +0xC/+0x10 vector, count = goods
-constexpr uint32_t kTypesSourceRva = 0xE5CE80; // DAT_0125CE80: lazy singleton, +0xC/+0x10 vector
+constexpr uint32_t kGoodsSourceRva = 0xE587F0;  // DAT_012587F0: +0xC/+0x10 vector, count = goods
+constexpr uint32_t kTypesSourceRva = 0xE5CE80;  // DAT_0125CE80: lazy singleton, +0xC/+0x10 vector
 constexpr uint32_t kCountryRow = 0x1514;
 constexpr uint32_t kCountryMatrix = 0x14F4;
 constexpr uint32_t kCountryProvincesBegin = game::kCountryProvinces;
@@ -155,8 +155,10 @@ void install_country_prepass(const Config& config) {
     g_goods_source = hooks::exe_addr(kGoodsSourceRva);
     g_types_source = hooks::exe_addr(kTypesSourceRva);
     if (!hooks::expect_bytes(g_reset, "\x55\x8B\xEC\x6A\xFF", 5) ||
-        !hooks::redirect_call(hooks::exe_addr(kResetCallRva), g_reset, reinterpret_cast<uintptr_t>(&reset_thunk))) {
-        logf("country_prepass: call site %08X not recognised or already hooked, off", hooks::listing_va(kResetCallRva));
+        !hooks::redirect_call(hooks::exe_addr(kResetCallRva), g_reset,
+                              reinterpret_cast<uintptr_t>(&reset_thunk))) {
+        log_off("country_prepass: call site %08X not recognised or already hooked, off",
+                hooks::listing_va(kResetCallRva));
         return;
     }
     logf("country_prepass: active (skip_clean_resets %s; "

@@ -269,8 +269,9 @@ constexpr Site kFrameCalls[] = {
     {0x2562C1, 0x5EB690},
 };
 
-// Level 5: calls inside the level-3 hot spots: WorldMarketUpdate (0x00484060), ProcessMarketAndGoodsDistribution
-// (0x004808D0), FUN_00515490 (per country) and Country_DailyUpdate (0x005091A0).
+// Level 5: calls inside the level-3 hot spots: WorldMarketUpdate (0x00484060),
+// ProcessMarketAndGoodsDistribution (0x004808D0), FUN_00515490 (per country) and Country_DailyUpdate
+// (0x005091A0).
 constexpr Site kLevel5Calls[] = {
     {0x0849F8, 0x018E30},
     {0x084A35, 0x018E30},

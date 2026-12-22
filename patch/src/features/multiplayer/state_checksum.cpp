@@ -37,7 +37,8 @@ constexpr uint32_t kDayTickRva = 0x2859C0;
 constexpr size_t kMinCapacity = 16;
 constexpr uint32_t kMaxDepth = 8;  // DayTick re-enters through the frames it renders from inside
 
-const char* const kNames[] = {"rng_calls", "rng_seed", "rng_calls_end", "provinces", "countries", "pops", "date"};
+const char* const kNames[] = {"rng_calls", "rng_seed", "rng_calls_end", "provinces",
+                              "countries", "pops",     "date"};
 constexpr size_t kAppended = std::size(kNames) - kGameSyncElements;
 
 uintptr_t g_original_day_tick = 0;
@@ -85,7 +86,9 @@ uint32_t hash_countries() {
         h = fnv1a(h, i);
         h = fnv1a(h, game::read32(c + game::kCountryMoney));
         h = fnv1a(h, game::read32(c + game::kCountryMoney + 4));
-        h = fnv1a(h, (game::read32(c + game::kCountryProvincesEnd) - game::read32(c + game::kCountryProvinces)) / 4);
+        h = fnv1a(h,
+                  (game::read32(c + game::kCountryProvincesEnd) - game::read32(c + game::kCountryProvinces)) /
+                      4);
     }
     return h;
 }

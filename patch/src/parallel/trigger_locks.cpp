@@ -69,12 +69,14 @@ EvaluateFn original_for(void* self) {
         }
     }
     uintptr_t slot = game::read32(vtable + kEvaluateSlot);
-    EvaluateFn fallback = slot != reinterpret_cast<uintptr_t>(&locked_evaluate) ? reinterpret_cast<EvaluateFn>(slot)
-                                                                                : g_originals[kLockedCount - 1];
+    EvaluateFn fallback = slot != reinterpret_cast<uintptr_t>(&locked_evaluate)
+                              ? reinterpret_cast<EvaluateFn>(slot)
+                              : g_originals[kLockedCount - 1];
     if (InterlockedCompareExchange(&g_unknown_logged, 1, 0) == 0) {
         logf("trigger_locks: Evaluate reached from an unknown vtable %08X (slot holds %08X); using %s",
              hooks::listing_va_of(vtable), hooks::listing_va_of(slot),
-             slot != reinterpret_cast<uintptr_t>(&locked_evaluate) ? "that slot" : kLocked[kLockedCount - 1].keyword);
+             slot != reinterpret_cast<uintptr_t>(&locked_evaluate) ? "that slot"
+                                                                   : kLocked[kLockedCount - 1].keyword);
     }
     return fallback;
 }
@@ -116,8 +118,8 @@ void install_trigger_locks(const Config& config) {
         size_t used = std::strlen(names);
         std::snprintf(names + used, sizeof(names) - used, "%s%s", used ? ", " : "", l.keyword);
     }
-    logf("trigger_locks: %d of %d triggers that write while evaluated are serialised (%s)", locked, kLockedCount,
-         names);
+    logf("trigger_locks: %d of %d triggers that write while evaluated are serialised (%s)", locked,
+         kLockedCount, names);
 }
 
 }  // namespace cp::parallel

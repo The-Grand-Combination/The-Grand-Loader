@@ -11,7 +11,8 @@ namespace se::game {
 // "localisation", then the plugin's (mod/script_extender/localisation, the texts of the Script Extender's
 // own keys). A file with the name of an earlier one is skipped; the first definition of a key
 // wins. "\n" becomes a newline, as in the game's loader. Keys without a definition are missing from the
-// result. Reads the files once per call.
+// result. A key is looked up in the files the first time it is asked for, and kept: a call that asks for
+// no new key reads nothing.
 std::map<std::string, std::string> read_localisation(const std::vector<std::string>& keys);
 
 // The file the game reads for `relative` (e.g. L"common\cb_types.txt"): the first mod folder given with

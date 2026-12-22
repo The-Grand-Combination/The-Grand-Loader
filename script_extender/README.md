@@ -78,6 +78,7 @@ the AI accepts when it is at least 0. Details: `docs/re/systems/treaties.md` ("A
 | `treaty_dismantle_ai_frontier` | 150 | percent of the value of land freed to a third country (liberate, free peoples, partition) when it borders another country or the sea |
 | `treaty_dismantle_ai_abroad` | 50 | percent of the value of the loser's homeland on a continent other than the gainer's: only next to land the gainer already owned, never chained through land it gets in the treaty (interest and colonies apart); 0 = never |
 | `treaty_dismantle_log` | 0 | diagnostics: log every term an AI dismantler picks, with its value and the land rule that set it |
+| `treaty_log` | 0 | diagnostics: log what the treaty editor lists and refuses, at every click |
 
 How it works, with the addresses: `docs/re/systems/map-modes.md` (map modes, political colours), `docs/re/systems/buildings.md` (province buildings, `country_upgrade`, `buildings_ai`), `docs/re/systems/casus-belli.md` (`po_demand_province`), `docs/re/systems/treaties.md` (`treaty`, the dismantle effects, partitions) and `docs/re/systems/effects.md` (how a plugin adds a script effect).
 

@@ -41,7 +41,7 @@ struct CountryLists {
     std::vector<uintptr_t> b;  // replaces manager list B
     int32_t built_day = -1;
     int32_t controller = -1;  // world+0xAEC entry at build time: a change flips `ai = yes/no`
-    uint32_t version = 0;     // bumped on every build; parallel results are only used for the version they saw
+    uint32_t version = 0;  // bumped on every build; parallel results are only used for the version they saw
     bool dirty = true;
 };
 

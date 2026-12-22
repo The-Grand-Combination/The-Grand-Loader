@@ -23,7 +23,6 @@ namespace {
 
 constexpr uint32_t kCollectCall = 0x00613845;  // CALL Console_CollectCommands in CConsole_ctor
 constexpr uint32_t kCollect = 0x00423990;      // EAX = vector<CConsoleCommand*>*
-constexpr uint32_t kStringAssign = 0x00409350;  // thiscall (const char*, length)
 
 constexpr size_t kMaxCommands = 8;
 constexpr size_t kMaxArgs = 10;
@@ -112,16 +111,16 @@ bool install() {
     static bool tried = false, installed = false;
     if (!tried) {
         tried = true;
-        installed = hooks::chain_call_logged("console", kCollectCall, kCollect, reinterpret_cast<uintptr_t>(&collect),
-                                             g_collect);
+        installed = hooks::chain_call_logged("console", kCollectCall, kCollect,
+                                             reinterpret_cast<uintptr_t>(&collect), g_collect);
     }
     return installed;
 }
 
 }  // namespace
 
-bool add_console_command(const char* name, const char* description, std::initializer_list<const char*> arg_names,
-                         ConsoleHandler handler) {
+bool add_console_command(const char* name, const char* description,
+                         std::initializer_list<const char*> arg_names, ConsoleHandler handler) {
     if (g_count == kMaxCommands || arg_names.size() > kMaxArgs || !install()) {
         return false;
     }

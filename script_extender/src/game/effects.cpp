@@ -11,11 +11,10 @@ namespace se::game {
 
 namespace {
 
-constexpr uint32_t kEffectFactory = 0x00876B30;  // EffectBlock_AddChild: effect slot 4, thiscall (block, parser, token), RET 8
+// EffectBlock_AddChild: effect slot 4, thiscall (block, parser, token), RET 8
+constexpr uint32_t kEffectFactory = 0x00876B30;
 constexpr uint8_t kEffectFactoryEntry[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
-constexpr uint32_t kEffectListTail = 0x0C;          // block: list of children {effect, prev, next}; +0x08 head
-constexpr uint32_t kTokenAddDynamic = 0x009902D0;   // cdecl (const std::string* name, bool allowExisting) -> id
-constexpr uint32_t kLexerReady = 0x01258A64;        // u8
+constexpr uint32_t kEffectListTail = 0x0C;  // block: list of children {effect, prev, next}; +0x08 head
 constexpr size_t kMaxBuilders = 8;
 
 using FactoryFn = uintptr_t(__fastcall*)(uintptr_t, void*, uintptr_t, int);
@@ -47,11 +46,13 @@ bool add_effect_builder(EffectBuilder builder) {
         if (!hooks::expect_bytes(site, kEffectFactoryEntry, sizeof(kEffectFactoryEntry)) ||
             !(trampoline = hooks::make_trampoline(site, sizeof(kEffectFactoryEntry)))) {
             g_failed = true;
-            logf("effects: the effect factory at %08X is not the expected one; no new effects", kEffectFactory);
+            logf("effects: the effect factory at %08X is not the expected one; no new effects",
+                 kEffectFactory);
             return false;
         }
         g_trampoline = trampoline;  // before the jump: the factory may run on another thread at once
-        if (!hooks::jump_hook(site, kEffectFactoryEntry, sizeof(kEffectFactoryEntry), reinterpret_cast<uintptr_t>(&factory))) {
+        if (!hooks::jump_hook(site, kEffectFactoryEntry, sizeof(kEffectFactoryEntry),
+                              reinterpret_cast<uintptr_t>(&factory))) {
             g_failed = true;
             logf("effects: the effect factory at %08X could not be hooked; no new effects", kEffectFactory);
             return false;
@@ -87,7 +88,8 @@ uintptr_t copy_effect_vtable(uintptr_t base, uintptr_t* storage, uintptr_t toolt
 int add_token(const char* name) {
     std::string s = name;
     GameString game_name(s);
-    return reinterpret_cast<int(__cdecl*)(const GameString*, bool)>(hooks::exe_va(kTokenAddDynamic))(&game_name, true);
+    return reinterpret_cast<int(__cdecl*)(const GameString*, bool)>(hooks::exe_va(kTokenAddDynamic))(
+        &game_name, true);
 }
 
 bool lexer_ready() { return read<uint8_t>(hooks::exe_va(kLexerReady)) != 0; }

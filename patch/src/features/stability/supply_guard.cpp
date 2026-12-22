@@ -52,7 +52,7 @@ void install_supply_guard(const Config& config) {
     g_skip = hooks::exe_addr(kSkipRva);
     if (!hooks::jump_hook(hooks::exe_addr(kSiteRva), kSiteBytes, sizeof(kSiteBytes),
                           reinterpret_cast<uintptr_t>(&guard))) {
-        logf("fix_supply_crash: site %08X not recognised, off", hooks::listing_va(kSiteRva));
+        log_off("fix_supply_crash: site %08X not recognised, off", hooks::listing_va(kSiteRva));
         return;
     }
     logf("fix_supply_crash: active, a factory whose production type has no local-supply source is skipped");

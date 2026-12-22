@@ -2,7 +2,8 @@
 
 #include <cstdint>
 #include <string>
-#include <vector>
+
+#include "game/offsets.h"
 
 // Reading script files with the game's own parser. Layouts: docs/re/systems/events.md ("Body keywords"),
 // buildings.md ("buildings_ai.txt").
@@ -10,10 +11,6 @@
 namespace se::game {
 
 // Parser fields: the key, the `=` and the value just read, each a 0x104-byte token record {type, text}.
-constexpr uint32_t kParserKeyToken = 0x20;
-constexpr uint32_t kParserKeyText = 0x24;     // NUL-terminated
-constexpr uint32_t kParserValueType = 0x228;  // 3 = `{`
-constexpr uint32_t kParserValueText = 0x22C;  // NUL-terminated
 constexpr int kTokenOpenBrace = 3;
 
 void* game_new(size_t size);  // the game's operator new: for objects the game may delete
@@ -50,10 +47,5 @@ void skip_value(uintptr_t parser);
 // The value just read, as text.
 std::string value_text(uintptr_t parser);
 bool value_is_block(uintptr_t parser);
-
-// Plain reading of a script file without the game's parser: the whole file, and its words (names, numbers,
-// `=`, `{`, `}`; comments dropped).
-std::string read_file(const std::wstring& path);
-std::vector<std::string> script_words(const std::string& text);
 
 }  // namespace se::game

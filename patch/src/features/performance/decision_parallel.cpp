@@ -73,7 +73,7 @@ int g_mismatch_logs = 0;
 void make_ai_scope(unsigned char* scope, uintptr_t ai) {
     std::memset(scope, 0, game::kScopeBuffer);
     g_scope_ctor(scope, nullptr, reinterpret_cast<void*>(kAiScopeParent));
-    std::memcpy(scope + game::kScopeTag, reinterpret_cast<const void*>(ai + kAiObjectTag), 8);  // {tag, index}
+    std::memcpy(scope + game::kScopeTag, reinterpret_cast<const void*>(ai + kAiObjectTag), 8); // {tag, index}
 }
 
 // 1 = passes, 0 = fails, -1 = slot 6 is not the expected `return true`.
@@ -158,14 +158,14 @@ void log_mismatch(uint32_t country, uintptr_t decision, bool serial, bool in_bat
     if (object) {
         std::memcpy(tag, reinterpret_cast<const void*>(object + game::kCountryTag), 3);
     }
-    logf("parallel_decisions: MISMATCH day %d %s (%u) %s: serial %d, parallel %d", game::current_day(), tag, country,
-         decision_name(decision).c_str(), serial ? 1 : 0, in_batch ? 1 : 0);
+    logf("parallel_decisions: MISMATCH day %d %s (%u) %s: serial %d, parallel %d", game::current_day(), tag,
+         country, decision_name(decision).c_str(), serial ? 1 : 0, in_batch ? 1 : 0);
 }
 
 // Shadow mode: evaluates one list here, on the game thread, right before the game does, and compares
 // with the batch, which holds the passing decisions of `in` in the same order.
-void shadow_compare_list(uint32_t country, const std::vector<uintptr_t>& in, const std::vector<uintptr_t>& batch,
-                         void* scope) {
+void shadow_compare_list(uint32_t country, const std::vector<uintptr_t>& in,
+                         const std::vector<uintptr_t>& batch, void* scope) {
     size_t at = 0;
     for (uintptr_t decision : in) {
         bool in_batch = at < batch.size() && batch[at] == decision;
@@ -197,15 +197,18 @@ int resolve_parallel_mode(const Config& config) {
         return 0;
     }
     if (!config.cull_decision_checks) {
-        logf("parallel_decisions: needs cull_decision_checks = 1 (it extends the cull's per-country lists), off");
+        log_off("parallel_decisions: needs cull_decision_checks = 1 (it extends the cull's per-country "
+                "lists), off");
     } else if (config.decision_profiling) {
-        logf("parallel_decisions: off while decision_profiling is on (the timing hook is not thread-safe)");
+        log_off(
+            "parallel_decisions: off while decision_profiling is on (the timing hook is not thread-safe)");
     } else if (!ai_queue_installed()) {
-        logf("parallel_decisions: needs fast_ai_queue active (the batch runs in the frame that drains the AI queue; "
-             "fast_ai_queue = %d, its site may be taken by tick_profiler), off",
-             config.fast_ai_queue ? 1 : 0);
+        log_off("parallel_decisions: needs fast_ai_queue active (the batch runs in the frame that drains the "
+                "AI queue; "
+                "fast_ai_queue = %d, its site may be taken by tick_profiler), off",
+                config.fast_ai_queue ? 1 : 0);
     } else if (!hooks::expect_bytes(g_decision_check_trivial, "\xB0\x01\xC3", 3)) {
-        logf("parallel_decisions: CDecision slot 6 not recognised, off");
+        log_off("parallel_decisions: CDecision slot 6 not recognised, off");
     } else {
         g_parallel = config.parallel_decisions;
     }
@@ -243,14 +246,15 @@ void log_parallel_summary(int32_t last_day) {
     }
     auto ull = [](uint64_t v) { return static_cast<unsigned long long>(v); };
     double frames = static_cast<double>(g_stats.frames);
-    logf("parallel_decisions: days %d-%d: %llu batches, %.0f countries and %.0f checks per batch, %.2f ms/day on the "
+    logf("parallel_decisions: days %d-%d: %llu batches, %.0f countries and %.0f checks per batch, %.2f "
+         "ms/day on the "
          "game thread (%d workers + game thread), %llu passed/day, %llu AI updates served",
          g_window.first_day, last_day, ull(g_stats.frames), static_cast<double>(g_stats.countries) / frames,
          static_cast<double>(g_stats.checked) / frames, ms(g_stats.ticks) / days, parallel::workers(),
          ull(g_stats.passed / days), ull(g_stats.used));
     if (g_parallel == 2) {
-        logf("parallel_decisions: shadow: %llu checks compared, %llu mismatches", ull(g_stats.shadow_compared),
-             ull(g_stats.shadow_mismatches));
+        logf("parallel_decisions: shadow: %llu checks compared, %llu mismatches",
+             ull(g_stats.shadow_compared), ull(g_stats.shadow_mismatches));
     }
 }
 

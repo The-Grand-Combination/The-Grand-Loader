@@ -148,7 +148,8 @@ void announce(SyncResult result, const char* date, const char* differing) {
             break;
         case SyncResult::kDiverged:
             std::snprintf(text, sizeof(text),
-                          "Out of sync on %s: game state differs from the host (%s). Auto sync failed, save and reload to resync.",
+                          "Out of sync on %s: game state differs from the host (%s). Auto sync failed, save "
+                          "and reload to resync.",
                           date, differing[0] ? differing : "not checked");
             break;
         case SyncResult::kSilentDivergence:
@@ -171,12 +172,13 @@ void install_oos_notice(const Config& config) {
         return;
     }
     if (!config.state_checksum) {
-        logf("oos_notice: needs state_checksum (the state hashes tell a recovery from a divergence), off");
+        log_off("oos_notice: needs state_checksum (the state hashes tell a recovery from a divergence), off");
         return;
     }
     g_draws_end_index = sync_element_index("rng_calls_end");
     g_enabled = true;
-    logf("oos_notice: active, a recovered out-of-sync is announced in the chat instead of the dialog and pause");
+    logf("oos_notice: active, a recovered out-of-sync is announced in the chat instead of the dialog and "
+         "pause");
 }
 
 bool oos_notice_on_compare(const uint32_t* local, size_t n_local, const uint32_t* host, size_t n_host) {
