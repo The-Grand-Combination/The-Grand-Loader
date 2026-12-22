@@ -8,6 +8,8 @@ built from one CMake tree:
 | `launcher/` | `dinput8.dll` | The Grand Loader: proxy DLL that loads plugins and owns the plugin ABI (`include/tgl/plugin_api.h`) |
 | `patch/` | `mod/performance_patch/performance_patch.dll` | Performance Patch: speed, multiplayer sync, crash guards, interface. Namespace `cp` |
 | `script_extender/` | `mod/script_extender/script_extender.dll` | Script Extender for TGC: new script keywords, treaties, map modes. Namespace `se` |
+| `common/` | `tgl_support` (static, linked into both plugins) | Log line, patch/hook primitives, thunk macros, ini reader. Namespace `tgl` |
+| `tests/` | `tgl_tests` | Unit tests of the code that needs no game |
 | `docs/re/` | | **The reverse-engineering knowledge base. Source of truth for every address, offset and name.** |
 | `docs/*.md` | | One page per ini option: Source / Why / How |
 | `docs/tools/` | | Ghidra scripts (`V2Dump`, `V2Symbols`, `V2DecompAll`, `V2WriteScan`) and check scripts |
@@ -18,7 +20,7 @@ Coding rules with rationale and sources: [docs/CODING.md](docs/CODING.md). Plugi
 ## Build and check
 
 ```
-build.cmd [x86-release|x86-debug]   configure + build + install into build/ (the drop-in game layout)
+build.cmd [x86-release|x86-debug]   configure + build + install into build/ (the drop-in game layout) + unit tests
 deploy.cmd                          build.cmd then xcopy build/ into V2_GAME_DIR (set in deploy.local.cmd, git-ignored)
 package.cmd                         release zips into out/release/ (cpack, one zip per component)
 docs/tools/scripts/check_patch_sites.sh "<game dir>/v2game.exe"    original bytes of every patch_sites.csv row
@@ -27,8 +29,10 @@ docs/tools/scripts/ghidra_sync.cmd check|export|import             CSV names vs 
 
 - x86 only: `build.cmd` finds VS Build Tools via vswhere and runs `vcvarsall x86`. Needs CMake >= 3.25 and Ninja.
   Compile database: `out/x86-release/compile_commands.json`.
-- There is no test suite. Verification is: it builds with `/W4` clean, `check_patch_sites.sh` passes, and the
-  user runs the game and shares `the_grand_loader.log`. **Never launch `v2game.exe` yourself.**
+- `tests/` covers what needs no game (ini reader, checksum settings, script tokenizer, call hooks on a buffer);
+  `build.cmd` and CI (`.github/workflows/build.yml`) run it. Code that reads game memory has no tests.
+  Verification is: it builds (`/W4 /WX`), the tests and `check_patch_sites.sh` pass, and the user runs the game
+  and shares `the_grand_loader.log`. **Never launch `v2game.exe` yourself.**
 - Game folder on this machine: `F:\SteamLibrary\steamapps\common\Victoria 2` (read-only for us except via `deploy.cmd`).
 - Formatting: `.clang-format` (LLVM base, 4 spaces, 110 columns, includes regrouped: `<windows.h>`, C headers,
   C++ headers, `"tgl/..."`, project). `.editorconfig`: LF everywhere except `.ini` (CRLF, the game reads them).
@@ -40,10 +44,11 @@ Each plugin has the same shape:
 ```
 src/main.cpp                 TGL_PluginInit: validate host, set_exe_base, load_config, install_* in order
 src/config.{h,cpp}           struct Config, one field per ini key, defaults = feature off; load_config()
-src/log.h                    logf(): one line in the_grand_loader.log, tagged with the plugin name
-src/hooks/memory.{h,cpp}     expect_bytes, write_bytes, replace_pointer, redirect_call, chain_call, jump_hook, make_trampoline
+src/log.h                    logf(): one line in the_grand_loader.log; log_off(): the same for a feature that cannot run
+src/hooks/memory.h           expect_bytes, write_bytes, replace_pointer, redirect_call, chain_call, jump_hook, make_trampoline (code in common/)
 src/hooks/thunk.h            CP_SAVE_ALL / CP_RESTORE_ALL for naked thunks
-src/game/*.h                 offsets, globals and tiny readers for game objects (world.h, string.h, objects.h, ...)
+src/game/*.h                 offsets, globals and tiny readers for game objects (world.h, string.h, objects.h, ...);
+                             the Script Extender keeps every shared offset in game/offsets.h, once
 src/features/<area>/<x>.{h,cpp}   one feature = one ini key = one install_<x>(const Config&)
 ```
 
@@ -51,8 +56,8 @@ src/features/<area>/<x>.{h,cpp}   one feature = one ini key = one install_<x>(co
   instruction it touches, what the registers hold there, and why the change is result-preserving. See
   `patch/src/features/stability/supply_guard.cpp` for the canonical shape.
 - **Every patch site is guarded**: `constexpr uint32_t kSiteRva`, `constexpr unsigned char kSiteBytes[]`,
-  `expect_bytes` / `jump_hook` / `redirect_call` refuse and `logf("<key>: site %08X not recognised, off", ...)`
-  when the bytes differ. A refused site must leave the game unpatched and playable.
+  `expect_bytes` / `jump_hook` / `redirect_call` refuse and `log_off("<key>: site %08X not recognised, off", ...)`
+  when the bytes differ; the last startup line names every feature that is off that way. A refused site must leave the game unpatched and playable.
 - **Every feature logs one line at install**: `"<ini key>: disabled"`, `"<ini key>: active, <what>"`, or why it
   is off. Logs print **listing VAs** (`hooks::listing_va`), so they can be looked up in `docs/re/`.
 - **Addresses in code**: the Performance Patch stores RVAs (`kXxxRva = VA - 0x00400000`, resolved with
