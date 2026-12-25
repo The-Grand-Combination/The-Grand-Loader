@@ -205,3 +205,5 @@ SE_CHANGE_FLAG_EFFECT;The country adopts the $FLAG$.;;;;;;;;;;;;;x
 SE_CHANGE_FLAG_DEFAULT_EFFECT;The country takes back the flag of its government.;;;;;;;;;;;;;x
 SE_CHANGE_COUNTRY_NAME_EFFECT;The country is renamed to $NAME$.;;;;;;;;;;;;;x
 SE_CHANGE_COUNTRY_NAME_DEFAULT_EFFECT;The country takes back the name of its government.;;;;;;;;;;;;;x
+SE_HAVE_EMPTY_NON_SEA_ADJACENT_PROVINCE;Has an adjacent land province without an owner;;;;;;;;;;;;;x
+SE_HAVE_NO_EMPTY_NON_SEA_ADJACENT_PROVINCE;Has no adjacent land province without an owner;;;;;;;;;;;;;x

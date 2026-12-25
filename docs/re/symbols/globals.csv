@@ -254,3 +254,5 @@ va,name,kind,conf,src,note
 0x00C8A424,imp_D3DXCreateTextureFromFileInMemoryEx,ptr,C,cp,"import slot; the flag builder calls it for the single flags (0x007E55CC) and the flag cache (0x007E6492); change_flag loads its files through it"
 0x00E2D93C,str_HAVE_NOT_COUNTRY_FLAG,string,C,cp,"localisation key; assigned at 0x008CCC8A (CHasCountryFlagTrigger_Tooltip)"
 0x00E2D954,str_HAVE_COUNTRY_FLAG,string,C,cp,"localisation key; assigned at 0x008CCF37"
+0x00E30E08,CHasEmptyAdjacentProvinceTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008D6A30
+0x00E30E40,CHasEmptyAdjacentStateTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008D6D90

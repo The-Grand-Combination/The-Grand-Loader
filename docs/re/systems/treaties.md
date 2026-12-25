@@ -525,8 +525,8 @@ synced state.
 - Terms are taken one per round, the best value per point as the treaty stands, then the bigger term;
   the total stays within the budget plus `treaty_dismantle_ai_overspend`. The value of a land term
   depends on what the treaty already moves (2026-11-01, `Picker::worth` in `treaty_ai_dismantle.cpp`): x `treaty_dismantle_ai_border`%
-  (150) when one of its states borders, by land (`CProvince+0x5C` geography, neighbours at `+0xC8`, kind 1; kind 2 links coastal
-  provinces across water and does not count: 2026-11-02), a province of its gainer or a state the treaty already gives that gainer; x `_adjacent`% (120)
+  (150) when one of its states borders, by land (`CProvince+0x5C` geography, neighbours at `+0xC8`, kind 1 only.
+  **Wrong, found 2026-12-25:** kind 1 is a strait and land borders are kinds 0 and 2, so today only straits count), a province of its gainer or a state the treaty already gives that gainer; x `_adjacent`% (120)
   when it is the first state of a country yet to exist and borders a state given to someone else (a
   later state of that country must border its earlier ones, or it is an exclave: no country in two pieces); x `_exclave`% (0: never, until a neighbour is taken) when it borders neither, unless it is colonial or
   the first state of a country yet to exist. A colonial state on a continent named in

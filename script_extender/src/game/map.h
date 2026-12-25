@@ -15,6 +15,7 @@ namespace se::game {
 
 // vector of kNeighbourEntry-byte entries {kind, province id, ...}; end +0xCC
 constexpr uint32_t kGeoNeighbours = 0xC8;
+constexpr uint32_t kGeoLand = 0x2A;  // u8: 0 = a sea province
 constexpr uint32_t kNeighbourEntry = 0x24;
 constexpr int kNeighbourLand = 1;
 constexpr int kNeighbourAcrossWater = 2;  // coastal provinces of neighbouring seas (I): not a border

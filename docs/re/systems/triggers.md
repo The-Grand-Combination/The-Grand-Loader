@@ -59,6 +59,43 @@ country-reference, 40 pair-dependent, 2 helpers reviewed as scalar. Table:
 [raw/trigger-classes.txt](../raw/trigger-classes.txt); generated header used by `cull_cb_checks`:
 `patch/src/features/performance/cb_cull_triggers.h`.
 
+## `has_empty_adjacent_province` counts the sea (2026-12-25)
+
+Names in `symbols/` (`CHasEmptyAdjacentProvinceTrigger_*`, `CHasEmptyAdjacentStateTrigger_*`,
+`RandomEmptyNeighbor_Collect`, struct row `CProvince+0x5C`).
+
+- **What it tests.** `0x008D6A30` walks the neighbour entries of the scope's province and returns true at the
+  first one with owner index 0 (`+0x12C`). Nothing asks whether the neighbour is land. **[C]**
+- **The sea is in that list, and has no owner.** Every sea province is an ordinary province, created with owner 0,
+  and the entries include land-to-sea pairs. The game's own `cache/adjacencies.bin` (3.04, unmodded) has 1715 of
+  them: 1196 of the 2703 land provinces touch the sea. **[C]** That no sea province is ever given an owner is **[I]**.
+- **Result:** the trigger is always true in a coastal province, even with every land neighbour owned. It is right
+  only in a landlocked one. Lakes count too when the map lists them as sea provinces.
+- **The effect does it right.** `random_empty_neighbor_province` (`0x0088D1A0`) takes a neighbour only when it is
+  land (geography `+0x2A`) **and** has owner 0. So the trigger can pass where the effect finds nothing to do. **[C]**
+- **The value is not read:** `has_empty_adjacent_province = no` means the same as `= yes`. Use
+  `NOT = { has_empty_adjacent_province = yes }`. **[C]**
+- **The kind of border is not read either:** straits, canals and impassable borders count. **[C]**
+- **`has_empty_adjacent_state`** (`0x008D6D90`) has the same flaw over all the provinces of the state, and is
+  true at once when the scope's province has no state (`CNullState`), as in an unowned one. **[C]**
+- **In scripts:** `any_neighbor_province = { empty = yes }` is no way round, because that trigger skips provinces
+  without an owner (`0x008C6150`): it is always false. Name the provinces instead (`<id> = { empty = yes }`). **[C]**
+- **Replacement:** the Script Extender's `has_empty_non_sea_adjacent_province` asks what the effect asks and reads
+  its yes/no. The vanilla triggers are unchanged, so existing scripts keep their results.
+
+## Recipe: a new trigger
+
+As for an effect ([effects.md](effects.md), "Recipe: a new effect"), with these differences:
+
+1. **Factory:** `TriggerBlock_AddChild` (`0x008B33E0`). `game/triggers.cpp` hooks it once
+   (`game::add_trigger_builder`, `build_trigger_template`, `copy_trigger_vtable`); two hooks of their own would
+   refuse each other. The new child is the last pointer of the vector at the block's `+0x08/+0x0C`.
+2. **Template:** a class whose parse (slot 9) fits. `has_empty_adjacent_province` (0x6DF, 0x20 bytes) takes a bool
+   and keeps it at `+0x1C`; `has_country_flag` (0x40A) keeps a name.
+3. **Evaluate** (slot 6): `bool thiscall (scope)`, RET 4. It can run on worker threads: read only.
+4. **Tooltip** (slot 10): thiscall `(std::string* out, scope, bool negated, int depth)`, RET 0x10. `out` is
+   uninitialised; the text ends in a newline, and the parent adds the indent and the yes/no mark. **[C]**
+
 ## Effects
 
 `CEffect` blocks execute through slot `0x2C` (block) / slot 11 (`+0x2C`) per effect:
@@ -94,7 +131,7 @@ Names and addresses in `symbols/` (`CFlags_*`, `CHasCountryFlagTrigger_*`, struc
   then logs an unknown trigger and appends nothing. So `has_province_flag = x` is always true, and so is
   `NOT = { has_province_flag = x }`, because an empty `NOT` is true. The vanilla localisation has the
   keys `HAVE_PROVINCE_FLAG` / `HAVE_NOT_PROVINCE_FLAG`, which the exe never references. **[C]**
-- **Fix** (Script Extender `province_flags`, sites `se_province_flags_*`): a hook on the factory entry
+- **Fix** (Script Extender `province_flags`, sites `se_trigger_factory`, `se_province_flags_*`): a hook on the factory entry
   builds a `has_country_flag` trigger for 0x43B and gives it a copied vtable:
   - Evaluate looks the name up in the province of the scope, and is false without one, like
     `CTerrainTrigger`;

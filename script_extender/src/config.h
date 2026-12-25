@@ -14,6 +14,8 @@ struct Config {
     bool treaty_dismantle_log = false;
     bool income_modifiers = false;   // rich/middle/poor_income_modifier scale pop income, country ones too
     bool province_flags = false;     // has_province_flag works (the engine never implemented the trigger)
+    // trigger `has_empty_non_sea_adjacent_province`: a neighbour is land without an owner
+    bool has_empty_non_sea_adjacent_province = false;
     bool demand_province = false;    // cb_types.txt `po_demand_province = yes`: the peace takes one province
     // `background = "name"` in an event body: gfx/pictures/events/backgrounds/name
     bool event_background = false;
