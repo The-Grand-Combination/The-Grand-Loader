@@ -67,8 +67,8 @@ va,name,conf,area,src,note
 0x00909D60,CCasusBelliType_ctor,C,cb,cp,
 0x0090A1E0,CCasusBelliType_OnKeyword,C,cb,cp,vtable slot 4
 0x0090A7E0,CCasusBelliType_IsValid,C,cb,cp,vtable slot 6
-0x00A31490,CCasusBelliType_IsRealType,C,cb,cp,vtable slot 7; returns 1
-0x0058CFD0,CNullCasusBelliType_IsRealType,C,cb,cp,returns 0
+0x00A31490,CCasusBelliType_IsRealType,C,cb,cp,"vtable slot 7; returns 1; shared by other classes (CState slot 9)"
+0x0058CFD0,CNullCasusBelliType_IsRealType,C,cb,cp,"returns 0; shared by other null objects (CNullState slot 9)"
 0x0090A7F0,CCasusBelliType_CanUse,C,cb,cp,vtable slot 8 = can_use.Evaluate(scope); no cache
 0x0092EEC0,CBManager_IsCBUsable,C,cb,cp,"(rel, defRef, attRef), CB index in EDI; the always test (type+0x132) is at 0x0092EF63"
 0x0092EDE0,CBManager_IsAnyCBUsable,C,cb,cp,"(rel, defRef, attRef), stdcall, RET 0xC"
@@ -715,7 +715,7 @@ va,name,conf,area,src,note
 0x008CD930,HasCountryModifierTrigger_Tooltip,C,triggers,cp,"vt+0x28, thiscall (out, scope, bool, int) RET 0x10 -> out; calls modifier vt[0x18] unchecked (crash 0x008CDC09 on null)"
 0x008CDFC0,HasProvinceModifierTrigger_Evaluate,C,triggers,cp,"vt+0x18; scans province +0xC8 for +0x1C; null never matches"
 0x008CE000,HasProvinceModifierTrigger_Tooltip,C,triggers,cp,"vt+0x28, same as the country one; unchecked modifier"
-0x008B7F70,TriggerList_Tooltip,I,triggers,cp,"AND/OR children tooltip: calls each child's vt+0x28 (return address 0x008B7FFD)"
+0x008B7F70,TriggerList_Tooltip,C,triggers,cp,"children tooltip: calls each child's vt+0x28 (out, scope, bool negated, int depth) (return address 0x008B7FFD), indents 3 spaces per depth; at depth 0 runs the child's Evaluate and marks it (X) in red when the result equals `negated`, else (*) in green"
 0x00639120,App_LoadGameData,I,loading,cp,"one-time setup: pop types, issues, then static/event modifiers ('Static Modifiers Initialized' at 0x0063C345), buildings, technologies, CBs, ...; BuildingDb_Load at 0x0063C945"
 0x008577B0,AI_PickNavalBaseProvince,C,ai,cp,"arg = job; upgrade of an existing coastal base first, else the coastal province in the emptiest of 8 directions x 3 distances from the capital (+ worldMT() % 3 per candidate)"
 0x008571A0,AI_FactoryScore,I,ai,cp,"(building, country): output price against input prices, plus factory modifiers; also ranks factories to delete"
@@ -954,3 +954,8 @@ va,name,conf,area,src,note
 0x0049B900,Map_LoadAdjacencyCache,C,map,cp,"stack (CMap*): cache/adjacencies.bin, per province a count then 0x24-byte neighbour entries, kinds kept as stored; returns 0 when the file is missing"
 0x0049BCD0,Map_SaveAdjacencyCache,C,map,cp,"stack (CMap*): writes cache/adjacencies.bin"
 0x0049BF60,Map_LoadAdjacenciesCsv,C,map,cp,"stack (CMap*): map/adjacencies.csv; Type river 2, sea 1, canal 3, impassable 4, anything else 0; changes the entry of a pair already adjacent, else adds one each way"
+0x004A0490,Map_BuildAdjacencies,C,map,cp,"stack (CMap*): the neighbour lists from the map's pixels, when cache/adjacencies.bin is missing or CMap+0x28 is set; logs 'Adjacencies for N ==> ...'"
+0x004C3EE0,Geography_AddNeighbour,C,map,cp,"EAX = geography, stack entry by value: appends it to +0xC8 unless the province is already listed"
+0x004C3440,CProvinceGeography_ctor,I,map,cp,"land flag +0x2A = not in the sea table CMap+0x2224"
+0x004946B0,Map_IsSeaProvince,C,map,cp,"ECX = CMap*, EAX = province id: byte of the sea table at +0x2224; false below 0"
+0x0088D060,CRandomEmptyNeighborProvinceEffect_Tooltip,C,effects,cp,"slot 8, on the same RandomEmptyNeighbor_Collect list"
