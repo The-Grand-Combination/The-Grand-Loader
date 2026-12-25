@@ -60,6 +60,19 @@ struct Hash {
     void add(const std::string& s) { add(s.data(), s.size() + 1); }  // with the terminator as separator
 };
 
+// The full path of a module, however long; empty on failure.
+std::wstring module_path(HMODULE module) {
+    std::wstring path(MAX_PATH, L'\0');
+    for (;;) {
+        DWORD n = GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
+        if (n < path.size()) {
+            path.resize(n);
+            return path;
+        }
+        path.resize(path.size() * 2);
+    }
+}
+
 // The relative paths (lower case) of the DLLs the fingerprint covers, with their full paths.
 std::map<std::wstring, std::wstring> covered_modules() {
     std::map<std::wstring, std::wstring> out;
@@ -71,12 +84,7 @@ std::map<std::wstring, std::wstring> covered_modules() {
     }
     DWORD count = needed / sizeof(HMODULE);
     for (DWORD i = 0; i < count && i < std::size(modules); i++) {
-        wchar_t path[MAX_PATH];
-        DWORD n = GetModuleFileNameW(modules[i], path, MAX_PATH);
-        if (n == 0 || n >= MAX_PATH) {
-            continue;
-        }
-        std::wstring full = path;
+        std::wstring full = module_path(modules[i]);
         std::wstring low = lower(full);
         if (low.compare(0, game.size(), game) != 0) {
             continue;

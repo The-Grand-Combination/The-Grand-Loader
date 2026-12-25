@@ -129,7 +129,7 @@ void take_dismantles() {
         (read<uintptr_t>(relation(d.winner, d.loser) + kRelationWar) ? waiting : due).push_back(d);
     }
     g_dismantles().swap(waiting);
-    int local = read<int>(game::world() + game::kWorldPlayerIndex);
+    int local = game::player_index();
     for (const Dismantle& d : due) {
         if (!exists(d.winner) || !exists(d.loser)) {
             continue;
@@ -205,7 +205,7 @@ EffectTexts& g_effect_texts() { static EffectTexts v; return v; }  // the tags' 
 const std::map<std::string, std::string>& effect_texts() {
     std::call_once(g_effect_texts_once, [] {
         std::vector<std::string> keys{"SE_DISMANTLE_EFFECT"};
-        int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
+        int count = game::country_count();
         for (int c = 1; c < count; ++c) {
             uint32_t tag = read<uint32_t>(game::country(c) + game::kCountryTag);
             keys.emplace_back(reinterpret_cast<const char*>(&tag), 3);
@@ -228,7 +228,7 @@ int country_by_tag(std::string word) {
     for (char& ch : word) {
         ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
     }
-    int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
+    int count = game::country_count();
     for (int c = 1; c < count; ++c) {
         uint32_t tag = read<uint32_t>(game::country(c) + game::kCountryTag);
         if (std::memcmp(&tag, word.data(), 3) == 0) {
@@ -257,7 +257,7 @@ std::string console_dismantle(const std::vector<std::string>& args, bool& ok) {
     }
     int loser = country_by_tag(tags[0]);
     int winner =
-        tags.size() == 2 ? country_by_tag(tags[1]) : read<int>(game::world() + game::kWorldPlayerIndex);
+        tags.size() == 2 ? country_by_tag(tags[1]) : game::player_index();
     if (loser <= 0 || winner <= 0 || winner == loser || !exists(winner) || !exists(loser)) {
         return "Needs two different existing countries";
     }

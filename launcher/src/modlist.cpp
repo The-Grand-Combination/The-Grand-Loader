@@ -2,12 +2,11 @@
 
 #include <windows.h>
 
-#include <shellapi.h>
-
 #include <algorithm>
 #include <cwchar>
-#include <fstream>
 #include <string_view>
+
+#include "tgl/support/mod_files.h"
 
 #include "log.h"
 
@@ -16,29 +15,6 @@ namespace tgl {
 namespace {
 
 constexpr std::string_view kLoaderTag = "loader";
-
-std::string_view trim(std::string_view s) {
-    while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) {
-        s.remove_prefix(1);
-    }
-    while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r')) {
-        s.remove_suffix(1);
-    }
-    return s;
-}
-
-// The line up to its `#` comment; a `#` inside quotes is part of the value.
-std::string_view strip_comment(std::string_view line) {
-    bool quoted = false;
-    for (size_t i = 0; i < line.size(); ++i) {
-        if (line[i] == '"') {
-            quoted = !quoted;
-        } else if (line[i] == '#' && !quoted) {
-            return line.substr(0, i);
-        }
-    }
-    return line;
-}
 
 // The .mod files are in the system code page, as the game reads them.
 std::wstring widen(std::string_view s) {
@@ -76,29 +52,13 @@ bool already_declared(const std::vector<PluginEntry>& plugins, const std::wstrin
 // Every `load = "<path>"` of one .mod file (mod_file as given with -mod=, relative to the game folder).
 void read_mod_file(const std::wstring& game_dir, const std::wstring& mod_file,
                    std::vector<PluginEntry>& plugins) {
-    std::wstring file = mod_file;
-    std::replace(file.begin(), file.end(), L'/', L'\\');
-    bool absolute = file.size() > 1 && (file[1] == L':' || file[0] == L'\\');
-    std::ifstream in(absolute ? file : game_dir + L"\\" + file);
-    if (!in) {
+    ModEntries entries;
+    if (!read_mod_entries(game_dir, mod_file, entries)) {
         log::linef(kLoaderTag, "%s: cannot be read, no plugins from it", log::narrow(mod_file).c_str());
         return;
     }
-    std::string line;
-    while (std::getline(in, line)) {
-        std::string_view text = trim(strip_comment(line));  // `load = "x.dll" # comment` is allowed
-        size_t eq = text.find('=');
-        if (text.empty() || eq == std::string_view::npos) {
-            continue;
-        }
-        if (trim(text.substr(0, eq)) != "load") {
-            continue;
-        }
-        std::string_view value = trim(text.substr(eq + 1));
-        if (value.size() >= 2 && value.front() == '"' && value.back() == '"') {
-            value = value.substr(1, value.size() - 2);
-        }
-        if (value.empty()) {
+    for (const auto& [key, value] : entries) {
+        if (key != "load" || value.empty()) {
             continue;
         }
         std::wstring relative = widen(value);
@@ -122,25 +82,18 @@ void read_mod_file(const std::wstring& game_dir, const std::wstring& mod_file,
     }
 }
 
-}  // namespace
+} // namespace
 
-std::vector<PluginEntry> discover_plugins(const std::wstring& game_dir) {
+std::vector<PluginEntry> discover_plugins(const std::wstring& game_dir, const std::wstring& command_line) {
     std::vector<PluginEntry> plugins;
-    int argc = 0;
-    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    size_t mods = 0;
-    for (int i = 1; argv && i < argc; ++i) {
-        std::wstring arg = argv[i];
-        if (_wcsnicmp(arg.c_str(), L"-mod=", 5) == 0) {
-            mods++;
-            read_mod_file(game_dir, arg.substr(5), plugins);
-        }
+    std::vector<std::wstring> mods = mod_arguments(command_line);
+    for (const std::wstring& mod_file : mods) {
+        read_mod_file(game_dir, mod_file, plugins);
     }
-    LocalFree(argv);
-    if (mods == 0) {
+    if (mods.empty()) {
         log::line(kLoaderTag, "no -mod= on the command line: plugins are declared by load = in a .mod file");
     }
     return plugins;
 }
 
-}  // namespace tgl
+} // namespace tgl

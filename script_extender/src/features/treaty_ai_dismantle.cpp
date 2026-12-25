@@ -248,7 +248,7 @@ bool splits_loser(int loser, const std::vector<Moved>& moved, const Candidate& c
 std::vector<Candidate> candidates(const Config& k, uintptr_t action, int winner, int loser,
                                   const ContinentLists& lists) {
     std::vector<Candidate> out;
-    int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
+    int count = game::country_count();
     for (uintptr_t cb : treaty::treaty_cbs()) {
         // free terms are in already; no CB weighed 0 (land that costs infamy: per term, below)
         if (!treaty::is_dismantling(cb) || treaty::is_free(cb) || treaty::ai_weight(cb) <= 0 ||

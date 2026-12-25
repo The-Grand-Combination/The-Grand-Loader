@@ -50,4 +50,5 @@ unknown.
 
 1. Names of the action type ids.
 2. `AI_GetBaseRelation` and the pseudo-random term `FUN_004FB6A0`.
-3. Which screen uses each of the three `Command_CanExecute_*` copies.
+3. ~~Which screen uses each of the three `Command_CanExecute_*` copies.~~ They are the per-frame updates of
+   `CWarGoalDialog`, `CPeaceDialog` and `CCrisisBackDownDialog`.

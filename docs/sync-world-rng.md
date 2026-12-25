@@ -12,9 +12,9 @@ MT19937, seeded from the clock when the world is created and never written to th
 therefore never share it, and the `world_rng` element of the state checksum differed on day 2 of the
 first two-instance test. It is read by code that every machine runs in lockstep: the daily roll that
 decides whether an AI country thinks today, and the roll by which an AI country accepts or refuses a
-diplomatic action when the command executes. It is also read by code that runs on one machine only:
-the AI's per-frame jobs on the host, and the tooltip of a diplomatic action, which runs the very same
-acceptance roll locally. So in vanilla the AI's diplomatic answers drift apart between players from
+diplomatic proposal. It is also read by code that runs on one machine only:
+the AI's per-frame jobs on the host, and the tooltip of a diplomatic action and the war goal, peace and
+crisis dialogs, which run the very same acceptance roll locally. So in vanilla the AI's diplomatic answers drift apart between players from
 the first day, and hovering a tooltip moves one machine's generator further.
 
 ## How
@@ -25,6 +25,11 @@ the first day, and hovering a tooltip moves one machine's generator further.
   taken from the global generator and counted like the game's own draws, so the daily check covers it.
   Outside command execution (AI frame jobs, tooltips) the draw comes from a private generator seeded
   from the clock, which no longer matters to anyone else.
+- During a long day the game draws a frame from inside the tick, with the "executing" flag still set.
+  That frame updates the dialogs open on this machine only, so its draws also come from the private
+  generator; otherwise a peace dialog open on one player's screen could move the shared one. Found by
+  adrunkhuman ([PR #2](https://github.com/The-Grand-Combination/The-Grand-Loader/pull/2)). If that call
+  site is not recognised, the whole option stays off.
 - The dispatcher keeps every register the callers rely on, the SSE registers included: the game's
   optimiser knows the original draw leaves them alone, and some callers keep floating-point values in
   them across it.

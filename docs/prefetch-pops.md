@@ -15,7 +15,8 @@ instructions sit right after the first read of each pop.
 
 Before the loop, all the relevant lists are walked side by side (one cursor per list, all advanced
 together) and every pop's ~0x280 bytes, plus the object at `pop+0x1D4`, are prefetched, so the misses
-overlap:
+overlap (the `Country_DailyUpdate` loop reads only the size, the id and the next pointer of most pops, so
+only those three lines are prefetched for it):
 
 | loop | call site | batch |
 |---|---|---|
@@ -23,4 +24,4 @@ overlap:
 | `DayTick`'s per-province pop pass (`FUN_004B9C60`) | `0x00685B09` | the next 8 provinces |
 | market distribution (`FUN_0095EB00`, inline walk) | `0x00481860` | the next pop of the list |
 | `Country_DailyUpdate` (monthly pop pass, reads every pop daily) | `0x00685ED1` | all pops of the country |
-| `FUN_0050B9B0` in `Country_PrePass` (thunk shared with `skip_clean_resets`) | `0x0050861B` | all pops of the country |
+| `FUN_0050B9B0` in `Country_PrePass` (thunk shared with `prefetch_relations`) | `0x0050861B` | all pops of the country |

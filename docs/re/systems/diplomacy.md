@@ -485,7 +485,9 @@ Other helpers **[C]**:
 - Edit boxes (`editBoxType`, window finder `0x40`, `EditBox_vftable` `0x00E39878`): show / hide at `0x34` /
   `0x38` as buttons. The text widget at `+0x54` (`EditText_vftable` `0x00E39938`) holds the text as a
   std::string at its `+0x18`: `vt[0x40]` sets it (`EditText_SetText` `0x009F5290`), `vt[0x4C]` copies it
-  out (`EditText_GetText` `0x009F5950`). Typing reaches the focused one through `WM_CHAR` (ui-console.md).
+  out (`EditText_GetText` `0x009F5950`). After setting it call `EditBox_Redraw` (`0x009B6400`), or the old text stays
+  on screen until the next key or click. The cursor is a 32x32 icon made for boxes of 32 px; in a lower one move it
+  with `cursor = { x y }` in the `editBoxType`. Typing reaches the focused one through `WM_CHAR` (ui-console.md).
 - Listbox: `vt[0x5C]` clear, `vt[0x10](item, 1)` add.
 - Button glue (0x2C bytes, vtable `0x00E086E0` and its folded twins): `+4` owner, `+0x08` click `()`,
   `+0x20` click `(button)`, `+0x24` right click. The slots null-check their handler, so a glue with only `+0x20`

@@ -34,7 +34,10 @@ bool write_bytes(void* dst, const void* src, size_t size) {
 
 }  // namespace
 
-bool patch_version_label(void* exe_base, const char* suffix) {
+bool patch_version_label(void* exe_base, size_t exe_size, const char* suffix) {
+    if (exe_size < kSiteRva + kPointerOffset + sizeof(const char*)) {
+        return false;
+    }
     auto* site = static_cast<unsigned char*>(exe_base) + kSiteRva;
     if (std::memcmp(site, kExpected, sizeof(kExpected)) != 0) {
         return false;

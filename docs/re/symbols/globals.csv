@@ -12,7 +12,7 @@ va,name,kind,conf,src,note
 0x01268FEC,g_parsingKeyType,u32,I,re,copied into event+0x08 while parsing
 0x01268FF0,g_parsingKeyId,u32,I,re,copied into event+0x0C while parsing
 0x012586E0,g_searchPaths,ptr,I,re,"+0x48 skip-mod-root flag; +0x4C mode (1 mod only, 2 mod then game: SearchPaths_PickExisting); game folders std::string[] at +0x84, mod folders at +0x244 (0x1C each); folder 2 = gfx (event pictures)"
-0x0131BB34,g_popTypeDb,ptr,I,re,lazily created 0x188-byte database (ctor 0x0041A160)
+0x0131BB34,g_popTypeDb,ptr,I,re,"lazily created 0x188-byte database (ctor 0x0041A160); +0xC/+0x10 vector<CPopType*>, entry 0 is the null type (null_pop, sprite 1)"
 0x012587F4,g_goodsCount,u32,C,re,number of goods
 0x012588E6,g_timeState0,?,I,re,written by ProcessGameTimeAdvance
 0x012588EC,g_timeState1,?,I,re,written by ProcessGameTimeAdvance
@@ -220,7 +220,6 @@ va,name,kind,conf,src,note
 0x00C8A338,imp_WSARecvFrom,ptr,C,cp,import slot (winsock); ENet receive
 0x012586EC,g_lazySingleton_12586EC,ptr,I,cp,lazy singleton created at load (parallel-triggers.md: no race in mid-game)
 0x01258728,g_lazySingleton_1258728,ptr,I,cp,lazy singleton created at load
-0x012587EC,g_lazySingleton_12587EC,ptr,I,cp,lazy singleton created at load
 0x0125880C,g_lazySingleton_125880C,ptr,I,cp,lazy singleton created at load
 0x01258A10,g_nullPop,ptr,C,cp,CNullPop lazy singleton; built by Pop_ctor 0x00954A40
 0x01258A2C,g_lazySingleton_1258A2C,ptr,I,cp,lazy singleton created at load
@@ -245,3 +244,13 @@ va,name,kind,conf,src,note
 0x0131BD5C,g_governments,ptr,C,cp,"governments.txt: 0x1C-byte named table (FUN_008B0060: 0x1FF buckets at +0x08), CGovernment* vector at +0x0C/+0x10 in file order; created on first use"
 0x012589B8,g_flagOwner,ptr,C,cp,"set by FUN_007E06F0 (its constructor, I); +0x158 texture manager, +0x6BD6C vector<FlagAtlas*>, +0x6BDAC government name -> atlas index (CTernary<int>, vt 4 find, vt 0x18 insert); the same layout as g_renderDevice (I: the same object)"
 0x00E2A99C,CGovernmentEffect_vftable,vtable,C,cp,slot 7 0x00880030 parse; slot 11 0x008802F0 Execute
+0x0125DD4C,g_countryNames,table,C,cp,"vector (16-byte rows) by government index of vector<std::string> by country index: localised names; read only by Country_NameForGovernment"
+0x0125DCD8,g_countryAdjectives,table,C,cp,"the same for the adjectives; read only by Country_AdjectiveByIndex"
+0x00F20BF8,g_tableCountries,i32,I,cp,"country indices from this one on are not in g_countryNames / g_countryAdjectives and are named after a region"
+0x012587E8,g_cultureDb,ptr,C,cp,"+0x04 bucket count, +0x08 buckets {CCulture*, next} hashed by name (CultureDb_Find)"
+0x012587EC,g_nullCulture,ptr,C,cp,"CNullCulture (noculture); lazy singleton created at load"
+0x0125DD1C,g_countryNamesByTag,map,C,cp,"std::map<std::string, std::string>; what Country_NameForGovernment (0x0055C9A1) falls back to when the government's row is too short"
+0x0125DD94,g_countryAdjectivesByTag,map,C,cp,"the same for the adjectives (Country_AdjectiveByIndex, 0x0055CAFD)"
+0x00C8A424,imp_D3DXCreateTextureFromFileInMemoryEx,ptr,C,cp,"import slot; the flag builder calls it for the single flags (0x007E55CC) and the flag cache (0x007E6492); change_flag loads its files through it"
+0x00E2D93C,str_HAVE_NOT_COUNTRY_FLAG,string,C,cp,"localisation key; assigned at 0x008CCC8A (CHasCountryFlagTrigger_Tooltip)"
+0x00E2D954,str_HAVE_COUNTRY_FLAG,string,C,cp,"localisation key; assigned at 0x008CCF37"

@@ -1,5 +1,6 @@
 id,va,original,patched,status,src,note
 cp_cb_scan_war,0x0085DCDA,E8 01 11 0D 00,call redirect,shipped,cp,cull_cb_checks: CALL CBManager_IsAnyCBUsable in AI_ScoreWarTargets
+cp_cb_scan_run,0x0085CD24,E8 47 05 00 00,call redirect,built,cp,cull_cb_checks: CALL AI_DiplomacyUpdate in AI_DailyUpdate (counts the runs the pre-pass is valid for)
 cp_cb_scan_diplo,0x0085E5FB,E8 E0 07 0D 00,call redirect,shipped,cp,cull_cb_checks: CALL CBManager_IsAnyCBUsable in AI_ScoreDiplomaticTargets
 cp_decisions_get_a,0x0085D34F,E8 EC 7C 01 00,call redirect,shipped,cp,cull_decision_checks: CALL DecisionManager_Get in AI_DiplomacyUpdate
 cp_decisions_get_b,0x0085D459,E8 E2 7B 01 00,call redirect,shipped,cp,cull_decision_checks: CALL DecisionManager_Get in AI_DiplomacyUpdate
@@ -72,9 +73,10 @@ cp_parallel_events_fire_a,0x008A7EF4,E8 27 02 00 00,call redirect,shipped,cp,par
 cp_parallel_events_fire_b,0x008A80D5,E8 46 00 00 00,call redirect,shipped,cp,parallel_events: CALL Event_Fire in the scan (province pass)
 cp_prefetch_pair_array,0x0050B6B9,E8 12 46 02 00,call redirect,shipped,cp,prefetch_relations: CALL FUN_0052FCD0 in Country_DailyUpdate (other+0x1580[self]); shared with tick_profiler
 cp_prefetch_pops_distribution,0x00481860,E8 9B D2 4D 00,call redirect,shipped,cp,prefetch_pops: CALL FUN_0095EB00 in ProcessMarketAndGoodsDistribution (next pop in EAX); shared with tick_profiler
-cp_prepass_reset,0x0050861B,E8 F0 76 01 00,call redirect,shipped,cp,"country_prepass: CALL FUN_0051FD10 in Country_PrePass (skip_clean_resets; dead-tag relation prefetch; pop prefetch)"
+cp_prepass_reset,0x0050861B,E8 F0 76 01 00,call redirect,shipped,cp,"country_prepass: CALL FUN_0051FD10 in Country_PrePass (dead-tag relation prefetch; pop prefetch)"
 cp_prefetch_pops_daily,0x00685ED1,E8 CA 32 E8 FF,call redirect,shipped,cp,"prefetch_pops: CALL Country_DailyUpdate in DayTick (country pop walk); shared with tick_profiler; (chained with cp_tick_country)"
 cp_mp_day_tick,0x00683AB1,E8 0A 1F 00 00,call redirect,shipped,cp,"state_checksum: CALL DayTick in Update_World_and_Advance_Time; thunk swaps the return address and appends the state hashes to world+0xB74 after DayTick; (chained with cp_tick_day)"
+cp_mp_pump_frame,0x00685727,E8 84 9B 35 00,call redirect,built,cp,sync_world_rng: CALL App_ProcessMessagePumpAndUpdate in UpdateTimeThrottle (ESI = application; RET 4): draws of the frame run inside a tick stay private
 cp_mp_vector_equals,0x00683036,E8 05 C3 00 00,call redirect,shipped,cp,oos_log: CALL Vector_Equals in Update_World_and_Advance_Time (EAX = world+0xB74 ECX = command vector); logs differing elements then runs the original
 cp_mp_hourly_tick_fpu,0x00E1242C,F0 EC 72 00,slot replace,shipped,cp,"pin_fpu: through the shared CHourlyTickCommand::Execute slot hook (hourly_tick.cpp); sets CW and MXCSR before every tick; (chained with cp_hourly_tick_slot)"
 cp_supply_guard,0x004D15EB,8B 83 28 01 00 00,jump hook,shipped,cp,"fix_supply_crash: MOV EAX,[EBX+0x128] in FUN_004D1560; guard skips to 0x004D1665 when the local-supply source (EBX) is null"
@@ -152,8 +154,8 @@ se_income_pay_1,0x004CFFB7,E8 34 A6 48 00,call redirect,built,cp,"Script Extende
 se_income_pay_2,0x004D002B,E8 C0 A5 48 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in PopType_PayInCountry (last pop) -> scaled"
 se_income_pay_3,0x004EF365,E8 86 B2 46 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in PopType_PayInCountry2 -> scaled"
 se_income_pay_4,0x004EF3DA,E8 11 B2 46 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in PopType_PayInCountry2 (last pop) -> scaled"
-se_income_social_1,0x0050C110,E8 DB E4 44 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in Country_PaySocialSpending (category 2) -> scaled"
-se_income_social_2,0x0050C1C0,E8 2B E4 44 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in Country_PaySocialSpending (category 1) -> scaled"
+se_income_social_1,0x0050C110,E8 DB E4 44 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in Country_PayBudget (category 2) -> scaled"
+se_income_social_2,0x0050C1C0,E8 2B E4 44 00,call redirect,built,cp,"Script Extender income_modifiers: CALL Pop_AddMoney in Country_PayBudget (category 1) -> scaled"
 se_income_working_cash,0x0095A6B1,74 28,JZ -> JMP 0x0095A6EF,built,cp,"Script Extender income_modifiers: strata switch of Pop_AddWorkingCash skipped with EAX = 1000: the artisan budget is no longer scaled by the province's income modifier"
 se_province_flags_factory,0x008B33E0,55 8B EC 83 E4 F8,JMP hook + trampoline,built,cp,"Script Extender province_flags: entry of TriggerBlock_AddChild -> has_province_flag (0x43B) builds a has_country_flag trigger (0x40A) and gets a copied vtable with the plugin's Evaluate (slot 6, the scope's province CFlags +0x328) and tooltip (slot 10); change_flag (built): its token builds a set_country_flag effect (0x40B) with a copied vtable; every other token goes to the trampoline"
 se_province_flags_key_not,0x008CCC8A,E8 C1 C6 B3 FF,call redirect,built,cp,"Script Extender province_flags: CALL std_string_assign of HAVE_NOT_COUNTRY_FLAG in CHasCountryFlagTrigger_Tooltip; HAVE_NOT_PROVINCE_FLAG while the plugin's has_province_flag tooltip runs on this thread"
@@ -161,6 +163,31 @@ se_province_flags_key,0x008CCF37,E8 14 C4 B3 FF,call redirect,built,cp,"Script E
 se_treaty_button_tooltip,0x00E07478,40 CA 61 00,vtable slot,built,cp,"Script Extender treaty: CDiplomacyView_vftable slot 10 (tooltip, 0x0061CA40) -> vanilla, then over the Propose Treaty button its text (Tooltip+0) is SE_TREATY_BUTTON_TOOLTIP"
 cp_flag_atlas_share,0x007E0DE1,E8 1A 2B 00 00,call redirect,built,cp,"share_flag_atlases: CALL FlagAtlas_BuildOrLoad in FlagAtlas_CreateAll -> the first government of each flagType builds, later ones copy its 0x44-byte atlas (same texture, AddRef)"
 se_change_flag_texture,0x0052FC10,56 8B F0 8B 8E D0 0B 00 00,JMP hook + trampoline,built,cp,"Script Extender change_flag: entry of Country_GetFlagTexture -> a country with an se_flag_ country flag gets the index of a one-cell atlas of gfx/flags/extra/<path>; every other country goes to the trampoline"
-se_change_flag_load,0x0063DCD2,E8 E9 F0 2C 00,call redirect,built,cp,"Script Extender change_flag: CALL CBManager_Load, chained -> registers change_flag (Token_AddDynamic) first"
-se_change_flag_finalize,0x0066321D,E8 DE 8C 02 00,call redirect,built,cp,"Script Extender change_flag: CALL EconomyManager_UpdateFull in Game_FinalizeLoadAndEnterGameplay, chained -> the countries' extra flags are read again after a load"
+se_choice_effects_load,0x0063DCD2,E8 E9 F0 2C 00,call redirect,built,cp,"Script Extender game/choice_effect.cpp, for change_flag and change_country_name: CALL CBManager_Load, chained -> registers their keywords (Token_AddDynamic) first"
+se_game_loaded,0x0066321D,E8 DE 8C 02 00,call redirect,built,cp,"Script Extender game/game_loaded.cpp, shared: CALL EconomyManager_UpdateFull in Game_FinalizeLoadAndEnterGameplay, chained -> what change_flag, change_country_name and direct_immigration keep about a game is read again"
 cp_build_checksum,0x0063740D,E8 8E 03 00 00,call redirect,built,cp,"build_checksum: CALL HistoryDb_Init in EU3App_LoadResources (PUSH EDI = checksum context, RET 4); after it, adds build_fingerprint() to context+0x30"
+se_change_country_name,0x0055C8A0,55 8B EC 51 56,JMP hook + trampoline,built,cp,"Script Extender change_country_name: entry of Country_NameByIndex -> a country with an se_name_ country flag gets the text of that localisation key; every other country goes to the trampoline"
+se_change_country_name_government,0x0055C910,55 8B EC 6A FF,JMP hook + trampoline,built,cp,"Script Extender change_country_name: entry of Country_NameForGovernment, as se_change_country_name (its two direct callers)"
+se_change_country_name_adjective,0x0055CA60,55 8B EC 6A FF,JMP hook + trampoline,built,cp,"Script Extender change_country_name: entry of Country_AdjectiveByIndex -> the text of <key>_ADJ when there is one"
+se_direct_immigration_build_ctor,0x0073D2E7,E8 84 07 00 00,call redirect,built,cp,"Script Extender direct_immigration: CALL CProvinceView_Build in the constructor -> our controls are found and observed after it"
+se_direct_immigration_build_reset,0x0073DA5F,E8 0C 00 00 00,call redirect,built,cp,"Script Extender direct_immigration: CALL CProvinceView_Build in CProvinceView_Reset, the same"
+se_direct_immigration_show,0x0073D58C,E8 6F 1D 00 00,call redirect,built,cp,"Script Extender direct_immigration: CALL CProvinceView_FrameUpdate at the end of CProvinceView_Show -> our window is hidden after it"
+se_direct_immigration_frame,0x006541B1,E8 4A B1 0E 00,call redirect,built,cp,"Script Extender direct_immigration: CALL CProvinceView_FrameUpdate once per frame -> the button is enabled in own provinces"
+se_direct_immigration_tooltip_a,0x0070AC16,E8 B5 97 03 00,call redirect,built,cp,"Script Extender direct_immigration: CALL CProvinceView_OnTooltip -> our text over our buttons"
+se_direct_immigration_tooltip_b,0x0070ACE4,E8 E7 96 03 00,call redirect,built,cp,"Script Extender direct_immigration: CALL CProvinceView_OnTooltip, the same"
+se_direct_immigration_chance_internal,0x00963E72,8B 44 24 08 99,jump hook,built,cp,Script Extender direct_immigration: the migration_chance result (EDI = pop) gets the weights of the choices
+se_direct_immigration_chance_abroad,0x00963FC7,8B 44 24 0C 99,jump hook,built,cp,Script Extender direct_immigration: the emigration_chance result ([EBP+8] = pop)
+se_direct_immigration_chance_colonial,0x009641C1,8B 44 24 10 99,jump hook,built,cp,Script Extender direct_immigration: the colonialmigration_chance result (EBX = pop)
+se_direct_immigration_score_internal,0x00509964,89 86 08 03 00 00,jump hook,built,cp,Script Extender direct_immigration: the score of a province (ESI) for a group of migrants ([EBP-0x24])
+se_direct_immigration_score_colonial,0x00509DC7,89 86 08 03 00 00,jump hook,built,cp,Script Extender direct_immigration: the same for the colonies ([EBP-0x10])
+se_direct_immigration_admin_cost,0x0050BDC4,89 50 30 8B 55 C4 89 50 34,jump hook,built,cp,"Script Extender direct_immigration: Country_PayBudget stores a spending's cost (EAX = setting, EBX = country, ECX = index + 1): administration's + direct_immigration_admin percent per choice"
+se_direct_immigration_admin_text,0x00607A3E,E8 0D FE E2 FF,call redirect,built,cp,Script Extender direct_immigration: CALL DistributionSetting_LimitText (tooltip of a budget slider) -> one more line for the administration
+se_direct_immigration_finalize,0x00662010,55 8B EC 83 E4 C0,jump hook,built,cp,Script Extender direct_immigration: entry of Game_FinalizeLoadAndEnterGameplay: the choices are read from the country flags
+se_direct_immigration_order,0x00DFC6FC,10 42 4A 00,vtable slot,built,cp,"Script Extender direct_immigration: CConquerProvinceCommand slot 6 (Execute): the order when +0x3C has bit 30, else the original"
+se_direct_immigration_map_dirty,0x006555E8,E8 43 EF FF FF,call redirect,built,cp,Script Extender direct_immigration: chained: CALL CInGameIdler_ProcessMapDirty; after it the arrows are updated once per frame
+se_direct_immigration_settle_a,0x00509A78,E8 B3 09 FB FF,call redirect,built,cp,"Script Extender direct_immigration: CALL Migration_Distribute (internal): the transfer is noted for the arrows, nothing changed"
+se_direct_immigration_settle_b,0x00509ACD,E8 5E 09 FB FF,call redirect,built,cp,"Script Extender direct_immigration: the same, for what is left over"
+se_direct_immigration_settle_c,0x00509ED8,E8 53 05 FB FF,call redirect,built,cp,"Script Extender direct_immigration: the same, to the colonies"
+se_direct_immigration_settle_d,0x00509F24,E8 07 05 FB FF,call redirect,built,cp,"Script Extender direct_immigration: the same, to the colonies, for what is left over"
+se_direct_immigration_colonial_origin,0x00958014,E8 17 C9 BD FF,call redirect,built,cp,"Script Extender direct_immigration: CALL Country_AddColonialMigrants: where each pop of a merged group comes from is noted"
+cp_migrant_culture,0x004BA9F7,8B 49 50 3B 4A 50,byte patch,built,cp,"fix_migrant_culture: third pass of Province_MergeArrivals compares the cultures (CMP ECX,EDX) instead of their groups, so arrivals never join another culture"

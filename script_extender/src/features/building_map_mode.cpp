@@ -176,7 +176,7 @@ void __stdcall color_provinces(uintptr_t manager) {
         return;
     }
     uintptr_t building = buildings.begin[g_selected];
-    int player = read<int>(game::world() + game::kWorldPlayerIndex);
+    int player = game::player_index();
     uintptr_t country = game::country(player);
 
     Range records = vector_at(manager + kManagerRecords);

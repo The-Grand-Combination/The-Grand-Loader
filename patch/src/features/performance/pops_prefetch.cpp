@@ -43,6 +43,8 @@ constexpr uint32_t kCountryProvincesEnd = game::kCountryProvincesEnd;
 constexpr uint32_t kProvincePopLists = game::kProvincePopLists;  // 16 bytes per pop type, +0 = first pop
 constexpr uint32_t kPopNext = game::kPopNext;
 constexpr uint32_t kPopObjectBytes = 0x280;        // at least: next is the last field read
+constexpr uint32_t kPopId = 0x0C;
+constexpr uint32_t kPopSize = 0x58;
 constexpr uint32_t kPopLinked = 0x1D4;             // object read at +0xB0 and +0xE8
 constexpr int kMaxCursors = 4096;
 
@@ -57,20 +59,34 @@ inline T read(uintptr_t at) {
 
 // Advances every cursor one pop at a time until all lists end. The prefetches of a round do not depend on
 // each other and neither do the `next` loads, so the CPU keeps many misses in flight.
+//
+// kIdOnly is for a loop that reads only the size, the id and `next` of most pops: those three lines
+// instead of the whole pop and its linked object.
+enum class PopLines { kAll, kIdOnly };
+
+template <PopLines kLines>
 void walk(int count) {
     while (count > 0) {
         for (int i = 0; i < count; i++) {
             const char* pop = reinterpret_cast<const char*>(g_cursors[i]);
-            for (uint32_t off = 0; off < kPopObjectBytes; off += 64) {
-                _mm_prefetch(pop + off, _MM_HINT_T0);
+            if constexpr (kLines == PopLines::kIdOnly) {
+                _mm_prefetch(pop + kPopId, _MM_HINT_T0);
+                _mm_prefetch(pop + kPopSize, _MM_HINT_T0);
+                _mm_prefetch(pop + kPopNext, _MM_HINT_T0);
+            } else {
+                for (uint32_t off = 0; off < kPopObjectBytes; off += 64) {
+                    _mm_prefetch(pop + off, _MM_HINT_T0);
+                }
             }
         }
         int live = 0;
         for (int i = 0; i < count; i++) {
             uintptr_t pop = g_cursors[i];
-            uintptr_t linked = read<uint32_t>(pop + kPopLinked);
-            _mm_prefetch(reinterpret_cast<const char*>(linked + 0xB0), _MM_HINT_T0);
-            _mm_prefetch(reinterpret_cast<const char*>(linked + 0xE8), _MM_HINT_T0);
+            if constexpr (kLines == PopLines::kAll) {
+                uintptr_t linked = read<uint32_t>(pop + kPopLinked);
+                _mm_prefetch(reinterpret_cast<const char*>(linked + 0xB0), _MM_HINT_T0);
+                _mm_prefetch(reinterpret_cast<const char*>(linked + 0xE8), _MM_HINT_T0);
+            }
             uintptr_t next = read<uint32_t>(pop + kPopNext);
             if (next) {
                 g_cursors[live++] = next;
@@ -105,13 +121,13 @@ void __stdcall before_update_pops(uintptr_t market, uintptr_t country) {
             if (head) {
                 g_cursors[count++] = head;
                 if (count == kMaxCursors) {
-                    walk(count);
+                    walk<PopLines::kAll>(count);
                     count = 0;
                 }
             }
         }
     }
-    walk(count);
+    walk<PopLines::kAll>(count);
 }
 
 // Stack at entry: [ret][market][country][...]. After CP_SAVE_ALL, market is at [esp + 168] and
@@ -159,13 +175,13 @@ void __stdcall before_province_pops(uintptr_t world, int index) {
             if (head) {
                 g_cursors[count++] = head;
                 if (count == kMaxCursors) {
-                    walk(count);
+                    walk<PopLines::kAll>(count);
                     count = 0;
                 }
             }
         }
     }
-    walk(count);
+    walk<PopLines::kAll>(count);
 }
 
 // The callee takes the province in ESI; every register is kept, so it still finds it there. The
@@ -212,9 +228,11 @@ __declspec(naked) void distribution_thunk() {
 }
 
 // Every pop of a country: all lists of all its provinces (country+0x9D8 ids, every type entry of
-// province+0x194..+0x198), walked together. Used before Country_DailyUpdate (its monthly pop pass reads
-// every pop daily to test pop.id % month_length == day) and, through prefetch_country_pops, at the start
+// province+0x194..+0x198), walked together. Used before Country_DailyUpdate (its monthly pop pass,
+// 0x005093C6, reads size, id and next of every pop daily and goes on only when id % month_length == day:
+// kIdOnly) and, through prefetch_country_pops, at the start
 // of Country_PrePass (FUN_0050B9B0 walks the same lists, stalling after [pop+0x27C] at 0x0050C089).
+template <PopLines kLines>
 void walk_country_pops(uintptr_t country) {
     uintptr_t world = read<uint32_t>(g_world_slot);
     if (!world || !country) {
@@ -239,13 +257,13 @@ void walk_country_pops(uintptr_t country) {
             if (head) {
                 g_cursors[count++] = head;
                 if (count == kMaxCursors) {
-                    walk(count);
+                    walk<kLines>(count);
                     count = 0;
                 }
             }
         }
     }
-    walk(count);
+    walk<kLines>(count);
 }
 
 // Country_DailyUpdate (0x005091A0, stdcall 2: country, random array), CALL at 0x00685ED1 in DayTick.
@@ -254,7 +272,7 @@ constexpr uint32_t kDailyUpdateRva = 0x1091A0;
 uintptr_t g_daily_update = 0;
 bool g_enabled = false;
 
-void __stdcall before_daily_update(uintptr_t country) { walk_country_pops(country); }
+void __stdcall before_daily_update(uintptr_t country) { walk_country_pops<PopLines::kIdOnly>(country); }
 
 // Stack at entry: [ret][country][random array]; country at [esp + 168] after CP_SAVE_ALL.
 __declspec(naked) void daily_update_thunk() {
@@ -312,7 +330,7 @@ void install_pops_prefetch(const Config& config) {
 
 void prefetch_country_pops(uintptr_t country) {
     if (g_enabled) {
-        walk_country_pops(country);
+        walk_country_pops<PopLines::kAll>(country);
     }
 }
 

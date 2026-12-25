@@ -19,6 +19,7 @@
 namespace se::features::treaty_impl {
 
 using game::GameString;
+using game::fn;
 using game::read;
 using game::kEffectSlots;  // the factory hook and the slots: game/effects.h
 using game::game_delete;
@@ -106,11 +107,6 @@ using Problem = const char*;
 struct Score {
     int64_t gain = 0, give = 0, relation = 0, power = 0, total = 0;
 };
-
-template <class T>
-T fn(uint32_t va) {
-    return reinterpret_cast<T>(hooks::exe_va(va));
-}
 
 inline Config g_config;
 inline int g_action_token = 0;  // treaty_action

@@ -26,8 +26,9 @@
 //     0x008387C2, 0x00838955 FUN_008386E0
 //     0x0083B4B3, 0x0083B4C4, 0x0083B5CD, 0x0083C722 FUN_0083B3D0
 //     0x0083DE11 FUN_0083DE00
-//     0x0084401D FUN_00843B90 (AI accepts a diplomatic action: reached from Command_CanExecute_A/B/C
-//                on every machine, and from the action tooltip locally)
+//     0x0084401D FUN_00843B90 (AI accepts a diplomatic action: AI_ProcessPendingProposals, and on one
+//                machine only the action tooltip and the per-frame updates of the war goal, peace and
+//                crisis back-down dialogs)
 //     0x00846408 FUN_00845AD0
 //     0x0084D856 FUN_0084D1D0 (keeps XMM0 live across the call)
 //     0x00853F74 FUN_00853F40, 0x00856971 FUN_00856960, 0x008595C4 FUN_00859590
@@ -40,6 +41,12 @@
 // including the hourly tick that runs DayTick), every machine runs the same code in the same order,
 // so the draw comes from the global generator and is counted like the game's own draws (so the daily
 // check covers it). Outside that (AI frame jobs, UI) the draw comes from a private MT19937.
+//
+// Exception: the flag stays set while UpdateTimeThrottle (0x00685620), called from inside DayTick, runs a
+// whole frame through 0x00685727 CALL App_ProcessMessagePumpAndUpdate (0x009DF2B0) -> CInGameIdler_Update.
+// That frame updates the open dialogs and tooltips of this machine only, so its draws are private too.
+// The pump takes the application in ESI and one stack argument, RET 4; CommandQueue_Process runs no
+// command while the flag is set, so no lockstep code runs inside that frame. Found by adrunkhuman (PR #2).
 //
 // The rule is wrong for host-only code that runs inside a command: the host would draw and count
 // where clients do not. Each site's first draw inside a command is logged, so the logs of a
@@ -54,9 +61,13 @@ constexpr uint32_t kSiteRvas[] = {0x420D18, 0x421ECF, 0x421F32, 0x43381E, 0x4387
                                   0x43B4C4, 0x43B5CD, 0x43C722, 0x43DE11, 0x44401D, 0x446408, 0x44D856,
                                   0x453F74, 0x45599E, 0x456971, 0x4569CF, 0x4595C4, 0x45CFBF};
 constexpr int kSiteCount = static_cast<int>(std::size(kSiteRvas));
+constexpr uint32_t kPumpCallRva = 0x285727;  // CALL App_ProcessMessagePumpAndUpdate in UpdateTimeThrottle
+constexpr uint32_t kPumpRva = 0x5DF2B0;
 
 uintptr_t g_rng_next = 0;
 uintptr_t g_mt_state = 0;
+uintptr_t g_pump = 0;
+uint32_t g_pump_depth = 0;  // > 0 while a frame runs from inside the tick; game thread only
 uintptr_t g_site_returns[kSiteCount];  // address after each CALL: the return address of its draws
 bool g_lockstep_logged[kSiteCount];
 
@@ -114,7 +125,7 @@ void note_lockstep_draw(uintptr_t return_address) {
 }
 
 uint32_t __cdecl draw(uintptr_t return_address) {
-    if (in_command_execution()) {
+    if (g_pump_depth == 0 && in_command_execution()) {
         note_lockstep_draw(return_address);
         game::rng_calls()++;
         uint32_t value;
@@ -136,6 +147,22 @@ uint32_t __cdecl draw(uintptr_t return_address) {
         return value;
     }
     return g_private.next();
+}
+
+// Stands in for the CALL at kPumpCallRva: passes a copy of the argument on, leaves every register and the
+// flags as the pump sets them, and cleans the caller's argument as the pump does (RET 4).
+__declspec(naked) void pump_thunk() {
+    __asm {
+        pushfd
+        inc dword ptr [g_pump_depth]
+        popfd
+        push dword ptr [esp + 4]
+        call dword ptr [g_pump]
+        pushfd
+        dec dword ptr [g_pump_depth]
+        popfd
+        ret 4
+    }
 }
 
 // Stands in for `CALL Rng_Next` at the sites: EAX (the world state) is ignored and the result goes
@@ -182,6 +209,13 @@ void install_world_rng(const Config& config) {
     }
     g_rng_next = hooks::exe_addr(game::kRngNextRva);
     g_mt_state = hooks::exe_addr(game::kMtStateRva);
+    g_pump = hooks::exe_addr(kPumpRva);
+    // First: without it, a dialog open on one machine would draw from the shared generator.
+    if (!hooks::redirect_call(hooks::exe_addr(kPumpCallRva), g_pump,
+                              reinterpret_cast<uintptr_t>(&pump_thunk))) {
+        log_off("sync_world_rng: site %08X not recognised, off", hooks::listing_va(kPumpCallRva));
+        return;
+    }
     int sites = 0;
     for (int i = 0; i < kSiteCount; i++) {
         uintptr_t site = hooks::exe_addr(kSiteRvas[i]);
@@ -194,7 +228,7 @@ void install_world_rng(const Config& config) {
         }
     }
     logf("sync_world_rng: active on %d of %d world-RNG draw sites (lockstep draws go to the global "
-         "generator, counted)",
+         "generator, counted; frames drawn inside a tick stay private)",
          sites, kSiteCount);
 }
 

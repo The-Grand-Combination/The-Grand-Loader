@@ -5,9 +5,11 @@
 #include "config.h"
 #include "features/building_map_mode.h"
 #include "features/buildings_ai.h"
+#include "features/change_country_name.h"
 #include "features/change_flag.h"
 #include "features/country_upgrade.h"
 #include "features/demand_province.h"
+#include "features/direct_immigration.h"
 #include "features/event_background.h"
 #include "features/income_modifiers.h"
 #include "features/province_flags.h"
@@ -21,6 +23,10 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
         return 1;
     }
     tgl::set_host(host);
+    if (host->exe_size < se::hooks::kListingImageSize) {
+        se::logf("v2game.exe is not the 3.04 one (image of 0x%X bytes); nothing is patched", host->exe_size);
+        return 1;
+    }
     se::hooks::set_exe_base(host->exe_base);
     se::logf("Victoria II Script Extender for TGC %s", SCRIPT_EXTENDER_VERSION);
 
@@ -29,9 +35,11 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     se::features::install_buildings_ai(config);
     se::features::install_country_upgrade(config);
     se::features::install_demand_province(config);
-    // demand_province, change_flag and treaty chain onto the same CALL CBManager_Load (0x0063DCD2), and
-    // treaty onto demand_province's OnKeyword slot: demand_province before treaty.
+    // demand_province, change_flag, change_country_name and treaty chain onto the same CALL CBManager_Load
+    // (0x0063DCD2), and treaty onto demand_province's OnKeyword slot: demand_province before treaty.
     se::features::install_change_flag(config);
+    se::features::install_change_country_name(config);
+    se::features::install_direct_immigration(config);
     se::features::install_event_background(config);
     se::features::install_income_modifiers(config);
     se::features::install_province_flags(config);

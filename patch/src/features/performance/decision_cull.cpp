@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include <intrin.h>
+
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
@@ -17,6 +19,7 @@
 #include "hooks/thunk.h"
 #include "log.h"
 #include "util/clock.h"
+#include "util/frame_stack.h"
 
 // Background (docs/re/systems/decisions.md, docs/cull-decision-checks.md,
 // docs/re/raw/decision-keyword-map.txt):
@@ -92,7 +95,13 @@ uintptr_t g_tag_vtable = 0;
 uintptr_t g_has_country_flag_vtable = 0;
 uintptr_t g_has_global_flag_vtable = 0;
 uintptr_t g_is_ai_vtable = 0;
-alignas(16) uint8_t g_fake_manager[kManagerSize];
+
+// The copies the running AI loops read, by the stack address of the call that asked for each. Function-local:
+// built from a hook, never under the loader lock.
+util::FrameStack<ManagerCopy>& manager_copies() {
+    static util::FrameStack<ManagerCopy> v;
+    return v;
+}
 
 using game::read32;
 using game::read8;
@@ -155,27 +164,37 @@ void classify(DecisionInfo& info) {
 
 // --- the AI loops' manager -------------------------------------------------------------------------
 
-// Called in place of DecisionManager_Get() from the AI loop; `country` is the AI's country index.
-uintptr_t __cdecl manager_for_country(uint32_t country) {
-    uintptr_t real = decision_manager();
+// The manager the loop at `stack` reads for `country`, or null for the game's own.
+ManagerCopy* manager_copy(uintptr_t real, uint32_t country, uintptr_t stack) {
     int32_t day = game::current_day();
     if (!real || day < 0 || g_decisions.empty() || country >= g_lists.size()) {
-        return real;
+        return nullptr;
     }
     CountryLists& lists = g_lists[country];
     if (lists_stale(lists, country, day)) {
         build_lists(country, day);
     }
-    std::memcpy(g_fake_manager, reinterpret_cast<const void*>(real), kManagerSize);
-    set_fake_list(kListA, lists.a);
-    set_fake_list(kListB, lists.b);
+    ManagerCopy& copy = manager_copies().enter(stack);
+    std::memcpy(copy.bytes, reinterpret_cast<const void*>(real), kManagerSize);
+    copy.a = lists.a;
+    copy.b = lists.b;
+    set_list(copy, kListA, copy.a);
+    set_list(copy, kListB, copy.b);
     g_cull_stats.ai_requests++;
     g_cull_stats.ai_decisions_seen += lists.a.size() + lists.b.size();
-    return reinterpret_cast<uintptr_t>(g_fake_manager);
+    return &copy;
+}
+
+// Called in place of DecisionManager_Get() from AI_DiplomacyUpdate; `country` is the AI's country index,
+// `stack` the address of the call's return address.
+uintptr_t __cdecl manager_for_country(uint32_t country, uintptr_t stack) {
+    uintptr_t real = decision_manager();
+    ManagerCopy* copy = manager_copy(real, country, stack);
+    return copy ? reinterpret_cast<uintptr_t>(copy->bytes) : real;
 }
 
 // Called through a pointer so the compiler keeps the declared __cdecl convention for the asm call.
-uintptr_t(__cdecl* volatile g_manager_for_country)(uint32_t) = &manager_for_country;
+uintptr_t(__cdecl* volatile g_manager_for_country)(uint32_t, uintptr_t) = &manager_for_country;
 
 // The getter takes no arguments; the AI object is in ESI at both call sites (+0xC = country index,
 // game::kAiDailyCountry). Stack at entry: [ret]. manager_for_country runs memcpy and vector code
@@ -184,9 +203,11 @@ uintptr_t(__cdecl* volatile g_manager_for_country)(uint32_t) = &manager_for_coun
 __declspec(naked) void getter_stub() {
     CP_SAVE_ALL
     __asm {
+        lea eax, [esp + CP_SAVED_ALL_BYTES]
+        push eax
         push dword ptr [esi + 0xC]
         call dword ptr [g_manager_for_country]
-        add esp, 4
+        add esp, 8
         mov [esp + CP_SAVED_EAX], eax
     }
     CP_RESTORE_ALL
@@ -199,13 +220,13 @@ int __fastcall ai_decisions_hook(void* ai, void* edx) {
     uintptr_t* global = reinterpret_cast<uintptr_t*>(hooks::exe_addr(kDecisionManagerPtrRva));
     uintptr_t real = *global;
     uint32_t country = read32(reinterpret_cast<uintptr_t>(ai) + game::kAiFrameJobCountry);
-    uintptr_t replacement = manager_for_country(country);
-    if (replacement == real) {
+    ManagerCopy* copy = manager_copy(real, country, reinterpret_cast<uintptr_t>(_AddressOfReturnAddress()));
+    if (!copy) {
         return g_original_ai_decisions(ai, edx);
     }
-    parallel_serve(country, reinterpret_cast<uintptr_t>(ai));
+    parallel_serve(*copy, country, reinterpret_cast<uintptr_t>(ai));
     int result = 0;
-    *global = replacement;
+    *global = reinterpret_cast<uintptr_t>(copy->bytes);
     __try {
         result = g_original_ai_decisions(ai, edx);
     } __finally {
@@ -234,7 +255,7 @@ inline uint32_t scope_country(void* scope) {
 
 void __fastcall clr_country_flag_hook(void* self, void*, void* scope, void* arg2) {
     g_original_clr_country_flag(self, nullptr, scope, arg2);
-    mark_dirty(scope_country(scope));  // rebuilt on the next AI update, never while a loop may be running
+    mark_dirty(scope_country(scope));  // rebuilt on the next AI update; a running loop has its own copy
 }
 
 void __fastcall clr_global_flag_hook(void* self, void*, void* scope, void* arg2) {
@@ -491,12 +512,12 @@ void build_lists(size_t country, int32_t day) {
     g_cull_stats.list_build_ticks += static_cast<uint64_t>(util::qpc() - start);
 }
 
-void set_fake_list(uint32_t offset, const std::vector<uintptr_t>& list) {
+void set_list(ManagerCopy& manager, uint32_t offset, const std::vector<uintptr_t>& list) {
     uintptr_t begin = list.empty() ? 0 : reinterpret_cast<uintptr_t>(list.data());
     uintptr_t end = begin + list.size() * sizeof(uintptr_t);
-    *reinterpret_cast<uintptr_t*>(g_fake_manager + offset) = begin;
-    *reinterpret_cast<uintptr_t*>(g_fake_manager + offset + 4) = end;
-    *reinterpret_cast<uintptr_t*>(g_fake_manager + offset + 8) = end;
+    *reinterpret_cast<uintptr_t*>(manager.bytes + offset) = begin;
+    *reinterpret_cast<uintptr_t*>(manager.bytes + offset + 4) = end;
+    *reinterpret_cast<uintptr_t*>(manager.bytes + offset + 8) = end;
 }
 
 double ms(uint64_t ticks) { return util::qpc_ms(static_cast<int64_t>(ticks)); }

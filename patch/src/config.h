@@ -21,8 +21,6 @@ struct Config {
     bool prefetch_relations = false;
     bool prefetch_pops = false;         // prefetch each country's pops before its daily market update
     bool prefetch_ai_relations = false;  // prefetch relations before the AI's daily target scan
-    bool skip_clean_resets = false;     // skip Country_PrePass's per-country table reset when it would write
-                                        // what is already there
     // create, cache and load the flag atlases as DXT1 instead of uncompressed
     bool compress_flag_cache = false;
     bool share_flag_atlases = false;    // governments with the same flagType share one flag atlas
@@ -53,6 +51,8 @@ struct Config {
                                           // state (uncolonised)
     // fix: units of a tag left without provinces (not by annexation) are deleted
     bool fix_ghost_units = false;
+    // fix: migrants keep their culture instead of joining a pop of a related one
+    bool fix_migrant_culture = false;
     // stability: borderless window at the monitor's size (no device loss on alt-tab)
     bool borderless_fullscreen = false;
     bool fix_edge_scroll = false;  // stability: edge scroll only with the cursor inside the focused window

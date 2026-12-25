@@ -22,6 +22,8 @@ check fails every day, and countries and pops diverge completely within a day. T
   vector that was just compared: the element after `DayTick` (`rng_calls_end`, sent by
   `state_checksum`) when the host runs it, which is the host's position at the moment the client
   compares; otherwise the count the host wrote at its day start, one day behind but not zero.
+- The host's vector is captured whenever this option is on, also with `state_checksum = 0` and
+  `oos_log = 0`. If that hook cannot be installed, the game's own realign is left alone.
 - With both sides on `state_checksum`, a mismatch of the draw count alone (the `Force OOS` test
   button, for instance) is repaired at the next tick and does not come back.
 - A mismatch of the state itself is not repaired by this; it is reported by `oos_log` and needs a

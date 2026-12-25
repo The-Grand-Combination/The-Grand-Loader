@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "game/objects.h"
+#include "game/physfs.h"
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
 #include "log.h"
@@ -29,6 +30,7 @@ namespace {
 
 using game::GameString;
 using game::read;
+using game::vt;
 
 constexpr uint32_t kEventOnTokenSlot = 0x00E2C844;  // CEvent_vftable slot 4
 constexpr uint32_t kEventOnToken = 0x008A6280;      // thiscall (event; parser, key token), RET 8
@@ -49,7 +51,6 @@ constexpr uint32_t kDeviceSizeHigh = 0x6B9C0;
 // g_searchPaths: folder i of the game at +0x84 + i * 0x1C, of the mod at +0x244 + i * 0x1C (std::string);
 // +0x4C = 1 mod only, 2 mod then game, else game. Folder 2 is the one the picture code takes ("gfx").
 constexpr const char* kBackgroundFolder = "/pictures/events/backgrounds/";
-constexpr const char* kExtensions[] = {".dds", ".tga"};
 
 constexpr int kTokenBackground = 0x99;
 constexpr uint32_t kEventWindowWindow = 0x04;
@@ -86,42 +87,6 @@ void __fastcall on_token(uintptr_t event, void*, uintptr_t parser, int token) {
     const char* value = reinterpret_cast<const char*>(parser + game::kParserValueText);
     std::lock_guard<std::mutex> lock(g_mutex());
     g_backgrounds()[event] = value;
-}
-
-template <class T>
-T vt(uintptr_t object, uint32_t slot) {
-    return read<T>(read<uintptr_t>(object) + slot);
-}
-
-bool physfs_exists(const std::string& path) {
-    using ExistsFn = int(__cdecl*)(const char*);
-    return reinterpret_cast<ExistsFn>(hooks::exe_va(game::kPhysfsExists))(path.c_str()) != 0;
-}
-
-// The file of `name` as the game finds a picture: in the mod's gfx folder, then in the game's; .dds
-// before .tga. Empty when there is none.
-std::string find_file(const std::string& name) {
-    uintptr_t paths = read<uintptr_t>(hooks::exe_va(game::kSearchPaths));
-    if (!paths) {
-        return {};
-    }
-    int mode = read<int>(paths + game::kSearchMode);
-    std::vector<std::string> roots;
-    if (mode == 1 || mode == 2) {
-        roots.push_back(GameString::copy(paths + game::kModFolders + game::kGfxFolder * game::kFolderSize));
-    }
-    if (mode != 1) {
-        roots.push_back(GameString::copy(paths + game::kGameFolders + game::kGfxFolder * game::kFolderSize));
-    }
-    for (const std::string& root : roots) {
-        for (const char* ext : kExtensions) {
-            std::string path = root + kBackgroundFolder + name + ext;
-            if (physfs_exists(path)) {
-                return path;
-            }
-        }
-    }
-    return {};
 }
 
 uintptr_t find_child(uintptr_t window, const GameString* name) {
@@ -200,7 +165,7 @@ void __stdcall after_window(uintptr_t event_window) {
     if (!window) {
         return;
     }
-    std::string path = find_file(name);
+    std::string path = game::find_picture(kBackgroundFolder, name);
     if (path.empty()) {
         std::lock_guard<std::mutex> lock(g_mutex());
         if (g_reported().insert(name).second) {

@@ -20,8 +20,12 @@ runs. Patching there is deliberate: no game thread can be inside a site we rewri
 - **Never call, directly or indirectly, `LoadLibrary`, `CoInitialize`, registry, `CreateProcess`, User32 /
   Gdi32 / shell functions, or anything that may take the loader lock.** Deadlock or crash. Kernel32 calls,
   file I/O, `VirtualProtect`, `memcpy`-level patching and creating synchronisation objects are on the safe list.
-  (same page) *Status:* `script_extender` links `shell32` but calls nothing from it today; if it ever does,
-  only from a hook, never from `TGL_PluginInit`.
+  (same page) *Status:* no DLL of ours links `shell32`; the command line is split by `tgl::split_command_line`. The
+  loader itself still calls `LoadLibraryW` for each plugin from its `DllMain`: a known exception, which works
+  because the plugins are `/MT` and import only DLLs the game already has. Moving it to a hook on the exe's
+  entry point would end it, but changes when everything is installed, so it needs a round of tests in game.
+- **No `DisableThreadLibraryCalls` in our DLLs.** They link the static CRT, which wants the thread
+  notifications. ([DisableThreadLibraryCalls](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-disablethreadlibrarycalls))
 - **No `CreateThread` you wait on in init; start threads from a later hook.** A thread created under the
   loader lock cannot run until every `DllMain` returns. ([Raymond Chen](https://devblogs.microsoft.com/oldnewthing/20070904-00/?p=25283))
   *Status:* `worker_pool` starts its threads on the first `parallel::run`, from the game thread. Keep it that way.
@@ -45,7 +49,8 @@ runs. Patching there is deliberate: no game thread can be inside a site we rewri
 - **Verify the original bytes before writing. On mismatch: write nothing, log the listing VA, leave the
   feature off.** Catches a different exe version and a site another plugin already took. (community practice,
   no formal standard; [PLUGINS.md](../launcher/PLUGINS.md) makes it the loader's contract)
-  *Status:* `expect_bytes`, `jump_hook`, `redirect_call` enforce it; keep it so for every new site.
+  *Status:* `expect_bytes`, `jump_hook`, `redirect_call` enforce it; keep it so for every new site. An exe smaller
+  than the 3.04 one is refused whole, before any address is read (`kListingImageSize`).
 - **Stolen bytes are whole instructions, at least 5, with no PC-relative operand and no branch target
   inside them.** A thread landing mid-instruction, or a `jcc` into the hole, executes garbage.
   ([Detours](https://github.com/microsoft/Detours/wiki/OverviewInterception), [PolyHook](https://github.com/stevemk14ebr/PolyHook_2_0/blob/master/README.md))
@@ -92,8 +97,10 @@ runs. Patching there is deliberate: no game thread can be inside a site we rewri
 - **No exception reaches game code.** Every function called from a thunk or installed in a vtable is
   `noexcept` in effect: catch inside, log, return a safe value. The game's frames cannot unwind ours.
   ([E.12](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-noexcept))
-  *Status:* nothing throws today, but `std::string` / `std::vector` in hook paths can. Mark the entry points
-  `noexcept` so a throw terminates with a stack rather than corrupting the game.
+  *Status:* nothing throws today, but `std::string` / `std::vector` in hook paths can. A hook
+  that calls the original function must **not** be `noexcept`: the game throws and catches exceptions of its own
+  through it, and `noexcept` would turn a fault it survives into a crash. Mark only those that call nothing of
+  the game. `crash_log` logs every C++ throw with its type and stack either way.
 - **Ownership never crosses.** Objects the game will destroy are built with the game's allocator and its
   constructors; `GameString` views are read-only for the game. ([I.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#ri-raw))
 

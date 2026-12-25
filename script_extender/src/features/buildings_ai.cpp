@@ -336,7 +336,7 @@ void count_in_ai_provinces(uintptr_t building, int64_t& levels, int& constructio
     levels = 0;
     constructions = 0;
     int slot = read<int>(building + game::kBuildingProvinceIndex);
-    int count = read<int>(read<uintptr_t>(hooks::exe_va(game::kCountryManager)));
+    int count = game::country_count();
     using IsBuildingFn = bool(__fastcall*)(uintptr_t, void*);
     for (int index = 1; index < count; ++index) {
         uintptr_t country = game::country(index);

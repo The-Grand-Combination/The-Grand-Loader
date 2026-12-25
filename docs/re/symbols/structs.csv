@@ -380,6 +380,7 @@ GuiTextBox,0xDC,text,std::string,C,cp,assigned before TextSprite_SetText
 GuiEditBox,0x4F,visible,u8,C,cp,"EditBox_Show / EditBox_Hide"
 GuiEditBox,0x54,textWidget,embedded,C,cp,"vtable EditText_vftable (0x00E39938): vt[0x40] SetText, vt[0x4C] GetText"
 GuiEditBox,0x6C,text,std::string,C,cp,"textWidget + 0x18: what EditText_GetText copies; read directly by the treaty editor each frame"
+GuiEditBox,0x164,focused,u8,C,cp,EditBox_Focus / EditBox_Unfocus
 FixedWindow,0x248,backgroundButton,ptr,I,cp,the backGround button (not in the button lists)
 FixedWindow,0x424,subWindows,vector,C,cp,"{std::string name, window*} 0x20 bytes"
 GuiOwner,0x60,dialogs,list,C,cp,"nodes {dlg, prev, next}; tail +0x64, count +0x68"
@@ -439,7 +440,7 @@ CConsoleCommand,0x18,description,const char*,C,cp,
 CConsoleCommand,0x1C,handler,fn*,C,cp,"cdecl (result*, const vector<std::string>* args) -> result*; args = words after the name; result = {u8 ok; std::string text at +4}, caller copies and frees the text"
 CConsoleCommand,0x20,argCount,int,C,cp,
 CConsoleCommand,0x24,argNames,const char*[10],C,cp,"for Console_CommandUsage; entry size 0x4C"
-Pop,0x64,province,CProvince*,C,cp,
+Pop,0x64,province,CProvince*,C,cp,"for a temporary group of migrants, where it comes from"
 Pop,0x68,type,CPopType*,C,cp,"type+0x3C strata: 0 poor, 1 middle, 2 rich"
 Pop,0x180,money,i64,C,cp,"the save's money (0x4F0); Pop_AddMoney"
 Pop,0x188,workingCash,i64,I,cp,"artisan input budget; Pop_AddWorkingCash"
@@ -463,8 +464,8 @@ CCountry,0x10C,distanceCache,ptr,I,cp,"map keyed by province id, entry +0x10 dis
 CProvince,0x58,id,u32,C,cp,"province id (Province_Distance, Country_HasColonialRangeTo)"
 CProvince,0xDC,distanceProxy,u32,I,cp,"province whose distance node stands in when +0xE0 is -1 (ProvinceSource_PairDistance)"
 CProvince,0xE0,distanceNode,i32,I,cp,"index into the province source's distance table; -1 = none"
-CProvince,0x15C,colonisation,ptr,I,cp,"-> CColonizationData* (colonists at +0x98, 4 x 0x1C; MapColor_Colonial)"
-CProvince,0x164,colonisable,u32,I,cp,"non-zero with +0x15C: the province is being colonised / colonisable (MapColor_Colonial, Country_CanColonizeProvince)"
+CProvince,0x15C,regions,list,C,cp,"nodes {region, prev, next}; the first is its state region: +0x6C index, colonists at +0x98 (4 x 0x1C, MapColor_Colonial)"
+CProvince,0x164,regionCount,u32,C,cp,"length of the list at +0x15C; 0 = the province is in no region (MapColor_Colonial, Country_CanColonizeProvince test it)"
 ProvinceSource,0x2AA4,provinces,CProvince*[],I,cp,by id (ProvinceSource_PairDistance)
 ProvinceSource,0x2AB0,distanceNodes,u32,I,cp,count n of the triangular distance table
 ProvinceSource,0x2AB4,distances,u16[],I,cp,"pair (lo, hi) at (n-1) x lo - lo(lo-1)/2 + hi; map units (x1000 when read)"
@@ -497,3 +498,53 @@ CSetCountryFlagEffect,0x20,name,std::string,C,cp,"0x3C bytes; CClrCountryFlagEff
 CFlagsNode,0x00,entry,CFlagEntry*,C,cp,"CFlags tree node (CFlags_WriteSet): left +0x08, next +0x0C, right +0x10"
 CPort,0x18,seaProvince,u32,C,cp,index of the sea province the port opens on (the water pixel's province)
 CUnit,0xDC,location,CProvince*,I,cp,read by AI_UnitPortSeaZone; with +0xC4 owner index
+CProvinceView,0x20,window,ptr,C,cp,province_view
+CProvinceView,0x24,province,CMapProvince*,C,cp,
+CProvinceView,0x28,focusView,CNationalFocusView*,C,cp,+0x00 of it is national_focus_window
+CProvinceView,0x2C,factoryPanel,ptr,I,cp,"+0x60 its window, hidden through vt[0x24]"
+CProvinceView,0xE0,focusGlue,CButtonObserverGlue,C,cp,national_focus
+CProvinceView,0x10C,focusCloseGlue,CButtonObserverGlue,C,cp,the close button of national_focus_window
+CCulture,0x08,index,i32,C,cp,into the per-culture populations of country+0x1330 and province+0x1F0
+CCulture,0x50,group,CCultureGroup*,C,cp,
+CCultureGroup,0x18,isOverseas,u8,C,cp,"is_overseas: its pops may move to colonies on other continents, and emigrate"
+CPopType,0x28,index,i32,C,cp,into province+0x194 (16-byte lists)
+CPopType,0xB4,migrationTarget,i32,C,cp,"x1000: what migration_target starts from; its modifiers at +0xB8/+0xBC (+0x08/+0x0C conditions, +0x20 factor)"
+CPopType,0x3EC,stateCapitalOnly,u8,C,cp,migrants of this type settle in state capitals only
+Pop,0x1A0,internalMigrants,i32,C,cp,"computed daily, moved by Pop_MonthlyUpdate"
+Pop,0x1A4,colonialMigrants,i32,C,cp,
+Pop,0x1A8,emigrants,i32,C,cp,to the country with the best country_migration_target score (country+0x1438)
+CProvince,0x16C,continent,i32,I,cp,
+CProvince,0x308,migrationScore,i32,C,cp,"scratch of Country_DailyUpdate, one group of migrants at a time; -10000 = excluded"
+CState,0x268,capital,i32,C,cp,province id
+CCountry,0x34,internalMigrants,vector<Pop>,C,cp,"temporary pops of 0x278 bytes, settled the next day"
+CCountry,0x44,colonialMigrants,vector<Pop>,C,cp,"the same, for colonial states"
+CCountry,0x850,reforms,vector<ptr>,I,cp,"entry +0x54 -> +0x58 administrative, +0x1B4 administrative_multiplier"
+CCountry,0x1438,emigrationScore,i32,C,cp,scratch of Pop_MonthlyUpdate; -10000 = excluded
+CCountry,0x1488,nationalFocuses,i32,C,cp,"how many it has, used or not"
+CInGameIdler,0x1D08,provinceView,CProvinceView*,C,cp,shown when its window (+0x20) has +0x67 set
+CMapView,0x8F4,arrowScene,obj,C,cp,scene the arrows are added to
+CMapView,0x20D8,provinceRecords,ptr[],C,cp,"by province id; record +0xC -> +0x394 = how many arrows start there"
+CMapView,0x3A48,arrows,vector<CUnitArrow*>,C,cp,"arrows of the map modes, not of the units; emptied by MapView_ClearArrows"
+CUnitArrow,0x13C,type,ptr,C,cp,the arrowType of interface/arrows.gfx
+CUnitArrow,0x150,points,vector<vec3>,C,cp,
+CUnitArrow,0x160,progress,f32,C,cp,"0 = none of it filled, 1 = all: the lower half of the texture replaces the upper one"
+CProvince,0x30C,arrivals,vector<Pop>,C,cp,"0x278 bytes each: migrants settled, not merged into the province's pops yet"
+CProvince,0x188,state,CState*,C,cp,"the owner's state; null without an owner. Read by the triggers and the migration code; +0xE8 is listed as the same object, relation between the two not checked"
+CProvince,0x194,popLists,vector,C,cp,"16-byte entries, one per pop type (CPopType+0x28): +0 the first pop, next at Pop+0x27C"
+CCountry,0xE54,acceptedCultures,list,C,cp,"nodes {CCulture*, prev, next}"
+CPopType,0x08,name,std::string,C,cp,"the file name in poptypes, also the localisation key"
+CPopType,0x38,sprite,i32,C,cp,"1-based frame of GFX_pops_mini and the other pop strips"
+CPopType,0x3C,strata,i32,C,cp,"0 poor, 1 middle, 2 rich"
+CCulture,0x18,name,std::string,C,cp,"script name"
+CCulture,0x34,localisedName,std::string,C,cp,
+CPopType,0x30,mergeMaxSize,i32,I,cp,"a pop of at least this size takes no arrivals (Province_MergeArrivals); -1 = no limit; merge_max_size or max_size of the pop type"
+CPopType,0x3D9,isSlave,u8,I,cp,"never assimilates; arrivals of other types do not join it"
+GuiEditBox,0x110,textElement,ptr,C,cp,"draws the text; filled by EditBox_Redraw"
+GuiEditBox,0x114,cursor,ptr,C,cp,"the icon of the sprite type `cursor` (textcursor.dds, 32x32 with its line at x 7, y 6-21)"
+GuiEditBox,0x150,borderSize,int[2],C,cp,"x, y"
+GuiEditBox,0x184,cursorOffset,int[2],C,cp,"`cursor = { x y }` of editBoxType (token 0x1B7), default 0; no vanilla .gui uses it"
+CCountry,0x1234,spendingSettings,vector<CDistributionSetting*>,C,cp,"education 0, administration 1, social 2, military 3"
+CDistributionSetting,0x08,paidShare,i64,C,cp,"0x8000 = 1; what the treasury could pay of the cost"
+CDistributionSetting,0x10,slider,i64,C,cp,0x8000 = 100%
+CDistributionSetting,0x20,country,CCountry*,C,cp,
+CDistributionSetting,0x30,fullCost,i64,C,cp,"money a day x1000 with the slider at 100%, 2^15 fixed point; rewritten daily by Country_PayBudget"

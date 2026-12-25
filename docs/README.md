@@ -14,7 +14,6 @@ otherwise, an optimisation gives **the same results** as the unpatched game. Tim
 | [`prefetch_relations`](prefetch-relations.md) | prefetches country-pair data before the daily scans that read it |
 | [`prefetch_pops`](prefetch-pops.md) | prefetches pops before the daily loops that walk them |
 | [`prefetch_ai_relations`](prefetch-ai-relations.md) | prefetches relation data before each AI country's daily target scan |
-| [`skip_clean_resets`](skip-clean-resets.md) | skips a daily per-country table reset that would write what is already there |
 | [`fast_ai_queue`](fast-ai-queue.md) | at max speed, finishes the AI's daily work in one frame instead of 20 ms per frame |
 | [`parallel_decisions`](parallel-decisions.md) | evaluates the AI's daily decision checks on worker threads |
 | [`parallel_events`](parallel-events.md) | evaluates the daily event scan's triggers on worker threads |
@@ -47,6 +46,7 @@ Guards for crashes of the unpatched game; a game that would not have crashed is 
 | [`fix_missing_modifier`](fix-missing-modifier.md) | add/remove modifier effects that name a modifier that does not exist: empty tooltip, no effect, name logged |
 | [`fix_missing_state_crash`](fix-missing-state-crash.md) | AI scan over a unit in a province without an owner, which has no state object |
 | [`fix_ghost_units`](fix-ghost-units.md) | armies and fleets of a country left without provinces by a secession, release or province transfer are deleted (annexation already does it); rebels kept. Changes results where vanilla leaves ghosts: same value for all players |
+| [`fix_migrant_culture`](fix-migrant-culture.md) | migrants keep their culture where none of their own lives, instead of joining a related culture. Changes results: same value for all players |
 | [`borderless_fullscreen`](borderless-fullscreen.md) | borderless window at the monitor's size instead of exclusive fullscreen: no device loss on alt-tab |
 | [`fix_edge_scroll`](fix-edge-scroll.md) | the map edge-scrolls only with the cursor inside the focused game window; correct mouse position in a window |
 | [`edge_scroll_lock`](fix-edge-scroll.md) | holds the cursor in the game view until pushed past an edge (mouse counts, 0 = off) |
@@ -69,6 +69,15 @@ Guards for crashes of the unpatched game; a game that would not have crashed is 
 
 ## Diagnostics
 
-Profilers and the yearly timing line: [profilers/](profilers/README.md).
+All off by default. Profilers and the yearly timing line: [profilers/](profilers/README.md).
+
+| option | what it does |
+|---|---|
+| [`tick_profiler`](profilers/tick-profiler.md) | daily tick timing table in the log every 30 days; 1–5 = level of detail |
+| [`sample_profiler`](profilers/sample-profiler.md) | samples the game thread every N ms into `performance_patch_samples.tsv` |
+| [`decision_profiling`](profilers/decision-profiling.md) | cost of each decision in `performance_patch_decisions.log` every 30 days; turns `parallel_decisions` off |
+| [`cull_cb_profiling`](profilers/cull-cb-profiling.md) | casus belli check counts and times every 30 days (needs `cull_cb_checks = 1`) |
+| [`oos_test_button`](profilers/oos-test-button.md) | a "Force OOS" button and Ctrl+Shift+O, to test what happens on an out-of-sync |
+| [`network_log`](profilers/network-log.md) | logs connections, disconnections and silences over two seconds |
 
 Reverse engineering behind all of this: [re/README.md](re/README.md).

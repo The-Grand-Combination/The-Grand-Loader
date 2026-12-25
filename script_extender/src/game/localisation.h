@@ -15,6 +15,10 @@ namespace se::game {
 // no new key reads nothing.
 std::map<std::string, std::string> read_localisation(const std::vector<std::string>& keys);
 
+// The text of `key`, or the key itself when it has none, as the game shows it; and "" when it has none.
+std::string localised(const std::string& key);
+std::string localised_or_empty(const std::string& key);
+
 // The file the game reads for `relative` (e.g. L"common\cb_types.txt"): the first mod folder given with
 // -mod= that has it (the order read_localisation uses), else the game's. Absolute; empty when neither has it.
 std::wstring game_file(const std::wstring& relative);

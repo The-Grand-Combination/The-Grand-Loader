@@ -1,5 +1,6 @@
 #include "game/buildings.h"
 
+#include "game/command.h"
 #include "game/objects.h"
 #include "game/script.h"
 #include "hooks/memory.h"
@@ -15,13 +16,6 @@ constexpr uint32_t kExpandCost = 0x004DA790;
 // ConstructBuildingCommand_ctor: stdcall (this, bld, provId, tag, countryIdx), RET 0x14
 constexpr uint32_t kConstructCommandCtor = 0x0057B560;
 constexpr uint32_t kConstructCommandSize = 0x58;
-// CInGameIdler (world+0xB24): vt[0x44] -> +0x38 network session, vt[0x18] NetSession_QueueCommand (command)
-constexpr uint32_t kIdlerSessionOwner = 0x44;
-
-template <class Fn>
-Fn method(uintptr_t object, uint32_t slot) {
-    return read<Fn>(read<uintptr_t>(object) + slot);
-}
 
 }  // namespace
 
@@ -59,15 +53,9 @@ int64_t expand_cost(uintptr_t country, uintptr_t building, uintptr_t province) {
 }
 
 void post_construction(uintptr_t building, uintptr_t province, uint32_t tag, int index) {
-    uintptr_t idler = read<uintptr_t>(world() + kWorldIdler);
-    if (!idler) {
-        return;
-    }
-    // The session first: a command is only built when there is somewhere to queue it (no session owner
-    // or session, e.g. outside a running game, means nothing to post).
-    using PtrMethod = uintptr_t(__fastcall*)(uintptr_t, void*);
-    uintptr_t owner = method<PtrMethod>(idler, kIdlerSessionOwner)(idler, nullptr);
-    uintptr_t session = owner ? read<uintptr_t>(owner + kSessionOwnerSession) : 0;
+    // The session first: a command is only built when there is somewhere to queue it (none outside a
+    // running game means nothing to post).
+    uintptr_t session = command_session();
     if (!session) {
         return;
     }
@@ -78,8 +66,7 @@ void post_construction(uintptr_t building, uintptr_t province, uint32_t tag, int
     using Ctor = uintptr_t(__stdcall*)(void*, uintptr_t, uint32_t, uint32_t, int);
     uintptr_t command = reinterpret_cast<Ctor>(hooks::exe_va(kConstructCommandCtor))(
         memory, building, read<uint32_t>(province + kProvinceId), tag, index);
-    using Queue = void(__fastcall*)(uintptr_t, void*, uintptr_t);
-    method<Queue>(session, kSessionQueueCommand)(session, nullptr, command);
+    post_command(session, command);
 }
 
 }  // namespace se::game

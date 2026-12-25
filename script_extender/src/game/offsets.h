@@ -55,6 +55,8 @@ constexpr uint32_t kCountryOverlord = 0xCFC;  // index, with the tag at +0xCF8
 constexpr uint32_t kCountryNeighbours = 0xD08;  // u8 per country index (the neighbour trigger)
 constexpr uint32_t kCountryStates = 0xE44;  // list of nodes {state, prev, next}
 constexpr uint32_t kCountryStateCount = 0xE4C;
+constexpr uint32_t kCountryAccepted = 0xE54;  // list of nodes {CCulture*, prev, next}
+constexpr uint32_t kCountryPrimary = 0xE64;  // CCulture*
 constexpr uint32_t kCountryTreasury = 0xE78;  // i64, 2^15 fixed point
 constexpr uint32_t kCountryStockpile = 0x1184;
 constexpr uint32_t kCountryCivilized = 0x12D0;  // u8
@@ -75,6 +77,21 @@ constexpr uint32_t kProvinceCores = 0x148;  // vector<CountryRef> {tag, index}
 constexpr uint32_t kProvinceCoastal = 0x158;  // CPort*; null = no port
 constexpr uint32_t kProvinceState = 0x188;  // CState*
 constexpr uint32_t kProvinceFlags = 0x328;  // CFlags
+constexpr uint32_t kProvincePopLists = 0x194;  // vector of 16-byte entries, one per pop type: +0 first pop
+
+// Pop, CPopType, CCulture
+constexpr uint32_t kPopSize = 0x58;
+constexpr uint32_t kPopProvince = 0x64;  // CProvince*; for a group of migrants, where it comes from
+constexpr uint32_t kPopType = 0x68;  // CPopType*
+constexpr uint32_t kPopCulture = 0x6C;  // CCulture*
+constexpr uint32_t kPopNext = 0x27C;  // next pop of the same type in the province
+constexpr uint32_t kPopTypeDb = 0x0131BB34;  // g_popTypeDb: +0xC vector<CPopType*>
+constexpr uint32_t kPopTypeDbTypes = 0x0C;
+constexpr uint32_t kPopTypeName = 0x08;  // std::string: the file name, also the localisation key
+constexpr uint32_t kPopTypeSprite = 0x38;  // `sprite`, 1-based
+constexpr uint32_t kPopTypeStrata = 0x3C;  // 0 poor, 1 middle, 2 rich
+constexpr uint32_t kCultureName = 0x18;  // std::string
+constexpr uint32_t kCultureText = 0x34;  // std::string: its localised name
 
 // CState
 constexpr uint32_t kStateProvinceIds = 0x48;  // vector<int>

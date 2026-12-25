@@ -2,8 +2,8 @@
 
 **Status: built (2026-10-24), testing in progress.** ini key `treaty = 1` in `mod/script_extender.ini`.
 Code: `script_extender/src/features/treaty.cpp` (install), `features/treaty/` (`goals`, `rules`, `score`,
-`action`, `keywords`, `lists`, `dismantle`) and `features/treaty_ui.cpp` (loading,
-the button, the editor, the texts). Engine background: [diplomacy.md](diplomacy.md) and
+`action`, `keywords`, `lists`, `dismantle`) and `features/treaty_ui/` (`loading`,
+`button`, `dialogs`, `options`, `view`, `editor`). Engine background: [diplomacy.md](diplomacy.md) and
 [casus-belli.md](casus-belli.md). Addresses are in [functions.csv](../symbols/functions.csv); hook sites in
 [patch_sites.csv](../symbols/patch_sites.csv) (`se_treaty_*`).
 

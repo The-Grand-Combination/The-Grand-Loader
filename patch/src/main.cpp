@@ -34,6 +34,7 @@
 #include "features/profilers/tick_profiler.h"
 #include "features/profilers/year_timer.h"
 #include "features/stability/ghost_units.h"
+#include "features/stability/migrant_culture.h"
 #include "features/stability/modifier_guard.h"
 #include "features/stability/state_guard.h"
 #include "features/stability/supply_guard.h"
@@ -48,6 +49,10 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
         return 1;
     }
     tgl::set_host(host);
+    if (host->exe_size < cp::hooks::kListingImageSize) {
+        cp::logf("v2game.exe is not the 3.04 one (image of 0x%X bytes); nothing is patched", host->exe_size);
+        return 1;
+    }
     cp::hooks::set_exe_base(host->exe_base);
     cp::logf("Victoria II Performance Patch %s", PERFORMANCE_PATCH_VERSION);
 
@@ -97,6 +102,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_state_guard(config);
     cp::features::install_ghost_units(
         config);  // chains onto the CALL DayTick after state_checksum: runs first
+    cp::features::install_migrant_culture(config);
     cp::features::install_borderless_fullscreen(config);
     cp::features::install_edge_scroll_fix(config);
 
@@ -107,11 +113,4 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_chat_lines(config);
     tgl::log_off_summary();
     return 0;
-}
-
-BOOL APIENTRY DllMain(HMODULE self, DWORD reason, LPVOID) {
-    if (reason == DLL_PROCESS_ATTACH) {
-        DisableThreadLibraryCalls(self);
-    }
-    return TRUE;
 }

@@ -310,7 +310,7 @@ int term_infamy(const Term& term) {
 }
 
 void show_to_local_human(uintptr_t action, int country) {
-    if (!is_human(country) || read<int>(game::world() + game::kWorldPlayerIndex) != country) {
+    if (!is_human(country) || game::player_index() != country) {
         return;
     }
     uintptr_t notice = slot_clone(action, nullptr);

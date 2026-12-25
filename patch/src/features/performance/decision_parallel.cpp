@@ -222,14 +222,16 @@ void parallel_reset() {
     g_pre.clear();
 }
 
-void parallel_serve(uint32_t country, uintptr_t ai) {
+void parallel_serve(ManagerCopy& manager, uint32_t country, uintptr_t ai) {
     const Precomputed* p = g_parallel ? precomputed_for(country, ai) : nullptr;
     if (!p) {
         return;
     }
     if (g_parallel == 1) {
-        set_fake_list(kListA, p->a);
-        set_fake_list(kListB, p->b);
+        manager.a = p->a;
+        manager.b = p->b;
+        set_list(manager, kListA, manager.a);
+        set_list(manager, kListB, manager.b);
         // manager_for_country counted the full lists
         g_cull_stats.ai_decisions_seen -= g_lists[country].a.size() + g_lists[country].b.size();
         g_cull_stats.ai_decisions_seen += p->a.size() + p->b.size();

@@ -25,11 +25,12 @@ add_library(dinput8 SHARED
     src/log.cpp
     src/modlist.cpp
     src/version_label.cpp
+    ../common/src/mod_files.cpp  # not tgl::support: its log goes through a plugin's host
     dinput8.def
 )
 
-target_include_directories(dinput8 PUBLIC include)
-target_link_libraries(dinput8 PRIVATE shell32 psapi)
+target_include_directories(dinput8 PRIVATE ../common/include)
+target_link_libraries(dinput8 PRIVATE tgl::plugin_api)
 target_compile_definitions(dinput8 PRIVATE TGL_VERSION="${PROJECT_VERSION}")
 set_target_properties(dinput8 PROPERTIES PREFIX "" OUTPUT_NAME "dinput8")
 

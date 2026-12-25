@@ -15,6 +15,8 @@ inline uintptr_t exe_base() { return detail::g_exe_base; }
 
 // The 3.04 listing (docs/re/) puts the exe at 0x00400000; at runtime it is relocated.
 constexpr uint32_t kListingBase = 0x00400000;
+// SizeOfImage of the 3.04 exe. A smaller one is another build, where our addresses may not even be mapped.
+constexpr uint32_t kListingImageSize = 0x01092000;
 
 // `rva` (VA - 0x00400000 in the 3.04 listing) resolved against the live image base.
 inline uintptr_t exe_addr(uint32_t rva) { return exe_base() + rva; }
@@ -32,6 +34,7 @@ inline uint32_t listing_va_of(uintptr_t runtime) {
 // Whether `size` bytes at `p` can be read, without touching them (no exception is raised).
 bool readable(const void* p, size_t size);
 
+// Whether `size` bytes at `at` are readable and equal `expected`.
 bool expect_bytes(uintptr_t at, const void* expected, size_t size);
 
 // Overwrites `size` bytes at `at` (any protection) and flushes the instruction cache.

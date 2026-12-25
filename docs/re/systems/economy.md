@@ -111,6 +111,20 @@ Names and addresses in `symbols/` (`Pop_AddMoney`, `Pop_AddWorkingCash`, `PopInc
   taxed amount by `(1000 + province + country modifier of the strata) / 1000` (at least 0), and the
   strata switch of `Pop_AddWorkingCash` is skipped (factor 1). Tax stays on the unscaled amount. **[C]**
 
+## Budget spending (2026-12-25)
+
+`Country_PayBudget` (`0x0050B9B0`), from `Country_PrePass`, once a day per country. `CCountry+0x1234` holds the
+four settings: education 0, administration 1, social 2, military 3. **[C]**
+
+1. Sums what each spending costs with its slider at 100%, from the needs of the pop types it pays, and stores
+   it in the setting (`CDistributionSetting+0x30`, money x1000) at `0x0050BDC4`.
+2. Charges it: slot 6 (`DistributionSetting_Pay`, `0x00437130`) takes cost x slider (`+0x10`) through
+   `Country_SpendMoney`, which borrows when the treasury is short, and keeps the share paid in `+0x08`.
+3. Pays the pops their need x `+0x08`.
+
+Raising the cost between 1 and 2 therefore drains the treasury without changing the pops' pay. The budget view, the
+expense tooltip (`0x00528C60`) and the AI (`0x0082F430`) read the same `+0x30`. A slider at 0 costs nothing. **[C]**
+
 ## Periodic report
 
 `DayTick` keeps a two-slot history of 0x70-byte economic records (`g_econReportHistory` `0x012624E8`,
