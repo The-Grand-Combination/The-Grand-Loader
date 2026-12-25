@@ -103,6 +103,11 @@ TEST(the_effect_follows_the_spending) {
     CHECK(weakened(100, kNever, 1000) == kNever);
     CHECK(weakened(100, kNever, 500) == 50); // half as likely, not never
     CHECK(weakened(-20, kNever, 500) == -20);
+    CHECK(attraction(0) == 0);
+    CHECK(attraction(250) == 579);
+    CHECK(attraction(500) == 875);
+    CHECK(attraction(kFullEffect) == kFullEffect);
+    CHECK(attraction(-5) == 0);
     int directed[3] = {};
     for (int day = 0; day < 100; ++day) {
         for (int origin = 1; origin <= 100; ++origin) {

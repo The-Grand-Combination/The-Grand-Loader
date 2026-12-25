@@ -111,8 +111,11 @@ finds nothing and the arrivals get a pop of their own.
 - **Cost:** each choice adds `direct_immigration_admin` percent to the cost of the administration spending
   ([economy.md](economy.md), "Budget spending").
 - **Effect:** proportional to the share of the administration spending paid (`CDistributionSetting+0x08`), the tables
-  above being 100%. The chance is interpolated from vanilla's; of the groups of migrants, that share is directed,
-  picked by a hash of day, origin, culture and pop type (no random draw), and the rest settle as in vanilla.
+  above being 100%. The chance to leave is interpolated from vanilla's. What attracts uses 1 - (1 - share)^3 instead
+  (25% spent: 57%, 50%: 87%): that part of the groups of migrants is directed, picked by a hash of day, origin,
+  culture and pop type (no random draw), the rest settle as in vanilla, and the group stays in a province that
+  attracts it to the same degree. Attraction only redirects those who leave anyway, so in a straight line it
+  showed only near 100% (user, 2026-12-25), while encouraged emigration is strong at any spending.
 
 ## Open questions
 
