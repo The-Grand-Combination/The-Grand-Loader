@@ -256,3 +256,7 @@ va,name,kind,conf,src,note
 0x00E2D954,str_HAVE_COUNTRY_FLAG,string,C,cp,"localisation key; assigned at 0x008CCF37"
 0x00E30E08,CHasEmptyAdjacentProvinceTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008D6A30
 0x00E30E40,CHasEmptyAdjacentStateTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008D6D90
+0x00DFD7F8,CNullState_vftable,vtable,C,cp,"the state of a province without one; slot 9 (+0x24) returns 0, CState's returns 1"
+0x00E2FDA0,CEmptyTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008CC100
+0x00E30660,CAnyNeighborProvinceTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008C6150
+0x00E2B404,CRandomEmptyNeighborProvinceEffect_vftable,vtable,C,cp,slot 11 = Execute 0x0088CF90

@@ -75,7 +75,7 @@ Names in `symbols/` (`CHasEmptyAdjacentProvinceTrigger_*`, `CHasEmptyAdjacentSta
   land (geography `+0x2A`) **and** has owner 0. So the trigger can pass where the effect finds nothing to do. **[C]**
 - **The value is not read:** `has_empty_adjacent_province = no` means the same as `= yes`. Use
   `NOT = { has_empty_adjacent_province = yes }`. **[C]**
-- **The kind of border is not read either:** straits, canals and impassable borders count. **[C]**
+- **The kind of border is not read either** ([province-adjacency.md](province-adjacency.md)): straits, canals and impassable borders count. **[C]**
 - **`has_empty_adjacent_state`** (`0x008D6D90`) has the same flaw over all the provinces of the state, and is
   true at once when the scope's province has no state (`CNullState`), as in an unowned one. **[C]**
 - **In scripts:** `any_neighbor_province = { empty = yes }` is no way round, because that trigger skips provinces

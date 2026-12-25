@@ -62,6 +62,7 @@ docs/re/
 | [technology.md](systems/technology.md) | research availability and the civilization gates |
 | [factories.md](systems/factories.md) | factory construction gates |
 | [buildings.md](systems/buildings.md) | building database, province buildings, the expand check, `CConstructBuildingCommand`, AI builders, bulk upgrade |
+| [province-adjacency.md](systems/province-adjacency.md) | the neighbour lists of the provinces: entry layout, kinds of border (strait, river, canal, impassable), sea provinces and the land flag, the cache file and `adjacencies.csv` |
 | [map-modes.md](systems/map-modes.md) | the 22 map modes, buttons and their observer glue, per-province colours, political colours and Country_GetMapColor, overlord / substate / puppet / sphere fields, GPU upload, redraw, infrastructure mode, stripes texture, menubar tooltip, the Script Extender's building map mode and vassal colours |
 | [loading.md](systems/loading.md) | what runs once after a game is loaded |
 | [checksum.md](systems/checksum.md) | file and runtime checksums, the resign/menu bug |

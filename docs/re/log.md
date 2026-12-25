@@ -1047,6 +1047,7 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Correction to 2026-11-02 ("Enclaves"):** kind 1 is not a land border and kind 2 does not cross water. Kind 1 is a
   strait (`sea` in `adjacencies.csv`), 0 a plain border, 2 a border on a river, 3 a canal, 4 impassable. **[C]** In the
   unmodded map all 7088 land entries of kind 2 touch in `provinces.bmp`, and only 6 of the 122 of kind 1.
+- **Also:** how the lists are loaded and cached. -> [systems/province-adjacency.md](systems/province-adjacency.md)
 - **Open:** `game::neighbours` of the Script Extender keeps only kind 1, so the AI dismantler sees no land borders
   (border bonus, exclaves, `components`). Not changed yet; the result seen in game on 2026-11-02 needs another
   explanation. The trigger itself was not tried in game.

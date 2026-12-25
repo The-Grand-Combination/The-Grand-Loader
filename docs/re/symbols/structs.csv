@@ -548,3 +548,4 @@ CDistributionSetting,0x08,paidShare,i64,C,cp,"0x8000 = 1; what the treasury coul
 CDistributionSetting,0x10,slider,i64,C,cp,0x8000 = 100%
 CDistributionSetting,0x20,country,CCountry*,C,cp,
 CDistributionSetting,0x30,fullCost,i64,C,cp,"money a day x1000 with the slider at 100%, 2^15 fixed point; rewritten daily by Country_PayBudget"
+ProvinceSource,0x2224,seaProvinces,u8[],C,cp,"by province id, 1 = sea (Map_IsSeaProvince)"
