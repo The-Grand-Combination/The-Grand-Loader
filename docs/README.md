@@ -80,4 +80,5 @@ All off by default. Profilers and the yearly timing line: [profilers/](profilers
 | [`oos_test_button`](profilers/oos-test-button.md) | a "Force OOS" button and Ctrl+Shift+O, to test what happens on an out-of-sync |
 | [`network_log`](profilers/network-log.md) | logs connections, disconnections and silences over two seconds |
 
-Reverse engineering behind all of this: [re/README.md](re/README.md).
+Reverse engineering behind all of this: [re/README.md](re/README.md). Known debt and settled review points:
+[technical_debt_and_non_issues.md](technical_debt_and_non_issues.md).

@@ -1036,3 +1036,20 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Moved:** the end-of-load call `0x0066321D` has one hook for every feature (`se_game_loaded`), and `change_flag` and
   `change_country_name` share theirs on `CBManager_Load` (`se_choice_effects_load`).
 - **Open:** untested in game.
+
+## 2026-12-25 — `has_empty_adjacent_province` counts sea provinces
+
+- **Question:** does the trigger take sea provinces as empty ones?
+- **Answer:** yes, so it is always true on the coast; `has_empty_adjacent_state` too. The effect
+  `random_empty_neighbor_province` tests for land. -> [systems/triggers.md](systems/triggers.md)
+- **Method:** both `Evaluate`s in the listing; the neighbour lists read from `cache/adjacencies.bin` and compared with
+  the pixels of `provinces.bmp` and with `adjacencies.csv`.
+- **Correction to 2026-11-02 ("Enclaves"):** kind 1 is not a land border and kind 2 does not cross water. Kind 1 is a
+  strait (`sea` in `adjacencies.csv`), 0 a plain border, 2 a border on a river, 3 a canal, 4 impassable. **[C]** In the
+  unmodded map all 7088 land entries of kind 2 touch in `provinces.bmp`, and only 6 of the 122 of kind 1.
+- **Open:** `game::neighbours` of the Script Extender keeps only kind 1, so the AI dismantler sees no land borders
+  (border bonus, exclaves, `components`). Not changed yet; the result seen in game on 2026-11-02 needs another
+  explanation. The trigger itself was not tried in game.
+- **Built:** Script Extender `has_empty_non_sea_adjacent_province`, a new trigger with the land test. The trigger
+  factory hook of `province_flags` moved to `game/triggers.cpp`, shared (`se_trigger_factory`). Untested in game.
+- **Answered (from 2026-10-31):** the trigger tooltip's unnamed arguments are the scope and the depth.

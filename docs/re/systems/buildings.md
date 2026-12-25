@@ -443,7 +443,7 @@ Each builder picks a province, checks the money and posts `ConstructBuildingComm
    (EAX = country): among the groups at `country+0xA08`, the one holding the capital (`prov+0xE8`), else
    the one with the highest `+0x30`. **[C]** code, **[I]** the group is the home land mass;
 3. for each land neighbour (`prov+0x5C → +0xC8`, 0x24-byte entries, `[0]` kind, `[1]` province id) owned by
-   another country: +200 when the kind is 1; then `a + b/4` from two per-country tables of the AI state
+   another country: +200 when the kind is 1 (a strait: `CProvince+0x5C` in structs.csv); then `a + b/4` from two per-country tables of the AI state
    (`country+0x3B8/+0x3BC` and `+0x3F0/+0x3F4`, keyed by the neighbour's index). The first is also read
    next to `AI_GetBaseRelation` by the AI's answer to diplomatic actions (`0x00844050`, `0x00844140`): an
    attitude value, sign **[?]**; when that is ≥ 150, it is added (×2 for kind 1, ×1.5 for kind 2);
@@ -619,5 +619,5 @@ Entry bytes of the functions the plugin calls (to verify before calling):
    loader patch that only takes the name `fort` is the better fix.
 8. How the AI job is scheduled: who counts down `+0x30` and calls slot 3 (the base tick's own gates,
    slots 8 and 10, are empty in this class).
-9. The fort scoring's inputs: what the groups at `country+0xA08` are, the neighbour kinds 1 / 2, and
+9. The fort scoring's inputs: what the groups at `country+0xA08` are, and
    the sign and meaning of the AI tables at `country+0x3B8` / `+0x3F0`.

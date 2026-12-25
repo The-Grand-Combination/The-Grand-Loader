@@ -12,6 +12,7 @@ add_library(script_extender SHARED
     src/features/country_upgrade.cpp
     src/features/demand_province.cpp
     src/features/direct_immigration.cpp
+    src/features/empty_non_sea_adjacent.cpp
     src/features/event_background.cpp
     src/features/immigration/arrows.cpp
     src/features/immigration/choices.cpp
@@ -53,6 +54,7 @@ add_library(script_extender SHARED
     src/game/script_text.cpp
     src/game/map.cpp
     src/game/physfs.cpp
+    src/game/triggers.cpp
 )
 
 target_include_directories(script_extender PRIVATE src)

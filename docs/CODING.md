@@ -2,7 +2,8 @@
 
 Rules for the C++ in `launcher/`, `patch/` and `script_extender/`, and for the knowledge base in `docs/re/`.
 Each rule says why, cites a source where one exists, and notes where the tree already follows it or still
-deviates. Short version for day-to-day work: [../CLAUDE.md](../CLAUDE.md).
+deviates. Short version for day-to-day work: [../CLAUDE.md](../CLAUDE.md). Known debt, and review points that
+turned out not to be problems: [technical_debt_and_non_issues.md](technical_debt_and_non_issues.md).
 
 Context that shapes everything below: the target is `v2game.exe` 3.04, a 32-bit MSVC 2010 build with
 link-time code generation and a relocation table (ASLR). Our code is C++20 under MSVC with `/W4 /permissive-`,

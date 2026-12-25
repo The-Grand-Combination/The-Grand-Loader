@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "game/objects.h"
+#include "game/triggers.h"
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
 #include "log.h"
@@ -18,15 +19,15 @@
 //   none for 0x43B: the default case logs an unknown trigger and appends nothing, so the condition is
 //   always true, inside NOT too (an empty NOT is true).
 //
-// The factory entry (`55 8B EC 83 E4 F8`, like the effect factory) jumps to trigger_factory: for 0x43B it
-// builds a has_country_flag trigger (CHasCountryFlagTrigger, 0x38 bytes, flag name std::string at +0x1C,
-// appended to the block's vector at +0x08/+0x0C and parsed by the factory as usual), then points it at a
-// copy of that vtable whose Evaluate (slot 6) looks the name up in the province of the scope
-// (CEventScope+0x10; false when there is none, as CTerrainTrigger does) and whose tooltip (slot 10) is
-// the has_country_flag one with the key HAVE_PROVINCE_FLAG / HAVE_NOT_PROVINCE_FLAG (vanilla
-// localisation; the exe never references them): its two std::string::assign calls of the key
-// (0x008CCC8A, 0x008CCF37) go to key_thunk, which swaps the key while this thread is in our tooltip.
-// Reads only; the result depends on game state alone, so it is the same on every machine.
+// The factory's builder (one hook for every new trigger: game/triggers.h) takes 0x43B: it builds a
+// has_country_flag trigger (CHasCountryFlagTrigger, 0x38 bytes, flag name std::string at +0x1C, appended to
+// the block's vector at +0x08/+0x0C and parsed by the factory as usual), then points it at a copy of that
+// vtable whose Evaluate (slot 6) looks the name up in the province of the scope (CEventScope+0x10; false when
+// there is none, as CTerrainTrigger does) and whose tooltip (slot 10) is the has_country_flag one with the
+// key HAVE_PROVINCE_FLAG / HAVE_NOT_PROVINCE_FLAG (vanilla localisation; the exe never references them): its
+// two std::string::assign calls of the key (0x008CCC8A, 0x008CCF37) go to key_thunk, which swaps the key
+// while this thread is in our tooltip. Reads only; the result depends on game state alone, so it is the same
+// on every machine.
 
 namespace se::features {
 
@@ -34,31 +35,24 @@ namespace {
 
 using game::read;
 
-constexpr uint32_t kTriggerFactory = 0x008B33E0;  // TriggerBlock_AddChild
-constexpr unsigned char kTriggerFactoryEntry[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
 constexpr int kTokenHasProvinceFlag = 0x43B;
 constexpr int kTokenHasCountryFlag = 0x40A;
-constexpr uint32_t kTriggerBlockEnd = 0x0C;  // vector<CTrigger*> {begin +0x08, end +0x0C, capacity}
 
-constexpr uint32_t kHasCountryFlagVtable = 0x00E307E8;  // CHasCountryFlagTrigger::vftable
+constexpr uint32_t kHasCountryFlagVtable = 0x00E307E8; // CHasCountryFlagTrigger::vftable
 constexpr uint32_t kHasCountryFlagTooltip = 0x008CCBF0;
-constexpr uint32_t kTriggerSlots = 13;
-constexpr uint32_t kSlotEvaluate = 6;
-constexpr uint32_t kSlotTooltip = 10;
-constexpr uint32_t kTriggerFlagName = 0x1C;  // std::string
+constexpr uint32_t kTriggerFlagName = 0x1C; // std::string
 
-constexpr uint32_t kKeyCalls[] = {0x008CCC8A, 0x008CCF37};  // HAVE_NOT_COUNTRY_FLAG, HAVE_COUNTRY_FLAG
-constexpr uint32_t kKeyHaveNot = 0x00E2D93C;  // "HAVE_NOT_COUNTRY_FLAG"
-constexpr uint32_t kKeyHave = 0x00E2D954;     // "HAVE_COUNTRY_FLAG"
+constexpr uint32_t kKeyCalls[] = {0x008CCC8A, 0x008CCF37}; // HAVE_NOT_COUNTRY_FLAG, HAVE_COUNTRY_FLAG
+constexpr uint32_t kKeyHaveNot = 0x00E2D93C;               // "HAVE_NOT_COUNTRY_FLAG"
+constexpr uint32_t kKeyHave = 0x00E2D954;                  // "HAVE_COUNTRY_FLAG"
 constexpr char kProvinceHaveNot[] = "HAVE_NOT_PROVINCE_FLAG";
 constexpr char kProvinceHave[] = "HAVE_PROVINCE_FLAG";
 
-constexpr uint32_t kFlagsFind = 2;          // CFlags slot 2: thiscall (const char* name) -> entry or 0
+constexpr uint32_t kFlagsFind = 2; // CFlags slot 2: thiscall (const char* name) -> entry or 0
 
-uintptr_t g_factory_trampoline = 0;
 uintptr_t g_base_vtable = 0;
-uintptr_t g_vtable_storage[kTriggerSlots + 1];  // [0] = RTTI locator, then the slots
-uintptr_t g_vtable = 0;                         // &g_vtable_storage[1]
+uintptr_t g_vtable_storage[game::kTriggerSlots + 1]; // [0] = RTTI locator, then the slots
+uintptr_t g_vtable = 0;                              // &g_vtable_storage[1]
 uintptr_t g_original_tooltip = 0;
 uintptr_t g_assign = 0;
 thread_local bool t_in_tooltip = false;
@@ -116,26 +110,22 @@ __declspec(naked) void key_thunk() {
     }
 }
 
-// Replaces the trigger factory: thiscall (block, parser, token), RET 8.
-uintptr_t __fastcall trigger_factory(uintptr_t block, void*, uintptr_t parser, int token) {
-    using FactoryFn = uintptr_t(__fastcall*)(uintptr_t, void*, uintptr_t, int);
-    auto factory = reinterpret_cast<FactoryFn>(g_factory_trampoline);
+// The trigger factory's builder (game/triggers.h).
+bool build(uintptr_t block, uintptr_t parser, int token, uintptr_t& result) {
     if (token != kTokenHasProvinceFlag) {
-        return factory(block, nullptr, parser, token);
+        return false;
     }
-    uintptr_t end_before = read<uintptr_t>(block + kTriggerBlockEnd);
-    uintptr_t result = factory(block, nullptr, parser, kTokenHasCountryFlag);
-    uintptr_t end = read<uintptr_t>(block + kTriggerBlockEnd);
-    uintptr_t trigger = end && end != end_before ? read<uintptr_t>(end - 4) : 0;
-    if (trigger && read<uintptr_t>(trigger) == g_base_vtable) {
+    uintptr_t trigger =
+        game::build_trigger_template(block, parser, kTokenHasCountryFlag, g_base_vtable, result);
+    if (trigger) {
         *reinterpret_cast<uintptr_t*>(trigger) = g_vtable;
     } else {
         logf("province_flags: a has_province_flag trigger could not be built");
     }
-    return result;
+    return true;
 }
 
-}  // namespace
+} // namespace
 
 void install_province_flags(const Config& config) {
     if (!config.province_flags) {
@@ -144,33 +134,21 @@ void install_province_flags(const Config& config) {
     }
     g_base_vtable = hooks::exe_va(kHasCountryFlagVtable);
     g_original_tooltip = hooks::exe_va(kHasCountryFlagTooltip);
-    if (read<uintptr_t>(g_base_vtable + kSlotTooltip * 4) != g_original_tooltip) {
+    if (read<uintptr_t>(g_base_vtable + game::kTriggerSlotTooltip * 4) != g_original_tooltip) {
         log_off("province_flags: CHasCountryFlagTrigger vtable %08X not recognised, off",
                 kHasCountryFlagVtable);
         return;
     }
-    g_vtable_storage[0] = read<uintptr_t>(g_base_vtable - 4);
-    for (uint32_t i = 0; i < kTriggerSlots; ++i) {
-        g_vtable_storage[i + 1] = read<uintptr_t>(g_base_vtable + i * 4);
-    }
-    g_vtable_storage[kSlotEvaluate + 1] = reinterpret_cast<uintptr_t>(&evaluate);
-    g_vtable_storage[kSlotTooltip + 1] = reinterpret_cast<uintptr_t>(&tooltip);
-    g_vtable = reinterpret_cast<uintptr_t>(&g_vtable_storage[1]);
-
-    uintptr_t factory = hooks::exe_va(kTriggerFactory);
-    if (!hooks::expect_bytes(factory, kTriggerFactoryEntry, sizeof(kTriggerFactoryEntry))) {
-        log_off("province_flags: site %08X not recognised, off", kTriggerFactory);
-        return;
-    }
+    g_vtable =
+        game::copy_trigger_vtable(g_base_vtable, g_vtable_storage, reinterpret_cast<uintptr_t>(&evaluate),
+                                  reinterpret_cast<uintptr_t>(&tooltip));
     g_assign = hooks::exe_va(game::kStringAssign);
     bool keys = true;
     for (uint32_t site : kKeyCalls) {
         keys = keys && hooks::call_target(hooks::exe_va(site)) == g_assign;
     }
-    if (!(g_factory_trampoline = hooks::make_trampoline(factory, sizeof(kTriggerFactoryEntry))) ||
-        !hooks::jump_hook(factory, kTriggerFactoryEntry, sizeof(kTriggerFactoryEntry),
-                          reinterpret_cast<uintptr_t>(&trigger_factory))) {
-        log_off("province_flags: site %08X could not be hooked, off", kTriggerFactory);
+    if (!game::add_trigger_builder(&build)) {
+        log_off("province_flags: no trigger factory hook, off");
         return;
     }
     if (keys) {
@@ -178,8 +156,8 @@ void install_province_flags(const Config& config) {
             hooks::redirect_call(hooks::exe_va(site), g_assign, reinterpret_cast<uintptr_t>(&key_thunk));
         }
     }
-    logf("province_flags: active, has_province_flag built at the trigger factory %08X%s", kTriggerFactory,
+    logf("province_flags: active, has_province_flag works%s",
          keys ? "" : "; tooltip sites not recognised, it reads as has_country_flag");
 }
 
-}  // namespace se::features
+} // namespace se::features
