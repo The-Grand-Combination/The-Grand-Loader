@@ -109,6 +109,27 @@ Where the plain text comes from, as the Script Extender models it (`script_exten
   `0x00E3D100`, execute slot `0x009F4530`). The sender comes from `UI_GetState` (`0x0068B610`, the local
   player, name first), copied by `FUN_0064A460`.
 
+## Message popups (2026-12-25) **[C]**
+
+- Messages are the types of `interface/messagetypes.txt` (`CMessageType`). One with `popup = yes` opens a
+  `CMessageDialog<T>` (a `CEU3Dialog`), one class per sender: `CCountry`, `CInGameIdler`, `CMessageHandler`,
+  `CEU3Idler`, `CProvince`, `CCancelMissionCommand`, `CExecuteDecisionCommand`, `CSelectEventOptionCommand`,
+  `CWar`. Vtables in `globals.csv`.
+- **Events of other countries are messages** (`EVENTHAPPENOTHER`, `MAJOREVENTHAPPENOTHER`). `Event_Fire` opens
+  an event window for the target country's player only.
+- The dialog keeps a copy of the `CMessage` at `+0x6C`; the message's type is at message `+0x20`, dialog `+0x8C`.
+  Type `+0x30` selects the window (`interface/eu3dialog.gui`): 0 `DefaultPopup`, 1 `EndOfLandCombatPopup`,
+  2 `EndOfNavalCombatPopup`, 3 `ElectionResultPopup`, 4 `CombatStartPopup`. 0 and 4 use the dark
+  `SandboxFloaterBackground`.
+- Its buttons call the sender's handler (`+0x144`, this at `+0x148`) with the message; when that returns false
+  the dialog is marked closed (`+0x64` = 1). The handlers read are the "go to": they move the camera (idler
+  vt[0xB4]) or select a unit. `GuiOwner_UpdateDialogs` then deletes it on the next frame.
+- The text box `Header` ("The Foreign Ministry reports") is written once, when the dialog is shown (slot 13), so
+  the patch can add the seconds left to it.
+- With `icon = yes` the dialog belongs to a `CMessageIcon` and joins the list when the icon is clicked. **[I]**
+- **Patch** `notice_popup_seconds`: the per-frame CALL of `GuiOwner_UpdateDialogs` (`0x006550F6`, ECX = idler, one
+  stack argument, RET 4) is redirected, to mark popups of windows 0 and 4 closed after their time.
+
 ## Text input **[C]**
 
 The window procedure `App_WndProc` (`0x009DFC70`, through the stub `0x009E07F0`; class registered by

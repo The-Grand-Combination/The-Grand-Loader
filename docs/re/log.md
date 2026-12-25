@@ -1054,3 +1054,9 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Built:** Script Extender `has_empty_non_sea_adjacent_province`, a new trigger with the land test. The trigger
   factory hook of `province_flags` moved to `game/triggers.cpp`, shared (`se_trigger_factory`). Untested in game.
 - **Answered (from 2026-10-31):** the trigger tooltip's unnamed arguments are the scope and the depth.
+
+## 2026-12-25 — Message popups that close by themselves (`notice_popup_seconds`)
+
+- **Question:** which windows are the dark notices (diplomacy, events of other countries), and how are they closed?
+- **Answer:** `CMessageDialog<T>`, nine instances; events of other countries reach the player as messages, not as event windows. Setting `+0x64` is what the OK button does. → [systems/ui-console.md](systems/ui-console.md)
+- **Open:** not tested in game yet.

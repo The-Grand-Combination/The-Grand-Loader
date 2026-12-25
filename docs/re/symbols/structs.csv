@@ -549,3 +549,7 @@ CDistributionSetting,0x10,slider,i64,C,cp,0x8000 = 100%
 CDistributionSetting,0x20,country,CCountry*,C,cp,
 CDistributionSetting,0x30,fullCost,i64,C,cp,"money a day x1000 with the slider at 100%, 2^15 fixed point; rewritten daily by Country_PayBudget"
 ProvinceSource,0x2224,seaProvinces,u8[],C,cp,"by province id, 1 = sea (Map_IsSeaProvince)"
+CMessageDialog,0x64,closed,u8,C,cp,CEU3Dialog; 1 = deleted by GuiOwner_UpdateDialogs
+CMessageDialog,0x6C,message,CMessage,C,cp,copy
+CMessageDialog,0x8C,messageType,CMessageType*,C,cp,message +0x20
+CMessageType,0x30,window,u32,C,cp,"0 DefaultPopup, 1 land battle result, 2 naval, 3 election, 4 CombatStartPopup"
