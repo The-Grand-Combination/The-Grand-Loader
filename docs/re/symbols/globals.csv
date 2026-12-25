@@ -260,3 +260,12 @@ va,name,kind,conf,src,note
 0x00E2FDA0,CEmptyTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008CC100
 0x00E30660,CAnyNeighborProvinceTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008C6150
 0x00E2B404,CRandomEmptyNeighborProvinceEffect_vftable,vtable,C,cp,slot 11 = Execute 0x0088CF90
+0x00DF3264,CMessageDialog_CCountry_vftable,vtable,C,cp,"RTTI CMessageDialog<CCountry>; message popup, slots 1.. of CEU3Dialog"
+0x00DFC14C,CMessageDialog_CInGameIdler_vftable,vtable,C,cp,"RTTI CMessageDialog<CInGameIdler>; message popup, slots 1.. of CEU3Dialog"
+0x00DFDD94,CMessageDialog_CMessageHandler_vftable,vtable,C,cp,"RTTI CMessageDialog<CMessageHandler>; message popup, slots 1.. of CEU3Dialog"
+0x00DFFDCC,CMessageDialog_CEU3Idler_vftable,vtable,C,cp,"RTTI CMessageDialog<CEU3Idler>; message popup, slots 1.. of CEU3Dialog"
+0x00E024C4,CMessageDialog_CProvince_vftable,vtable,C,cp,"RTTI CMessageDialog<CProvince>; message popup, slots 1.. of CEU3Dialog"
+0x00E1236C,CMessageDialog_CCancelMissionCommand_vftable,vtable,C,cp,"RTTI CMessageDialog<CCancelMissionCommand>; message popup, slots 1.. of CEU3Dialog"
+0x00E332AC,CMessageDialog_CExecuteDecisionCommand_vftable,vtable,C,cp,"RTTI CMessageDialog<CExecuteDecisionCommand>; message popup, slots 1.. of CEU3Dialog"
+0x00E333FC,CMessageDialog_CSelectEventOptionCommand_vftable,vtable,C,cp,"RTTI CMessageDialog<CSelectEventOptionCommand>; message popup, slots 1.. of CEU3Dialog"
+0x00E35134,CMessageDialog_CWar_vftable,vtable,C,cp,"RTTI CMessageDialog<CWar>; message popup, slots 1.. of CEU3Dialog"

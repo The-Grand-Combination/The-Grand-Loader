@@ -192,3 +192,4 @@ se_direct_immigration_settle_c,0x00509ED8,E8 53 05 FB FF,call redirect,built,cp,
 se_direct_immigration_settle_d,0x00509F24,E8 07 05 FB FF,call redirect,built,cp,"Script Extender direct_immigration: the same, to the colonies, for what is left over"
 se_direct_immigration_colonial_origin,0x00958014,E8 17 C9 BD FF,call redirect,built,cp,"Script Extender direct_immigration: CALL Country_AddColonialMigrants: where each pop of a merged group comes from is noted"
 cp_migrant_culture,0x004BA9F7,8B 49 50 3B 4A 50,byte patch,built,cp,"fix_migrant_culture: third pass of Province_MergeArrivals compares the cultures (CMP ECX,EDX) instead of their groups, so arrivals never join another culture"
+cp_notice_popups,0x006550F6,E8 D5 30 FF FF,call,built,cp,"notice_popup_seconds: CALL GuiOwner_UpdateDialogs in CInGameIdler_Update (ECX = idler, one stack argument) redirected to close message popups by time"

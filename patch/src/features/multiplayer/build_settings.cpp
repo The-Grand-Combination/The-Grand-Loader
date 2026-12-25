@@ -13,7 +13,8 @@ const char* const kLocalKeys[] = {
     // Performance Patch
     "skip_network_wait", "engine_worker_threads", "background_sleep_ms", "mp_host_wait_days", "oos_notice",
     "borderless_fullscreen", "fix_edge_scroll", "edge_scroll_lock", "clipboard_paste", "save_last_ip",
-    "join_port", "chat_line_seconds", "compress_flag_cache", "share_flag_atlases", "oos_test_button",
+    "join_port", "chat_line_seconds", "notice_popup_seconds", "compress_flag_cache", "share_flag_atlases",
+    "oos_test_button",
     // Script Extender
     "building_map_mode", "vassal_map_color", "vassal_map_color_own", "event_background",
 };

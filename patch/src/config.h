@@ -65,6 +65,7 @@ struct Config {
     bool oos_notice = false;            // multiplayer: notice instead of dialog and pause when an out-of-sync
                                         // is recovered
     int chat_line_seconds = 60;  // interface: seconds before the oldest in-game chat line goes (vanilla 60)
+    int notice_popup_seconds = 0;  // interface: unpaused seconds before a message popup closes (0 = never)
 };
 
 // Reads the ini at `config_file`; unknown keys are ignored, missing keys keep their defaults.

@@ -59,6 +59,7 @@ Guards for crashes of the unpatched game; a game that would not have crashed is 
 | [`save_last_ip`](save-last-ip.md) | saves the join address to `settings.txt`, so the join dialog starts with it next time |
 | [`join_port`](join-port.md) | the join dialog accepts `address:port`, for tunnels like playit whose public port is not 1638 |
 | [`chat_line_seconds`](chat-line-seconds.md) | how long a chat line stays (vanilla 60 s), the "lagging behind" warning included |
+| [`notice_popup_seconds`](notice-popup-seconds.md) | message popups (diplomacy, events of other countries, battles that start) close after 30 s of unpaused game |
 
 ## Memory
 

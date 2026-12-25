@@ -49,6 +49,7 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"network_log", &Config::network_log, nullptr},
     {"oos_notice", &Config::oos_notice, nullptr},
     {"chat_line_seconds", nullptr, &Config::chat_line_seconds},
+    {"notice_popup_seconds", nullptr, &Config::notice_popup_seconds},
 };
 
 }  // namespace

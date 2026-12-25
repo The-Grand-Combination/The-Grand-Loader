@@ -959,3 +959,7 @@ va,name,conf,area,src,note
 0x004C3440,CProvinceGeography_ctor,I,map,cp,"land flag +0x2A = not in the sea table CMap+0x2224"
 0x004946B0,Map_IsSeaProvince,C,map,cp,"ECX = CMap*, EAX = province id: byte of the sea table at +0x2224; false below 0"
 0x0088D060,CRandomEmptyNeighborProvinceEffect_Tooltip,C,effects,cp,"slot 8, on the same RandomEmptyNeighbor_Collect list"
+0x006A8070,CMessage_CopyCtor,C,ui,cp,"ECX = source, (dest) RET 4; type at +0x20"
+0x0042D0E0,CMessageDialog_OnAgree,C,ui,cp,"ECX = dialog; shared by 8 of the 9 instances: +0xC4 = 0, calls the handler +0x144 (this +0x148) with the message +0x6C; false -> closed +0x64 = 1"
+0x0093EBC0,CMessageDialog_OnDecline,I,ui,cp,"as CMessageDialog_OnAgree with +0xC4 = 1"
+0x0054AF20,CEU3Idler_CreateMessageDialog,C,ui,cp,"popup factory of one sender: window by message type +0x30; siblings 0x0042C6E0, 0x00493C70, 0x004E9E30, 0x005AC200, 0x0072E6E0, 0x00907760, 0x00909890, 0x0093E5A0"
