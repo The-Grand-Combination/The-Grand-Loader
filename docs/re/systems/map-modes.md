@@ -312,10 +312,37 @@ Mechanisms that already exist:
 - **Selection tint**, the `CProvince+0xC` flag. It is real selection state: do not borrow it.
 - **Stripes** through the secondary colour. Infrastructure uses them for constructions.
 - **Dimming** with the 0.3 factor for provinces the player has not seen.
-- **Map-mode icons** through `FUN_00645A20` (recruitment, migration). **[I]**
+- **Arrows** through `MapView_AddArrow` (recruitment, migration): next section. **[C]**
 
 Not traced: the "pick a province" modes. Idler `+0x70` together with a click redirect through
 `CProvince+0x54` is a lead. **[?]**
+
+## Arrows
+
+Source: this repo's session of 2026-12-24. Until then `0x00645A20` and `0x006458D0` were listed here as icons
+and as a refresh.
+
+- An arrow is a `CUnitArrow` (0x164 bytes), the class of the arrows of moving units. Its look is an
+  `arrowType` of `interface/*.gfx` (vanilla: `arrows.gfx`), found by name in the table at renderer`+0x6BCF0`.
+  **[C]**
+- `MapView_AddArrow` (`0x00645A20`) takes the origin, a list of province ids and the type's name. With only the
+  destination in the list the arrow is straight; with a path it is a curve through each province. An unknown
+  type is not checked, so look it up first (`SpriteTypes_Find`, `0x005C2AD0`). **[C]**
+- The arrows of the map modes are in the vector at `mapView+0x3A48`. The recruitment handler (`0x0066CE70`:
+  `AutomationArrow`, `retreatArrow`) and the migration one (`0x0066DA90`: `attackArrow`, `stratArrow`) fill it;
+  every handler empties it first with `MapView_ClearArrows` (`0x006458D0`), which deletes them all. Unit arrows
+  are kept elsewhere and are not touched. **[C]**
+- The texture has two halves: the upper one is the arrow not yet travelled, the lower one the part travelled
+  (`CUnitArrow+0x160`; `MapView_AddArrow` leaves it at 0). `arrow.fx` returns the texture's own alpha and the
+  engine's alpha test only drops values under 8, so opacity is set in the texture. **[C]**
+- The map modes' arrows and the units' are in the same scene, `mapView+0x8F4`. `MapView_Draw` (`0x00645460`)
+  draws it only while the camera height (camera`+0x348`) is under 500, and under `CSettings+0xF8` only with
+  layer bit `0x20` of `CSettings+0xE8 & +0xEC`. So every arrow disappears when zoomed far out. **[C]**
+- An arrow belongs to its first province. Whether it is still drawn with that province off screen is not known.
+  **[?]**
+
+The Script Extender's `direct_immigration` draws its arrows this way: only while the vector is empty, and it
+clears the vector only while it holds exactly its own arrows.
 
 ## Hook sites
 

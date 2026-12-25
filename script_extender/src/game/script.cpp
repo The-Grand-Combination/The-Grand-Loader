@@ -103,10 +103,14 @@ std::string game_relative(const std::wstring& absolute) {
     while (!rel.empty() && (rel.front() == L'\\' || rel.front() == L'/')) {
         rel.erase(rel.begin());
     }
-    std::string out;
-    for (wchar_t c : rel) {
-        out += c == L'\\' ? '/' : static_cast<char>(c);
+    for (wchar_t& c : rel) {
+        c = c == L'\\' ? L'/' : c;
     }
+    // In the system code page, as the game's own paths.
+    int length = static_cast<int>(rel.size());
+    int n = WideCharToMultiByte(CP_ACP, 0, rel.c_str(), length, nullptr, 0, nullptr, nullptr);
+    std::string out(static_cast<size_t>(n > 0 ? n : 0), '\0');
+    WideCharToMultiByte(CP_ACP, 0, rel.c_str(), length, out.data(), n, nullptr, nullptr);
     return out;
 }
 

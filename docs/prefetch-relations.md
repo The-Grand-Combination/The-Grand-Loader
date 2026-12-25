@@ -22,7 +22,7 @@ country it will visit, so the cache misses overlap instead of happening one afte
 | market capacity `FUN_00522CF0` (from `Market_AddRealDemand`) | `0x00487483` | `+0x34` |
 | `CountryRelation_DailyPurge` (from `Country_DailyUpdate`) | `0x0050AC44` | `+0x20 +0x50 +0xA8` |
 | `FUN_0052FCD0` (from `Country_DailyUpdate`) | `0x0050B6B9` | `other+0x1580[self]` (two passes) |
-| `Country_PrePass` loop at `0x00508DA7`, tags without provinces (thunk shared with `skip_clean_resets`) | `0x0050861B` | `+0x2C +0x30` |
+| `Country_PrePass` loop at `0x00508DA7`, tags without provinces (thunk shared with `prefetch_pops`) | `0x0050861B` | `+0x2C +0x30` |
 
 The purge thunk also skips the purge of a relation whose six top-level fields (`+0x50 +0xA8 +0x2C +0x30
 +0x28 +0x20`) are all zero: the purge would do nothing for it. The country lists (with provinces, without,

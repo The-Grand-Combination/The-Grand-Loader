@@ -16,7 +16,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 if(MSVC)
-    add_compile_options(/W4 /permissive- /utf-8 /Zc:__cplusplus)
+    add_compile_options(/W4 /permissive- /utf-8 /Zc:__cplusplus /fp:precise)
     option(TGL_WARNINGS_AS_ERRORS "Fail the build on any warning" ON)
     if(TGL_WARNINGS_AS_ERRORS)
         add_compile_options(/WX)

@@ -130,7 +130,7 @@ one template, one vtable copy per keyword, and the vtable tells them apart in Ex
      the entry.
 3. **Build a template effect.** For your token, call the trampoline with the token of an existing
    effect whose value parse fits. For example `release_vassal` (`0x700`) takes `TAG`, `THIS` or `FROM`;
-   `set_country_flag` (`0x40B`) keeps any text as a `std::string` at `+0x20` (`change_flag`, [flags.md](flags.md)).
+   `set_country_flag` (`0x40B`) keeps any text as a `std::string` at `+0x20` (`change_flag`, [flags.md](flags.md); `change_country_name`, [country-names.md](country-names.md)).
    The factory allocates, appends and parses it as usual.
 4. **Swap the vtable.**
    - Read the new child from the block's tail (`*(*(block+0x0C))`), and check that it changed and
@@ -167,7 +167,7 @@ one template, one vtable copy per keyword, and the vtable tells them apart in Ex
 
 | id (`patch_sites.csv`) | site | what |
 |---|---|---|
-| `se_effect_factory` | `0x00876B30`, entry of `EffectBlock_AddChild` | one hook for every new effect (`game/effects.cpp`): the dismantle keywords build a `release_vassal` template, `change_flag` a `set_country_flag` one; each gets the plugin's vtable |
+| `se_effect_factory` | `0x00876B30`, entry of `EffectBlock_AddChild` | one hook for every new effect (`game/effects.cpp`): the dismantle keywords build a `release_vassal` template, `change_flag` and `change_country_name` a `set_country_flag` one; each gets the plugin's vtable |
 | `se_treaty_peace_execute` | `0x00E344F4`, `CPeaceAction` slot 32 | the work queued by the effect is taken after the peace |
 | `cp_add_province_modifier_tooltip` / `_execute`, `cp_add_country_modifier_tooltip` / `_execute`, `cp_remove_province_modifier_tooltip` / `_execute`, `cp_remove_country_modifier_tooltip` / `_execute` | slots 9 and 11 of the four modifier effects | `fix_missing_modifier`: a null modifier gives an empty tooltip and a skipped Execute |
 | `cp_clr_country_flag_slot`, `cp_clr_global_flag_slot` | slot 11 of `CClrCountryFlagEffect` / `CClrGlobalFlagEffect` | `cull_decision_checks` notices a cleared flag |

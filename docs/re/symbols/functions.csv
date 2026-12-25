@@ -17,7 +17,7 @@ va,name,conf,area,src,note
 0x0068F390,Vector_PushBackPtr,C,util,cp,"vector<T*>::push_back: EDI = vector {begin, end, capacity}, EAX = &value (may point into the vector), grows through 0x00A513F0; plain RET (corrected 2026-10-31: was Entity_RegisterSpatial)"
 0x00957EA0,Pop_MonthlyUpdate,I,pops,re,"called from Country_DailyUpdate when pop.id % month_length == day_of_month"
 0x004B9250,Pop_MergeEmpty,I,pops,re,merges a pop that reached size 0 into another of the same type
-0x004BA430,Migration_Distribute,I,pops,re,
+0x004BA430,Migration_Distribute,C,pops,cp,"thiscall (CProvince* destination; group, count) RET 8; adds to the arrivals at province+0x30C (0x278-byte pops), slaves taken along first; four CALLs in Country_DailyUpdate: 0x00509A78 and 0x00509ACD internal, 0x00509ED8 and 0x00509F24 colonial"
 0x0054B200,std_sort,I,util,re,MSVC std::sort instance used by migration
 0x0092E290,CountryRelation_DailyPurge,I,diplomacy,re,"called from Country_DailyUpdate for every pair (0x0050ABF0); purges relation lists +0x50/+0x2C/+0x30/+0x28/+0x20"
 0x00963D10,Pop_GetCountryWeight,C,pops,re,pure; result discarded in EventWindow_ctor
@@ -95,7 +95,7 @@ va,name,conf,area,src,note
 0x00820DF0,AI_ProcessPendingProposals,I,ai,re,"rolls and resolves pending proposals; type switch at 0x00820EBB (MOV EAX,[ESI]; MOV EDX,[EAX+0x20]); the chance is compared at 0x0082102B (CMP EAX,0x32)"
 0x00942540,CWarGoalDialog_Update,C,ui,cp,"CWarGoalDialog slot 1, per frame; calls 0x00940FB0 (was Command_CanExecute_A)"
 0x00947210,CPeaceDialog_Update,C,ui,cp,"CPeaceDialog slot 1, per frame: AgreeButton from DiplomaticAction_CanPerform, score = PeaceOffer_GetTotalCost, PEACE_WILL_(NOT_)ACCEPT from AI_EvaluatePeaceOffer; returns open (was Command_CanExecute_B)"
-0x00949C20,Command_CanExecute_C,I,ai,re,
+0x00949C20,CCrisisBackDownDialog_Update,C,ui,cp,"CCrisisBackDownDialog slot 1 (RTTI), per frame; rolls AI acceptance locally (was Command_CanExecute_C)"
 0x00859710,AI_ProcessResearch,C,tech,re,civilization gate at 0x00859755
 0x00859610,AI_UpdateResearch,I,tech,re,
 0x00569920,Tech_IsAvailable,C,tech,re,"date (+0x340), state, prerequisites; no civilization check"
@@ -141,6 +141,8 @@ va,name,conf,area,src,note
 0x004DD470,Goods_MultiplyClamp99999,I,economy,re,
 0x0047DB00,CGoodsPool_copy_ctor,I,economy,re,
 0x0041A160,PopTypeDb_ctor,I,pops,re,constructor of the lazily created DAT_0131BB34
+0x0096E0B0,PopTypeDb_Load,I,pops,cp,"reads pop_types.txt and poptypes/*.txt; registers the null type first, so the real types start at index 1"
+0x0096BBF0,CNullPopType_ctor,C,pops,cp,"ESI = this; name ""null_pop"", default sprite 1"
 0x00A7AED0,WorkerThread_Create,I,threads,re,CreateThread(WorkerThread_Entry)
 0x00A7B0C0,WorkerThread_Entry,I,threads,re,
 0x00A7B090,WorkerThread_Dispatch,C,threads,re,calls [this+0x18]->vt[1]
@@ -287,18 +289,18 @@ va,name,conf,area,src,note
 0x00651CE0,CInGameIdler_GetMapView,C,map,cp,idler vt[0x38]: [[idler+0x17E8]+0x124] (= g_mapView)
 0x006789E0,CInGameIdler_PushMapMode,C,map,cp,idler vt[0x174]; CStack<MAPMODE> at idler+0xBC8; no direct callers
 0x00678A40,CInGameIdler_PopMapMode,C,map,cp,idler vt[0x178]: pops and sets the mode; no direct callers
-0x00654530,CInGameIdler_ProcessMapDirty,C,map,cp,"per frame, ESI = idler: idler+0x24 -> int[22] dirty flag per mode; idler+0x74 flags 0x100/low nibble = recolour, 0x200 = upload only"
+0x00654530,CInGameIdler_ProcessMapDirty,C,map,cp,"per frame, ESI = idler: idler+0x24 -> int[22] dirty flag per mode; idler+0x74 flags 0x100/low nibble = recolour, 0x200 = upload only; one CALL, 0x006555E8"
 0x00648040,CInGameIdler_MarkMapDirty,C,map,cp,"EAX = idler, EDX = flags, stack = province id"
 0x0066C9F0,MapModeButton_Infrastructure,C,map,cp,"mapmode_6 handler, thiscall (idler), plain RET; sets mode 4, CSettings +0xF0 = 7, calls MapColor_Infrastructure at 0x0066CABE; return 0x00679AA2 when called by CInGameIdler_SetMapMode; the click sound (Sound_Get()->vt[0x60](str_click)) is skipped when idler+0xDB4 is already 4 (CMP [ESI+0xDB4],4; JZ)"
 0x008014D0,MapColor_Infrastructure,C,map,cp,"stdcall (CProvinceManager*), RET 4; railroad level gradient, red at max, khaki when not buildable, yellow stripe while building; factor k = 0.3 (kMapDim_f32) when g_mapDimFlagA and g_mapDimFlagB are set and [prov+0x5C]+0x360 < 1, else 1.0 (kOne_f32, also the alpha)"
 0x009B6DF0,CColor_ToARGB,C,render,cp,ECX = CColor* (floats r/g/b/a at +8..+0x14); returns A<<24|R<<16|G<<8|B
 0x00819830,MapRenderer_UploadProvinceColors,C,render,cp,"ECX = renderer ([mapView+0x3648]), EAX = mapView+0x20D8 (colour records)"
 0x00819860,MapRenderer_DrawProvinceColorTextures,C,render,cp,"ESI = renderer; two 256x256 lookup textures (primary, secondary), province i at (i&0xFF, 255-(i>>8)); selected provinces +0.1"
-0x006458D0,MapView_RefreshForMapMode,I,map,cp,stdcall (mapView)
+0x006458D0,MapView_ClearArrows,C,map,cp,"stdcall (mapView) RET 4: deletes every arrow of the list at mapView+0x3A48; called by every map mode handler and by the destructor (was MapView_RefreshForMapMode)"
 0x006442E0,MapView_ctor,C,map,cp,
 0x007EC640,CProvinceManager_ctor,C,map,cp,at mapView+0x20BC
 0x00495D50,CMap_ctor,C,map,cp,g_provinceSource; current map mode mirrored at +0x2AD8
-0x00645A20,MapView_AddMapModeIcon,I,map,cp,map-mode icons used by recruitment and migration
+0x00645A20,MapView_AddArrow,C,map,cp,"thiscall (CProvince* origin; mapView, list of province ids, std::string arrowType by value) RET 0x24: copies the list, puts the origin before it, Map_CreateArrow, progress 0, into mapView+0x3A48; the type is not checked (was MapView_AddMapModeIcon)"
 0x004AAFD0,CProvince_GetTooltip,C,ui,cp,"thiscall, ECX = CProvince+8, (out, ctx), RET 8; slots 0x00DFD344 / 0x00DFD2B4; switches on the map mode via jump table 0x004B1600 (infrastructure entry 0x004B1610 -> 0x004AE546, INFRA_LEVEL_HERE)"
 0x004B17F0,CProvince_OnClick,C,ui,cp,nothing mode-specific; marks the map dirty with 0x200
 0x00448740,String_Append,I,util,cp,"std::string::append, thiscall (string, ptr, len)"
@@ -329,6 +331,17 @@ va,name,conf,area,src,note
 0x0073CF00,CProvinceView_ctor,C,ui,cp,province_view; province at view+0x24; expand callback at view+0x7C
 0x00740050,CProvinceView_Update,C,ui,cp,"building rows: progress while building, else expand enabled by Province_CanExpandBuilding (call 0x0074356E)"
 0x007443D0,CProvinceView_OnTooltip,C,ui,cp,expand tooltip: Building_BuildExpandTooltip + PROVINCE_VIEW_BUILD_ALL_TOOLTIP unless one_per_state
+0x0073DA70,CProvinceView_Build,C,ui,cp,"stdcall (view) RET 4; finds the controls, binds the glues, tags every child ""province_view"" (0x0073DB57); called at 0x0073D2E7 and 0x0073DA5F"
+0x0073D9E0,CProvinceView_Reset,I,ui,cp,vtable slot 0; builds the window again (CALL 0x0073DA5F)
+0x0073D4E0,CProvinceView_Show,C,ui,cp,"ESI = view, plain RET; shows the window with every child, hides national_focus_window, updates"
+0x0073D5A0,CProvinceView_Hide,I,ui,cp,
+0x0073F300,CProvinceView_FrameUpdate,C,ui,cp,"stdcall (view) RET 4; once per frame while shown (0x006541B1) and at the end of Show (0x0073D58C); enables national_focus"
+0x00748550,CProvinceView_OnFocusClick,C,ui,cp,"toggles national_focus_window; opening hides province_buildings, province_statistics and the panel at view+0x2C"
+0x00748750,CProvinceView_CloseFocusWindow,C,ui,cp,"ECX = view; hides national_focus_window, then CProvinceView_Show"
+0x00748B20,CNationalFocusView_ctor,I,ui,cp,
+0x00748E10,CNationalFocusView_Fill,I,ui,cp,one button per focus
+0x00749970,CNationalFocusView_OnCancel,I,ui,cp,
+0x00749C80,CNationalFocusView_OnFocusClick,I,ui,cp,
 0x0073D6D0,CProvinceView_OnExpandClick,C,ui,cp,"thiscall (view, button), RET 4; Ctrl (input vt[0x30]) and not one_per_state -> every eligible province of the state; else one command without pre-check; Ctrl test at 0x0073D75E (8B 4B 1C 8B 11 8B 42 30 89 74 24 0C FF D0 84 C0, no relocations; then JZ 0x0073D85E; EBX = idler, ESI = building)"
 0x0074A030,CForeignProvince_OnExpandClick,C,ui,cp,"same as CProvinceView_OnExpandClick, province at this+0x134"
 0x006E45F0,FactoryView_OnExpandClick,C,ui,cp,Ctrl/Shift bulk factory expansion with a running money total
@@ -379,7 +392,7 @@ va,name,conf,area,src,note
 0x0041F170,Console_Event,C,ui,cp,"console ""event <id> [tag]"": looks the event up, builds the scope, EventWindow_ctor at 0x0041F54E, Window_Show"
 0x00466DE0,Event_GetPicture,C,events,cp,ESI = std::string out; copies event+0x184 (picture)
 0x009C4B50,TexturedSprite_ctor,C,ui,cp,"0x1AC-byte sprite with a texture from a file: (this, packed size, const std::string* path, sprite-type template, device); event pictures, news pictures, leader portraits, tech images (19 callers)"
-0x005C2AD0,SpriteTypes_Find,C,ui,cp,"EAX = table (g_renderDevice+0xA0), push const std::string* name; hash (h + c) * 61, chained buckets; returns the sprite type or 0. type->vt[0x48]() makes a sprite of it; a new sprite of a type is type->vt[0x48]() (the idiom at 0x00405B5A and seven more sites)"
+0x005C2AD0,SpriteTypes_Find,C,ui,cp,"EAX = table (g_renderDevice+0xA0), push const std::string* name; hash (h + c) * 61, chained buckets; returns the sprite type or 0. type->vt[0x48]() makes a sprite of it; a new sprite of a type is type->vt[0x48]() (the idiom at 0x00405B5A and seven more sites); the arrowType table is renderer+0x6BCF0 (renderer = idler vt[0x40])"
 0x009EF5B0,Button_SetSprite,C,ui,cp,"vt slot 0xE0 of CEU3Button / the base button; replaces +0xA0, deletes the old sprite (FUN_009963D0), copies position/frame/alpha and the element size to the new one"
 0x009C48D0,Icon_SetSprite,C,ui,cp,vt slot 0xE0 of the icon; as Button_SetSprite with the sprite at +0x94; used for the event picture
 0x009963D0,RenderList_RemoveAndDelete,I,ui,cp,ESI = list; removes the sprite from +0xB8 and +0xD8 and calls its vt[0x24](1)
@@ -683,6 +696,11 @@ va,name,conf,area,src,note
 0x009B5890,EditBox_dtor,C,ui,cp,"writes EditBox_vftable and the text widget's 0x00E39938 at +0x54, then frees +0x110 / +0x114"
 0x009B5C10,EditBox_Show,C,ui,cp,"EditBox_vftable slot 0x34 (as Button / Icon show): +0x4F = 1, (+0x110)->vt[0x34](), and (+0x114)->vt[0x34]() when +0x164"
 0x009B5C40,EditBox_Hide,C,ui,cp,"EditBox_vftable slot 0x38: +0x4F = 0, (+0x110) and (+0x114) vt[0x38]()"
+0x009A3B40,CGui_ProcessEvents,C,ui,cp,"key events (type 1) go first to the focused element (gui+0xA0) while it is visible (+0x4F), then to the windows; afterwards the element clicked last (+0x4C) takes the focus"
+0x009A46D0,CGui_SetFocus,C,ui,cp,"thiscall (element) RET 4: vt[0x54] on the old one, vt[0x50] on the new"
+0x009B6010,EditBox_OnEvent,C,ui,cp,"a key when visible and +0x164 (has the keyboard): inserts it and marks the event handled (+0x18)"
+0x009B66A0,EditBox_Focus,C,ui,cp,vt[0x50]: +0x164 = 1 and shows the cursor
+0x009B66C0,EditBox_Unfocus,C,ui,cp,vt[0x54]: +0x164 = 0 and hides the cursor
 0x009F5290,EditText_SetText,C,ui,cp,"text widget (editbox+0x54) vt[0x40], thiscall (const std::string*) RET 4: clears +0x18, +0x38 = 0, +0xB5 = 1, then vt[0x54](text); JoinIpDialog_Open fills 'edit' with it"
 0x009F5950,EditText_GetText,C,ui,cp,"text widget vt[0x4C], thiscall (std::string* out) RET 4 -> out: a copy of +0x18; JoinIpDialog_OnJoin and the ledger's search_edit read it"
 0x00513A90,Country_SetGovernment,I,country,cp,the receiver takes the actor's government type in WarGoal_Execute (po_install_communist_gov_type 0x975); 14 callers
@@ -782,14 +800,13 @@ va,name,conf,area,src,note
 0x008687E0,Lua_GetAIRand,C,ai,cp,Lua binding of the world RNG (world+0xB4); unused
 0x009AEB90,SessionManager_Start,I,network,cp,creates the client or server from a request passed by value
 0x00954A40,Pop_ctor,I,pops,cp,pop constructor (behind CNullPop 0x01258A10): the only MT draw (Rng_Next) and most other writes reachable from the daily event scan's triggers
-0x00485390,FUN_00485390,?,economy,cp,"per-pop artisan/needs helper under Market_UpdateCountryPops (1.7 ms/day own, sampled 1837); hottest sample 0x004853D7 right after [pop+0x1B4]"
 0x004B9C60,FUN_004B9C60,?,tick,cp,"DayTick's province pop pass, CALL at 0x00685B09; walks pops through +0x27C; 1.3 ms/day, 89 % at 0x004B9C9B (cp_prefetch_pops_daytick)"
 0x00522CF0,FUN_00522CF0,?,economy,cp,"CALL at 0x00487483 in Market_AddRealDemand; walks the living countries (world+0xADC) and reads relation +0x34 of each; 5.6 ms/day, 90 % at 0x00522E27 (cp_prefetch_market)"
 0x0052FCD0,FUN_0052FCD0,?,tick,cp,"stdcall (country, 0) RET 8, once per country from Country_DailyUpdate at 0x0050B6B9: for every country of world+0xADC with provinces other than self reads other+0x1580[self] (8 bytes); 1.9 ms/day, 48 % at 0x00530388 (cp_prefetch_pair_array)"
 0x0095A5F0,Pop_AddMoney,C,pops,cp,"EAX = pop, ESI = income category, stack i64 amount (2^15), RET 8, returns EAX = pop: money +0x180 (saturating), category +0x1D8 + 8 x cat, day income +0x218; no modifier. 15 callers: 7 income calls after PopIncome_Tax, the rest transfers (bank, merges, needs, money effect). 2.1 ms/day sampled (1837); 46 % at 0x0095A66D"
 0x0095EB00,FUN_0095EB00,?,economy,cp,"market distribution per pop, ESI = pop, CALL at 0x00481860 in ProcessMarketAndGoodsDistribution (next pop in EAX); 1.4 ms/day, 90 % at 0x0095EB63 on pop +0x11C (cp_prefetch_pops_distribution)"
 0x009E6C10,FUN_009E6C10,?,util,cp,"flag trie lookup (has_country_flag): 2.2 ms/day, 67 % at 0x009E6C2F on the trie node; mostly decision triggers, already culled"
-0x0051FD10,FUN_0051FD10,?,tick,cp,"stdcall (country) RET 4, CALL at 0x0050861B in Country_PrePass: resets country+0x1514 (goods x 0x18-byte entries, count from DAT_012587F0) and country+0x14F4 (types x rows of goods, count from g_buildingDb 0x0125CE80) to the constant pair at DAT_013F3688/+4, resizing first when the sizes differ; stores at 0x0051FEA4..; skipped by skip_clean_resets when the tables already hold the constant (cp_prepass_reset)"
+0x0051FD10,FUN_0051FD10,?,tick,cp,"stdcall (country) RET 4, CALL at 0x0050861B in Country_PrePass: resets country+0x1514 (goods x 0x18-byte entries, count from DAT_012587F0) and country+0x14F4 (types x rows of goods, count from g_buildingDb 0x0125CE80) to the constant pair at DAT_013F3688/+4, resizing first when the sizes differ; stores at 0x0051FEA4..; the tables already hold the constant in practice; its call site carries prefetches (cp_prepass_reset)"
 0x008EEC40,Country_IsSecondaryPower,C,country,cp,"civilized (+0x12D0), not a great power, and rank (+0x1404) up to *(g_economyDefines+0x40)+0x50 / 1000"
 0x0063F870,Camera_Update,C,ui,cp,"ESI = map view, EDI = mouse, fifth stack argument = edge-scroll flag; CInGameIdler_Update calls it at 0x00656275 (flag 1, active window; cp_edge_scroll_camera) and 0x00656321 (flag 0)"
 0x0099C370,FUN_0099C370,?,render,cp,"device-lost handler (exclusive fullscreen): TestCooperativeLevel, Sleep(1000) at 0x0099C3D5 on the first failure, on DEVICENOTRESET releases the tracked resource lists, Resets and restores them; a failed Reset retries every frame"
@@ -845,10 +862,10 @@ va,name,conf,area,src,note
 0x0095A6A0,Pop_AddWorkingCash,C,pops,cp,"ESI = pop, EDI = income category, stack i64 amount, RET 8: amount x (1000 + province+0x9C modifier 87/88/89 by strata) / 1000 into pop +0x188 (artisan input budget), +0x1D8 + 8 x cat, +0x218; the only reader of the income modifiers; 4 callers (Artisan_Produce x3, Market_PostProcess)"
 0x00439780,PopIncome_Tax,C,economy,cp,"(pop, i64 gross) ESI = strata tax ledger (+8 country, +0x10 rate), EDI = i64* out: tax = gross x (tax_efficiency (modifier 21) + define + country+0xBCC+0xD8) x rate; books it; the caller pays gross - tax through Pop_AddMoney. 7 callers"
 0x00483AA0,Artisan_Produce,I,economy,cp,"(?, ?, pop, bool, bool): an artisan's inputs: pays from +0x188, refills it from bank (+0x250, FUN_004D1CD0) and money (+0x180) through Pop_AddMoney(-x) + Pop_AddWorkingCash(+x); called from Market_UpdateCountryPops"
-0x00485390,Pop_BuyNeeds,I,economy,cp,"EAX = pop, param need level 0 life / 1 everyday / 2 luxury: bank withdrawal (category 6) and spending (category 0) through Pop_AddMoney"
+0x00485390,Pop_BuyNeeds,I,economy,cp,"EAX = pop, param need level 0 life / 1 everyday / 2 luxury: bank withdrawal (category 6) and spending (category 0) through Pop_AddMoney; under Market_UpdateCountryPops, 1.7 ms/day own (sampled 1837), hottest sample 0x004853D7 right after [pop+0x1B4]"
 0x004CFE20,PopType_PayInCountry,I,economy,cp,"EAX = source: spreads an amount over the pops of one type in the provinces of a list by size, taxed (PopIncome_Tax), category 2; from FUN_004C1200 (Market_PostProcess) and FUN_004F4B30"
 0x004EF240,PopType_PayInCountry2,I,economy,cp,"same shape as PopType_PayInCountry (taxed, category 2); from FUN_004C1200 and FUN_004F4B30 under Market_PostProcess"
-0x0050B9B0,Country_PaySocialSpending,I,economy,cp,"from Country_PrePass: per pop type and province, taxed pay through Pop_AddMoney: by size (category 2, pensions I) and by unemployed size (category 1, unemployment benefit I)"
+0x0050B9B0,Country_PayBudget,C,economy,cp,"from Country_PrePass: costs of the four spendings (CCountry+0x1234), charged with slot 6 of each, then paid to the pops through Pop_AddMoney: by size (category 2) and by unemployed size (category 1, unemployment benefit I)"
 0x004B2610,Province_RecalcModifiers,C,provinces,cp,"EDI = province: rebuilds the modifier sum at province+0x9C (i64 per definition) from terrain, climate, crime, buildings, static and province modifiers; no country modifier"
 0x00449120,ModifierDefinitions_Init,C,loading,cp,"fills g_modifierDefinitions once (126 CModifierDefinition, MODIFIER_NONE first): the position is the index into every modifier sum (rich_income_modifier 87, middle 88, poor 89, rich_vote 33, tax_efficiency 21)"
 0x00449070,CModifierDefinition_ctor,C,loading,cp,"(this, token id, ...) vtable 0x00DF98D0, +0x20 token id, +0x24 name string, +0x28/+0x29 display flags"
@@ -885,3 +902,45 @@ va,name,conf,area,src,note
 0x007E06F0,FlagOwner_ctor,I,flags,cp,"fills the flag fields (+0x6BD6C.., +0x6BDAC CTernary<int>) and sets g_flagOwner = this"
 0x0049E870,Map_ParsePositionsProvince,C,map,cp,"one positions.txt province block: building_position entries until naval_base; samples the province pixel map at its point (four offsets (+1,0) (0,+1) (-1,0) (0,-1) applied cumulatively, so only the original point counts); water -> new CPort at province+0x158 and province+0xDC = sea province; no naval_base or a land pixel -> no port"
 0x008255A0,AI_UnitPortSeaZone,I,ai,cp,"thiscall (ECX = unit), RET 0xC; for a unit in a land province (geography+0x2A) reads province+0x158 (CPort) +0x18 with no null check (crash at 0x008256B5 when the province has no port); from FUN_00822C70, FUN_008230A0, FUN_00823890, FUN_00823E70"
+0x0055DD40,Country_GetName,C,ui,cp,"EAX = country ref {tag, index}, ESI = out std::string (uninitialised), returns out: Country_NameByIndex; 394 calls; plain RET"
+0x0055C8A0,Country_NameByIndex,C,ui,cp,"EAX = out, cdecl (tag, index) -> out: Country_NameForGovernment with the country's government, or Country_RegionName for an index past g_tableCountries; entry 55 8B EC 51 56 (se_change_country_name)"
+0x0055C910,Country_NameForGovernment,C,ui,cp,"ECX = out, cdecl (government index, tag, index) -> out: a copy of g_countryNames[government][index]; also called directly at 0x006CE381 and 0x006DE6D4; entry 55 8B EC 6A FF"
+0x0055DD70,Country_GetAdjective,C,ui,cp,"EAX = country ref {tag, index}, ECX = out -> out: Country_AdjectiveByIndex; 30 calls; plain RET"
+0x0055CA60,Country_AdjectiveByIndex,C,ui,cp,"ESI = out, cdecl (tag, index) -> out: a copy of g_countryAdjectives[government][index]; one caller; entry 55 8B EC 6A FF"
+0x0055CBD0,Country_RegionName,I,ui,cp,"EAX = country+0x15EC, ESI = out, cdecl (tag, index) -> out: the name of a country past the tables, from the text REGION"
+0x0055A790,CountryDatabase_Load,I,loading,cp,"""countrydatabase.cpp""; also sizes and fills g_countryNames and g_countryAdjectives, one row per government"
+0x00958DF0,Pop_DailyChances,C,pops,cp,"EAX = pop; from Pops_ProcessRange when its turn of the month comes; needs, con and mil, then the counts promoted +0x190, demoted +0x194, internal migrants +0x1A0, colonial +0x1A4, emigrants +0x1A8. Runs on worker threads"
+0x00685780,Pops_ProcessRange,I,pops,cp,body of the parallel loop over provinces: Pop_DailyChances for the pops whose id % n is today
+0x00963E50,Pop_InternalMigrants,C,pops,cp,"EDI = pop, EDX = scope; migration_chance (table +0x1C, result loaded at 0x00963E72) x (1 + immigrant_push) x size x IMMIGRATION_SCALE; 0 below 0"
+0x00963FA0,Pop_Emigrants,C,pops,cp,"(pop), EDX = scope; emigration_chance (table +0x13C, result loaded at 0x00963FC7), the same"
+0x00964150,Pop_ColonialMigrants,C,pops,cp,"stdcall (pop, scope) RET 8; colonialmigration_chance (table +0x10C, result loaded at 0x009641C1); none without colonies, x (1 + country technology +0x29C)"
+0x00534810,Country_AddInternalMigrants,C,pops,cp,"(country, pop, count): into the temporary pops at country+0x34; also for the arrivals from another country"
+0x00534930,Country_AddColonialMigrants,C,pops,cp,"(country, pop, count): into country+0x44, merged by type, culture and religion"
+0x0095ACA0,Pop_ConversionAmount,C,pops,cp,table +0xAC (conversion_chance)
+0x0095AD40,Pop_AssimilationAmount,C,pops,cp,"table +0xDC (assimilation_chance); /10 at home and /100 in colonies for cultures that are not overseas, /100 where the culture has a core"
+0x0050B8F0,Country_UpdateNationalFocuses,C,country,cp,"ESI = country; (primary + accepted pops) / NATIONAL_FOCUS_DIVIDER, at least 1, at most max_national_focus -> +0x1480 (fixed point), +0x1488 (count)"
+0x00532C90,Country_AdministrativeEfficiency,C,economy,cp,"stdcall (country, i64* out): bureaucrats / (MAX_BUREAUCRACY_PERCENTAGE + levels x INCREMENT), at most 1; EBX = country, levels in EAX at 0x00532E29"
+0x00532EA0,Country_NeededBureaucrats,C,economy,cp,"stdcall (country, i64* out) RET 8: the share alone; levels in EAX at 0x00532F0D"
+0x00532F60,Country_EfficiencyTooltip,C,ui,cp,"stdcall (country, std::string* out) RET 8; one line per reform with administrative_multiplier; from the budget view"
+0x004A2F70,CultureDb_Find,C,loading,cp,"EAX = g_cultureDb, (const std::string* name) -> CCulture* or 0"
+0x004B8D30,Province_CreatePop,I,pops,cp,"(province, type): appends an empty pop to the type list"
+0x00645460,MapView_Draw,C,render,cp,"EDI = mapView, (camera, ?): draws the scenes by camera height (+0x348): units and arrows (+0x8F4) under 500, by layer bit 0x20 under CSettings+0xF8"
+0x0099A480,Renderer_DrawScene,I,render,cp,"EAX = scene, ESI = renderer; also counts frames per second"
+0x0066E3C0,Map_CreateArrow,C,map,cp,"stdcall (idler, list of province ids, std::string* arrowType, scene = mapView+0x8F4): points from the unit positions of the provinces, new CUnitArrow, registered under the first province; one caller"
+0x00817BB0,CUnitArrow_ctor,C,map,cp,"ECX = arrow type, (this 0x164 bytes, renderer, scene, mapView, points, flag); builds the mesh"
+0x00818390,CUnitArrow_BuildMesh,C,map,cp,"stdcall (this, flag): Catmull-Rom through the points, 20 steps per segment"
+0x008180D0,CUnitArrow_Draw,C,render,cp,"arrow.fx: WorldViewProjectionMatrix, CurrentProgress (+0x160), tex0 = the texture of the type; drawn twice for the map's wrap"
+0x009962F0,Scene_DeleteEntity,I,render,cp,"ESI = entity, (scene): hides it, takes it out of its scene, vt[0x24](1)"
+0x005D4540,Unit_CreateMoveArrows,I,map,cp,"the arrows of a moving unit: moveArrow, or retreatArrow; same class, its own list"
+0x005B8840,Path_Find,I,map,cp,"stdcall (CSafePathFind*, CProvince* from, CProvince* to, list out) RET 0x10, AL = found; the paths of the migration map mode's arrows"
+0x005345A0,Pop_MoveInto,C,pops,cp,"EAX = source, (country, target, count, colonial) RET 0x10; an empty target takes the source's culture, religion and so on; target+0x64 = source+0x64"
+0x00955F20,Pop_SetProvince,I,pops,cp,"ESI = pop, (CProvince*): moves its money between the state banks and stores +0x64"
+0x00654120,CInGameIdler_UpdateSelection,I,ui,cp,"ESI = idler; the selected unit bars, and CProvinceView_FrameUpdate while that view is shown"
+0x0055CE50,StringMap_FindOrInsert,C,engine,cp,"std::map<std::string, std::string> operator[]: ECX = map, (const std::string* key) RET 4 -> the value at node+0x28; a missing key is inserted, empty. Country_NameForGovernment uses it on g_countryNamesByTag, Country_AdjectiveByIndex on g_countryAdjectivesByTag"
+0x004BA780,Province_MergeArrivals,C,pops,cp,"(CProvince*) RET 4, from DayTick 0x00685F53: adds each pop of province+0x30C to a pop of the province and empties it; three passes (type, culture, religion / strata, culture / type, culture group), else a new pop through 0x004B8D30; then Pop_MergeEmpty"
+0x00964370,Pop_Absorb,C,pops,cp,"EDI = pop, (other, bool migrated) RET 8: adds the size of the other pop; the culture of EDI stays"
+0x009B6400,EditBox_Redraw,C,ui,cp,"stdcall (edit box) RET 4: gives the text of the widget at +0x54 to the text element at +0x110; the key handler calls it, and whoever uses EditText_SetText must (22 callers)"
+0x009B6160,EditBox_FrameUpdate,C,ui,cp,"slot 6: blinks the cursor and places it: position +0x15C + border +0x150 + cursor offset +0x184 + the end of the text + 3 px"
+0x00437130,DistributionSetting_Pay,C,economy,cp,"slot 6, thiscall (this, i64* paid, i64 cost, category, 0) RET 0x14: cost x slider / 1000 through Country_SpendMoney; share paid -> +0x08"
+0x00438160,AdministrationSettings_Name,C,ui,cp,"slot 11 of CAdministrationSettings (vtable 0x00DF8014), thiscall (this, std::string* out) RET 4: DIST_ADMINISTRATION, the title of the slider's tooltip"
+0x00437850,DistributionSetting_LimitText,C,ui,cp,"thiscall (this, texts* out of 0x5C bytes) RET 4: name of the modifier (+0x48) that caps the slider, in the std::string at +0; from the budget view"

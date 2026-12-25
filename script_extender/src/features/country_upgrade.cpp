@@ -6,6 +6,7 @@
 #include <string>
 
 #include "game/buildings.h"
+#include "game/gui.h"
 #include "game/localisation.h"
 #include "game/objects.h"
 #include "hooks/memory.h"
@@ -36,10 +37,6 @@ constexpr uint32_t kExpandClick = 0x0073D6D0;  // CProvinceView_OnExpandClick, t
 constexpr unsigned char kExpandClickEntry[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
 constexpr uint32_t kTooltipLocalize = 0x00747956;  // CALL Localize with PROVINCE_VIEW_BUILD_ALL_TOOLTIP
 
-// CInGameIdler: +0x1C input (vt[0x30] Ctrl held, vt[0x28] Shift held)
-constexpr uint32_t kIdlerInput = 0x1C;
-constexpr uint32_t kInputCtrl = 0x30;
-constexpr uint32_t kInputShift = 0x28;
 constexpr uint32_t kButtonRow = 0x80;            // expand button vt[0x80]: row = province-building index
 // CBuilding, CProvince, CCountry
 
@@ -49,7 +46,6 @@ constexpr const char* kBuildCountryKey = "SE_PROVINCE_VIEW_BUILD_COUNTRY_TOOLTIP
 uintptr_t g_trampoline = 0;  // CProvinceView_OnExpandClick minus its replaced entry
 bool g_handled = false;      // set by on_expand_click for the thunk; main thread only
 
-using BoolMethod = bool(__fastcall*)(uintptr_t self, void*);
 using IntMethod = int(__fastcall*)(uintptr_t self, void*);
 
 template <class Fn>
@@ -60,7 +56,7 @@ Fn method(uintptr_t object, uint32_t slot) {
 // Every province of the player's country where `building` can be expanded, in province-id order, while
 // the treasury covers the running total; one per state for a one_per_state building.
 void expand_in_country(uintptr_t building) {
-    int player = read<int>(game::world() + game::kWorldPlayerIndex);
+    int player = game::player_index();
     uintptr_t country = game::country(player);
     if (!country) {
         return;
@@ -95,10 +91,7 @@ void expand_in_country(uintptr_t building) {
 // Pre-hook body: true when Ctrl+Shift handled the click.
 bool __stdcall on_expand_click(uintptr_t view, uintptr_t button) {
     (void)view;
-    uintptr_t idler = read<uintptr_t>(game::world() + game::kWorldIdler);
-    uintptr_t input = idler ? read<uintptr_t>(idler + kIdlerInput) : 0;
-    if (!input || !method<BoolMethod>(input, kInputCtrl)(input, nullptr) ||
-        !method<BoolMethod>(input, kInputShift)(input, nullptr)) {
+    if (!game::ctrl_held() || !game::shift_held()) {
         return false;
     }
     Range buildings = game::province_buildings();

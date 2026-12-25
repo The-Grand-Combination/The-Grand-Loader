@@ -1,4 +1,4 @@
-| `plugin_name` | `<name>`, the DLL file stem |# Writing a plugin for The Grand Loader
+# Writing a plugin for The Grand Loader
 
 The loader (`dinput8.dll`) loads any number of plugins. A plugin is a 32-bit Windows DLL with one
 export; it gets a small host API and patches the game from there.
@@ -28,7 +28,7 @@ int TGL_PluginInit(const TGL_HostApi* host);   // exported, C linkage; return 0 
 | field | |
 |---|---|
 | `api_version`, `struct_size` | check `api_version == TGL_PLUGIN_API_VERSION` (or at least the fields you use) |
-| `plugin_name` | `<name>` |
+| `plugin_name` | `<name>`, the DLL file stem |
 | `game_dir`, `config_file`, `plugin_dir` | absolute paths (wide strings, no trailing separator) |
 | `exe_base`, `exe_size` | where `v2game.exe` is loaded and how large it is |
 | `log(host, message)` | one line in `the_grand_loader.log`, tagged with your plugin name |

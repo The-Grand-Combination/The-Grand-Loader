@@ -43,8 +43,6 @@ constexpr unsigned char kSwitchBytes[] = {0x74, 0x28};  // JZ 0x0095A6DB (strata
 constexpr unsigned char kSwitchPatch[] = {0xEB, 0x3C};  // JMP 0x0095A6EF
 
 constexpr uint32_t kPopProvince = 0x64;
-constexpr uint32_t kPopType = 0x68;
-constexpr uint32_t kPopTypeStrata = 0x3C;  // 0 poor, 1 middle, 2 rich
 constexpr uint32_t kRichIncome = 87;  // then middle 88, poor 89
 
 uintptr_t g_add_money = 0;
@@ -58,7 +56,7 @@ void __stdcall scale_income(uintptr_t pop, int64_t* amount) {
     if (*amount <= 0) {
         return;
     }
-    int strata = read<int>(read<uintptr_t>(pop + kPopType) + kPopTypeStrata);
+    int strata = read<int>(read<uintptr_t>(pop + game::kPopType) + game::kPopTypeStrata);
     uintptr_t province = read<uintptr_t>(pop + kPopProvince);
     if (strata < 0 || strata > 2 || !province) {
         return;

@@ -71,6 +71,8 @@ docs/re/
 | [network.md](systems/network.md) | ENet session, the per-frame network wait, ports 1638/1633, connection requests, tunnels |
 | [multiplayer.md](systems/multiplayer.md) | command flow, what the OOS check compares, the built-in RNG realign, join in progress, RNG instances |
 | [flags.md](systems/flags.md) | flag atlases, the uncompressed managed textures, `compress_flag_cache` |
+| [migration.md](systems/migration.md) | how pops leave and settle, administrative efficiency, number of national focuses, `direct_immigration` |
+| [country-names.md](systems/country-names.md) | where country names and adjectives come from, `change_country_name` |
 | [crashes.md](systems/crashes.md) | crashes of the unpatched game and of the patch, their causes and guards |
 
 ## Conventions

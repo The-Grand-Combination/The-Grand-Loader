@@ -45,6 +45,15 @@ struct CountryLists {
     bool dirty = true;
 };
 
+// What one AI loop reads: a copy of the manager and of the lists it points at. An effect the loop executes can
+// change a government, which runs AI_DiplomacyUpdate again inside it, for that country or another, and a
+// flag cleared meanwhile rebuilds g_lists: the outer loop reads its bounds on every iteration.
+struct ManagerCopy {
+    alignas(16) uint8_t bytes[kManagerSize];
+    std::vector<uintptr_t> a;
+    std::vector<uintptr_t> b;
+};
+
 // Cull statistics since load (exact).
 struct CullStats {
     uint64_t list_builds = 0;
@@ -78,7 +87,7 @@ extern ReportWindow g_window;
 std::string decision_name(uintptr_t decision);
 bool lists_stale(const CountryLists& lists, size_t country, int32_t day);
 void build_lists(size_t country, int32_t day);
-void set_fake_list(uint32_t offset, const std::vector<uintptr_t>& list);
+void set_list(ManagerCopy& manager, uint32_t offset, const std::vector<uintptr_t>& list);
 double ms(uint64_t ticks);
 
 // decision_parallel.cpp
@@ -87,7 +96,7 @@ bool parallel_enabled();
 void parallel_reset();
 // Called from the AI_DecisionUpdate hook with the country's copy of the manager in place: points it at
 // the batch result (mode 1) or compares the batch with a serial evaluation (mode 2).
-void parallel_serve(uint32_t country, uintptr_t ai);
+void parallel_serve(ManagerCopy& manager, uint32_t country, uintptr_t ai);
 void log_parallel_summary(int32_t last_day);
 void parallel_frame_begin(void* queue_ref);
 void parallel_frame_end();

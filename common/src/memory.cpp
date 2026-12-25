@@ -45,7 +45,8 @@ bool readable(const void* p, size_t size) {
 }
 
 bool expect_bytes(uintptr_t at, const void* expected, size_t size) {
-    return std::memcmp(reinterpret_cast<const void*>(at), expected, size) == 0;
+    return readable(reinterpret_cast<const void*>(at), size) &&
+           std::memcmp(reinterpret_cast<const void*>(at), expected, size) == 0;
 }
 
 bool write_bytes(uintptr_t at, const void* src, size_t size) {
@@ -74,7 +75,8 @@ void encode_rel32(unsigned char opcode, uintptr_t site, uintptr_t target, unsign
 }
 
 uintptr_t call_target(uintptr_t site) {
-    if (*reinterpret_cast<const unsigned char*>(site) != kCall) {
+    if (!readable(reinterpret_cast<const void*>(site), kRel32Size) ||
+        *reinterpret_cast<const unsigned char*>(site) != kCall) {
         return 0;
     }
     int32_t rel;

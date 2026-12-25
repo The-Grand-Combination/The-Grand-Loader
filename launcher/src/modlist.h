@@ -13,9 +13,9 @@ struct PluginEntry {
     std::wstring mod_file;     // the .mod file that declared it, as given on the command line
 };
 
-// Every `load = "<path>"` line of the .mod files given with -mod= on the command line, in that order.
+// Every `load = "<path>"` line of the .mod files given with -mod= on `command_line`, in that order.
 // The path is relative to mod\ (relative to the game folder when it starts with mod/). A DLL declared
 // by several mods is listed once, at its first declaration.
-std::vector<PluginEntry> discover_plugins(const std::wstring& game_dir);
+std::vector<PluginEntry> discover_plugins(const std::wstring& game_dir, const std::wstring& command_line);
 
 }  // namespace tgl

@@ -18,6 +18,12 @@ struct Config {
     // `background = "name"` in an event body: gfx/pictures/events/backgrounds/name
     bool event_background = false;
     bool change_flag = false;  // effect `change_flag = "path"`: the country draws gfx/flags/extra/path.tga
+    bool change_country_name = false;  // effect `change_country_name = KEY`: named by KEY and KEY_ADJ
+    // the "Direct Immigration" button and window of the province view, when the mod's .gui has them
+    bool direct_immigration = false;
+    // direct_immigration: percent each choice in force adds to the administration spending (0 = no cost)
+    int direct_immigration_admin = 0;
+    bool direct_immigration_log = false;  // direct_immigration: log what opens, every option clicked and every order
     bool vassal_map_color = false;   // political map: substates and puppets in a shade of their overlord
     int vassal_map_color_own = 30;   // percent of the vassal's own colour in that shade (0-100)
     bool treaty = false;             // peacetime treaties: CBs with `is_treaty_cb = yes` as terms, plus money

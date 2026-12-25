@@ -119,6 +119,11 @@ field in a test, so the refusal most likely covers Ctrl **[I]**. The pump calls 
 through the import slot `0x00C8A310` (`0x009DF308`, `0x009DF6A9`). `clipboard_paste` posts the clipboard
 text as `WM_CHAR` once Ctrl is up.
 
+**In a game window:** `CGui_ProcessEvents` (`0x009A3B40`) gives a key to the focused element (`gui+0xA0`)
+first, while it is visible, and to the windows and their shortcuts only when that one does not take it. So
+typing in an edit box does not fire shortcuts, and a hidden one does not hold the keyboard. A click gives an
+edit box the focus (`EditBox_Focus` `0x009B66A0`, `EditBox_Unfocus` `0x009B66C0`).
+
 ## Join dialog and settings **[C]**
 
 - `JoinIpDialog_Open` (`0x00766B80`, title `JOIN_IP_TITLE`) fills the `edit` box with the `lasthost`

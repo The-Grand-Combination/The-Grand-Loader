@@ -4,12 +4,16 @@
 #include <cstring>
 #include <string>
 
+#include "tgl/support/game_string.h"
+
 #include "game/offsets.h"
 #include "hooks/memory.h"
 
 // Reading game objects. Layouts and addresses: docs/re/symbols (structs.csv, globals.csv).
 
 namespace se::game {
+
+using tgl::GameString;
 
 constexpr uint32_t kWorld = 0x012588E8;           // g_world
 constexpr uint32_t kBuildingDb = 0x0125CE80;      // g_buildingDb
@@ -23,6 +27,17 @@ T read(uintptr_t at) {
     return *reinterpret_cast<const T*>(at);
 }
 
+// A function of the exe at listing VA `va`, and a virtual method of a game object (`slot` in bytes).
+template <class T>
+T fn(uint32_t va) {
+    return reinterpret_cast<T>(hooks::exe_va(va));
+}
+
+template <class T>
+T vt(uintptr_t object, uint32_t slot) {
+    return read<T>(read<uintptr_t>(object) + slot);
+}
+
 // A game vector of pointers (begin, end).
 struct Range {
     uintptr_t* begin;
@@ -33,6 +48,15 @@ struct Range {
 inline Range vector_at(uintptr_t at) { return {read<uintptr_t*>(at), read<uintptr_t*>(at + 4)}; }
 
 inline uintptr_t world() { return read<uintptr_t>(hooks::exe_va(kWorld)); }
+
+// The local player's country index. Differs between machines: display and orders only, never the simulation.
+inline int player_index() { return read<int>(world() + kWorldPlayerIndex); }
+
+// The countries' indices are 1 to country_count() - 1; 0 before the game data is loaded.
+inline int country_count() {
+    uintptr_t manager = read<uintptr_t>(hooks::exe_va(kCountryManager));
+    return manager ? read<int>(manager) : 0;
+}
 
 inline uintptr_t country(int index) {
     uintptr_t countries = read<uintptr_t>(read<uintptr_t>(hooks::exe_va(kCountryManager)) + 4);
@@ -48,38 +72,6 @@ inline Range province_buildings() {
     uintptr_t db = read<uintptr_t>(hooks::exe_va(kBuildingDb));
     return db ? vector_at(db + kDbProvinceBuildings) : Range{nullptr, nullptr};
 }
-
-// VS2010 std::string as the game lays it out: inline below 16 characters, else by pointer; 0x1C bytes.
-// Built here only for the game to read; never handed to the game to destroy.
-struct GameString {
-    union {
-        char buf[16];
-        const char* ptr;
-    };
-    uint32_t size;
-    uint32_t capacity;
-    uint32_t allocator;
-
-    // A view of `s`, which must outlive every use of this object.
-    explicit GameString(const std::string& s) : size(static_cast<uint32_t>(s.size())), allocator(0) {
-        if (s.size() < 16) {
-            std::memcpy(buf, s.c_str(), s.size() + 1);
-            capacity = 15;
-        } else {
-            ptr = s.c_str();
-            capacity = size;
-        }
-    }
-
-    // A copy of the game string at `at`.
-    static std::string copy(uintptr_t at) {
-        auto length = read<uint32_t>(at + 0x10);
-        const char* text =
-            read<uint32_t>(at + 0x14) > 15 ? read<const char*>(at) : reinterpret_cast<const char*>(at);
-        return std::string(text, length);
-    }
-};
-static_assert(sizeof(GameString) == 0x1C, "VS2010 std::string is 28 bytes");
 
 inline std::string building_name(uintptr_t building) { return GameString::copy(building + kBuildingName); }
 

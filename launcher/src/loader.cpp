@@ -2,8 +2,6 @@
 
 #include <windows.h>
 
-#include <psapi.h>
-
 #include <cwchar>
 #include <string>
 #include <string_view>
@@ -54,6 +52,13 @@ bool is_target_process(const std::wstring& exe) {
     return _wcsicmp(file.c_str(), L"v2game.exe") == 0;
 }
 
+// SizeOfImage of a loaded module, from its PE header: no psapi call under the loader lock.
+uint32_t image_size(HMODULE module) {
+    auto base = reinterpret_cast<const unsigned char*>(module);
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+    return reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew)->OptionalHeader.SizeOfImage;
+}
+
 void plugin_log(const TGL_HostApi* host, const char* message) {
     log::line(host && host->plugin_name ? host->plugin_name : "plugin", message ? message : "");
 }
@@ -80,14 +85,7 @@ bool load_plugin(const PluginEntry& entry, const std::wstring& game_dir) {
         return false;
     }
 
-    MODULEINFO info{};
-    if (!GetModuleInformation(GetCurrentProcess(), GetModuleHandleW(nullptr), &info, sizeof(info))) {
-        log::linef(kLoaderTag, "GetModuleInformation failed (error %lu), not loading %s", GetLastError(),
-                   log::narrow(entry.name).c_str());
-        FreeLibrary(module);
-        return false;
-    }
-
+    HMODULE game_exe = GetModuleHandleW(nullptr);
     auto* plugin = new LoadedPlugin{};
     plugin->name = log::narrow(entry.name);
     plugin->game_dir = game_dir;
@@ -100,8 +98,8 @@ bool load_plugin(const PluginEntry& entry, const std::wstring& game_dir) {
         .game_dir = plugin->game_dir.c_str(),
         .config_file = plugin->config_file.c_str(),
         .plugin_dir = plugin->plugin_dir.c_str(),
-        .exe_base = info.lpBaseOfDll,
-        .exe_size = info.SizeOfImage,
+        .exe_base = game_exe,
+        .exe_size = image_size(game_exe),
         .log = plugin_log,
     };
     g_plugins.push_back(plugin);
@@ -116,7 +114,7 @@ bool load_plugin(const PluginEntry& entry, const std::wstring& game_dir) {
     return true;
 }
 
-}  // namespace
+} // namespace
 
 void loader_init() {
     std::wstring exe = exe_path();
@@ -128,7 +126,7 @@ void loader_init() {
     log::open(game_dir + L"\\the_grand_loader.log");
     log::linef(kLoaderTag, "The Grand Loader %s", TGL_VERSION);
 
-    std::vector<PluginEntry> entries = discover_plugins(game_dir);
+    std::vector<PluginEntry> entries = discover_plugins(game_dir, GetCommandLineW());
     log::linef(kLoaderTag, "%zu plugin(s) declared by load = in the -mod= files", entries.size());
     size_t loaded = 0;
     for (const PluginEntry& entry : entries) {
@@ -139,9 +137,10 @@ void loader_init() {
     log::linef(kLoaderTag, "%zu plugin(s) loaded", loaded);
 
     if (loaded > 0) {
-        bool ok = patch_version_label(GetModuleHandleW(nullptr), " - The Grand Loader");
+        HMODULE game_exe = GetModuleHandleW(nullptr);
+        bool ok = patch_version_label(game_exe, image_size(game_exe), " - The Grand Loader");
         log::line(kLoaderTag, ok ? "version label patched" : "version label site not found, label unchanged");
     }
 }
 
-}  // namespace tgl
+} // namespace tgl

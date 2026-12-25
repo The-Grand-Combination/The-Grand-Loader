@@ -49,29 +49,23 @@ Keyword g_keywords[] = {
 };
 bool g_registered = false;
 
-int add_token(const char* name) {
-    std::string s = name;
-    GameString game_name(s);
-    return fn<int(__cdecl*)(const GameString*, bool)>(game::kTokenAddDynamic)(&game_name, true);
-}
-
 void __stdcall register_tokens() {
     if (g_registered) {
         return;
     }
-    if (!read<uint8_t>(hooks::exe_va(game::kLexerReady))) {
+    if (!game::lexer_ready()) {
         logf("treaty: the lexer is not ready before cb_types.txt; treaties stay off");
         return;
     }
     for (Keyword& k : g_keywords) {
-        k.token = add_token(k.name);
+        k.token = game::add_token(k.name);
         if (k.token_out) {
             *k.token_out = k.token;
         }
         logf("treaty: token %s 0x%X", k.name, k.token);
     }
     for (DismantleEffect& d : g_dismantle_effects) {
-        d.token = add_token(d.keyword);
+        d.token = game::add_token(d.keyword);
         logf("treaty: effect %s 0x%X", d.keyword, d.token);
     }
     g_registered = true;

@@ -922,3 +922,117 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Also:** `build_check` hashed the `;` comment lines of the inis that contain a `=`; it now reads them as
   the plugins do.
 - **Open:** untested in game.
+
+## 2026-12-24 — Performance review: stale CB pre-pass, `skip_clean_resets` removed, lighter pop prefetch
+
+- **Found (`cull_cb_checks`):** the attacker-only pre-pass was kept for the game day, but `AI_DailyUpdate`
+  (`0x0085CCB0`) runs again on the same day from `CPeaceAction_Execute` (`0x00918488`, `0x0091860F`) and
+  `Country_SetGovernment` (`0x00513BFD`), after the state it read has changed. **Fixed:** it is valid for one
+  run of `AI_DiplomacyUpdate`, counted at its only call (`0x0085CD24`, `cp_cb_scan_run`).
+- **Removed `skip_clean_resets`:** micro-benchmark outside the game (Ryzen 9 9900X, 683 tags x ~30 KB, table
+  shape approximated): rewriting the tables 1.5-1.7 ms, the check 1.85-2.0 ms, an SSE2 check 1.3-1.4 ms. The
+  thunk stays for the two prefetches.
+- **`prefetch_pops`:** before `Country_DailyUpdate` only the lines of pop `+0x0C`, `+0x58` and `+0x27C` are
+  prefetched: the loop at `0x005093C6` reads nothing else of a pop whose `id % month length` is another day.
+- **Measured, no change needed:** `CP_SAVE_ALL` ~5 ns per call; waking the worker pool ~20 us per batch.
+- **Open:** untested in game; a late-game `sample_profiler` run; `engine_worker_threads` 4 against 0.
+
+## 2026-12-24 — `change_country_name`: where country names come from
+
+- **Question:** can a script effect rename a country, the way `change_flag` changes its flag?
+- **Answer:** yes. Names and adjectives sit in two tables by government and country index, each read by one
+  function; three entries cover all of them. -> [systems/country-names.md](systems/country-names.md)
+- **Built:** `change_country_name = KEY` (Script Extender). The country-flag storage of `change_flag` moved to
+  `game/country_choice.cpp`, shared by both.
+- **Open:** untested in game; whether an open window keeps the old name.
+
+## 2026-12-24 — Two multiplayer fixes from PR #2 (adrunkhuman)
+
+- **Found (`sync_world_rng`):** `UpdateTimeThrottle` runs a frame inside `DayTick` (`0x00685727`, state
+  `vt[1](0)` = `CInGameIdler_Update`) with the command-executing flag still set. `GuiOwner_UpdateDialogs`
+  runs there whatever the argument, and the war goal, peace and crisis back-down dialogs can reach the
+  acceptance roll at `0x0084401D`: a machine with the dialog open drew from the shared generator. **[C]** in the
+  listing, not reproduced in game. **Fixed:** draws inside that frame are private. `CommandQueue_Process`
+  runs no command while the flag is set, so no lockstep draw is lost.
+- **Found (`fix_rng_resync`):** with `state_checksum = 0` and `oos_log = 0` the host's vector was never
+  captured and the realign went to 0 draws, as in vanilla. **Fixed.**
+- **Not taken:** `GetAIRand` as a draw site (Lua binding, unused); its list of ten sites (twenty since
+  2026-10-16); its sign fix (done since, with the engine's own tempering).
+- **Open:** untested in game. The four AI sites that drew inside a command on 2520343 are not explained by
+  this: the AI queue is filled after the last `UpdateTimeThrottle` of `DayTick`.
+
+## 2026-12-24 — A second button and window in the province view
+
+- **Question:** can a plugin add a button next to the national focus, with its own window?
+- **Answer:** yes. The mod declares them in `province_interface.gui`; the build, show, frame and tooltip calls
+  of `CProvinceView` are enough to drive them.
+  -> [systems/buildings.md](systems/buildings.md) ("The national focus button and window")
+- **Built:** `direct_immigration` (Script Extender), interface only.
+- **Open:** untested in game; the options' effects, which need a command of their own to stay in lockstep.
+
+## 2026-12-24 — Migration, and what Direct Immigration does
+
+- **Question:** where can the weights of the old Direct Immigration submod (its own `pop_types.txt`) be applied
+  without script files?
+- **Answer:** at the three places that load a migration chance and the two that store a province's migration
+  score. The administrative cost fits where the reforms' `administrative_multiplier` is summed.
+  -> [systems/migration.md](systems/migration.md)
+- **Found:** the number of national focuses is `country+0x1488`; `g_cultureDb` is `0x012587E8`;
+  `CConquerProvinceCommand` can carry a plugin's order, since vanilla never sends it.
+- **Built:** the effects, limit and cost of `direct_immigration` (Script Extender).
+- **Open:** untested in game.
+
+## 2026-12-24 — Arrows on the map
+
+- **Question:** can a plugin draw the unit movement arrow between two provinces?
+- **Answer:** yes, with the two functions the recruitment and migration map modes use, `MapView_AddArrow` and
+  `MapView_ClearArrows`. -> [systems/map-modes.md](systems/map-modes.md) ("Arrows")
+- **Corrected:** they were named as map mode icons (`0x00645A20`) and a map mode refresh (`0x006458D0`).
+- **Found:** colonial migrants are merged across provinces before they settle, so the group's own province is
+  only the last one's. -> [systems/migration.md](systems/migration.md)
+- **Built:** the arrows, the yellow button and Ctrl+click on "Remove Direction" of `direct_immigration`.
+- **Open:** untested in game; whether an arrow is drawn while its first province is off screen.
+- **Later the same day:** the arrows work in game (user). The choices were per state by mistake, as a national
+  focus; now they are per province. Flags of earlier saves count for the province in their name, which was the
+  state's capital.
+- The arrows are now always shown, country-wide. The map draws them with the unit arrows, so the zoom rule is
+  the same: `MapView_Draw` (`0x00645460`).
+- **Symbols completed:** the offsets this work reads and the CSVs lacked (`CProvince+0x188`, `+0x194`,
+  `CCountry+0xE54`, names and sprite of `CPopType` and `CCulture`), `StringMap_FindOrInsert` (`0x0055CE50`) and the
+  D3DX import slot `change_flag` uses.
+- **Open:** `CProvince+0xE8` and `+0x188` are both listed as the owner's state; not checked which reads are right.
+
+## 2026-12-24 — Migrants that change culture on arrival
+
+- **Reported:** English sent to an Irish province by `direct_immigration` all became Irish.
+- **Cause:** vanilla. Arrivals without a pop of their culture and strata join one of the same type and culture group.
+  Not a matter of size. -> [systems/migration.md](systems/migration.md) ("Flow", 4)
+- **Fixed** for all migration, as it is a rule of the engine: `fix_migrant_culture` (Performance Patch,
+  `cp_migrant_culture`). A first version in the Script Extender covered only `direct_immigration`; removed.
+- **Open:** untested in game. A new pop under 100 can still assimilate whole within a month in a province with
+  many pops.
+
+## 2026-12-24 — Edit boxes: stale text and a cursor outside the box
+
+- **Found:** `EditText_SetText` does not redraw; `EditBox_Redraw` (`0x009B6400`) does. The cursor icon is 32x32 with its
+  line 6 px down, so it leaves a 16 px box; `editBoxType` takes an undocumented `cursor = { x y }` offset.
+- **Fixed:** the search boxes of `direct_immigration`. **Open:** untested in game.
+
+## 2026-12-25 — Direct Immigration costs money
+
+- **Changed** at the user's request: the choices no longer ask for more bureaucrats; they raise the administration
+  spending, so the treasury pays. The hooks at `0x00532E29`, `0x00532F0D` and on the efficiency tooltip are gone.
+- **Found:** how the budget's spendings are costed and charged. -> [systems/economy.md](systems/economy.md)
+  ("Budget spending"). `0x0050B9B0` pays all four, not only the social one: renamed.
+- **Also:** the choices work in proportion to that spending, none at 0%.
+- **Open:** untested in game.
+
+## 2026-12-25 — Nested AI updates, and a reorganisation
+
+- **Question** (from an outside review): is one global copy of the decision manager safe in `cull_decision_checks`?
+- **Answer:** no. `AI_DiplomacyUpdate` executes effects inside its loop and re-reads the list's bounds, and an effect
+  that changes a government runs it again. -> [systems/decisions.md](systems/decisions.md). Each running
+  loop now has its own copy.
+- **Moved:** the end-of-load call `0x0066321D` has one hook for every feature (`se_game_loaded`), and `change_flag` and
+  `change_country_name` share theirs on `CBManager_Load` (`se_choice_effects_load`).
+- **Open:** untested in game.

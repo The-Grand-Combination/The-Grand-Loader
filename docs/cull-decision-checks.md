@@ -24,6 +24,9 @@ The work has to disappear from the loop.
   `0x0081EA9B`) reads the global manager `DAT_01319730`; a wrapper points it at a private copy holding the
   country's lists for the duration of the call. `AI_DiplomacyUpdate`'s two getter calls (`0x0085D34F`,
   `0x0085D459`) get the same lists. The loops run unchanged on fewer entries, in the same order.
+- Each running loop has its own copy (`util/frame_stack.h`). `AI_DiplomacyUpdate` executes a decision's effect
+  inside the loop and reads the list's bounds again on every iteration; an effect that changes a government
+  runs the AI again within it, and a shared copy would then end the outer loop early.
 - A list is built by evaluating, for that country, only the direct children of `potential` that were
   classified once: a `tag` trigger with a literal tag, an `ai` trigger, and a `NOT` block made only of
   `has_country_flag` / `has_global_flag`.

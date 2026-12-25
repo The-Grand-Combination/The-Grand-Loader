@@ -6,11 +6,19 @@ add_library(script_extender SHARED
     src/main.cpp
     src/config.cpp
     src/features/building_map_mode.cpp
+    src/features/change_country_name.cpp
     src/features/change_flag.cpp
     src/features/buildings_ai.cpp
     src/features/country_upgrade.cpp
     src/features/demand_province.cpp
+    src/features/direct_immigration.cpp
     src/features/event_background.cpp
+    src/features/immigration/arrows.cpp
+    src/features/immigration/choices.cpp
+    src/features/immigration/cost.cpp
+    src/features/immigration/options.cpp
+    src/features/immigration/simulation.cpp
+    src/features/immigration/window.cpp
     src/features/income_modifiers.cpp
     src/features/province_flags.cpp
     src/features/treaty.cpp
@@ -25,18 +33,30 @@ add_library(script_extender SHARED
     src/features/treaty/score.cpp
     src/features/treaty_ai_dismantle.cpp
     src/features/treaty_ui.cpp
+    src/features/treaty_ui/button.cpp
+    src/features/treaty_ui/dialogs.cpp
+    src/features/treaty_ui/editor.cpp
+    src/features/treaty_ui/loading.cpp
+    src/features/treaty_ui/options.cpp
+    src/features/treaty_ui/view.cpp
     src/features/vassal_map_color.cpp
     src/game/buildings.cpp
+    src/game/choice_effect.cpp
+    src/game/command.cpp
     src/game/console.cpp
+    src/game/country_choice.cpp
     src/game/effects.cpp
+    src/game/game_loaded.cpp
+    src/game/gui.cpp
     src/game/localisation.cpp
     src/game/script.cpp
     src/game/script_text.cpp
     src/game/map.cpp
+    src/game/physfs.cpp
 )
 
 target_include_directories(script_extender PRIVATE src)
-target_link_libraries(script_extender PRIVATE tgl::support shell32)
+target_link_libraries(script_extender PRIVATE tgl::support)
 target_compile_definitions(script_extender PRIVATE SCRIPT_EXTENDER_VERSION="${PROJECT_VERSION}")
 set_target_properties(script_extender PROPERTIES PREFIX "" OUTPUT_NAME "script_extender")
 

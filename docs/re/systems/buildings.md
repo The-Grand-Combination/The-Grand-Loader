@@ -269,6 +269,22 @@ Limits of vanilla's Ctrl-click: **[C]**
   drops the commands the country can no longer afford;
 - it only runs when the clicked province's own button is enabled.
 
+### The national focus button and window (2026-12-24)
+
+- `CProvinceView_Build` (`0x0073DA70`) finds the controls of `province_view` and tags every child with the
+  id `province_view` (`element+0x14`). That id routes a control's tooltip to `CProvinceView_OnTooltip`, so
+  a control added in the `.gui` gets its tooltips there too. **[C]**
+- `CProvinceView_Show` (`0x0073D4E0`, ESI = view) shows the window with all its children and hides
+  `national_focus_window` again. A new sub-window has to be hidden at the same point. **[C]**
+- `CProvinceView_FrameUpdate` (`0x0073F300`) runs once per frame while the window is shown and enables or
+  disables `national_focus`. **[C]**
+- `CProvinceView_OnFocusClick` (`0x00748550`) toggles the window. Opening it hides `province_buildings`,
+  `province_statistics` and the panel at `view+0x2C`; `CProvinceView_CloseFocusWindow` (`0x00748750`) goes
+  back through `CProvinceView_Show`. **[C]**
+
+The Script Extender's `direct_immigration` adds a second button and window this way
+(`se_direct_immigration_*` in `patch_sites.csv`). What its options do: [migration.md](migration.md).
+
 ## `CConstructBuildingCommand`
 
 0x58 bytes, vtable `0x00E00C34`, type id 0x26E (`constructbuilding`). **[C]**

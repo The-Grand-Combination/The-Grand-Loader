@@ -8,7 +8,7 @@ built from one CMake tree:
 | `launcher/` | `dinput8.dll` | The Grand Loader: proxy DLL that loads plugins and owns the plugin ABI (`include/tgl/plugin_api.h`) |
 | `patch/` | `mod/performance_patch/performance_patch.dll` | Performance Patch: speed, multiplayer sync, crash guards, interface. Namespace `cp` |
 | `script_extender/` | `mod/script_extender/script_extender.dll` | Script Extender for TGC: new script keywords, treaties, map modes. Namespace `se` |
-| `common/` | `tgl_support` (static, linked into both plugins) | Log line, patch/hook primitives, thunk macros, ini reader. Namespace `tgl` |
+| `common/` | `tgl_support` (static, linked into both plugins) | Log line, patch/hook primitives, thunk macros, ini reader, `GameString`, `.mod` files. Namespace `tgl` |
 | `tests/` | `tgl_tests` | Unit tests of the code that needs no game |
 | `docs/re/` | | **The reverse-engineering knowledge base. Source of truth for every address, offset and name.** |
 | `docs/*.md` | | One page per ini option: Source / Why / How |
@@ -50,6 +50,8 @@ src/hooks/thunk.h            CP_SAVE_ALL / CP_RESTORE_ALL for naked thunks
 src/game/*.h                 offsets, globals and tiny readers for game objects (world.h, string.h, objects.h, ...);
                              the Script Extender keeps every shared offset in game/offsets.h, once
 src/features/<area>/<x>.{h,cpp}   one feature = one ini key = one install_<x>(const Config&)
+                             a large one is features/<x>.{h,cpp} (install) + features/<x>/ (its parts)
+                             (direct_immigration's parts are in features/immigration/)
 ```
 
 - **A feature file starts with a comment block** naming the function (`FUN_xxxxxxxx` / RE name), the VA of each

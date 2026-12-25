@@ -30,12 +30,19 @@
 //           else build two CEventScopes (self; THIS = D) and return T->CanUse(scope)  vtable slot 8
 //       return true at the first usable type
 //
-// So per (attacker, defender) pair the original walks the held list once per type and
-// builds two scopes per `always` type. The result is a boolean OR, so order does not matter. This
-// replacement, installed at the two AI call sites, computes per (attacker, day) which `always` types
-// survive their attacker-only conditions (a direct child of `can_use` that never looks at THIS/FROM is
-// the same for every defender), then per pair builds the two scopes once and calls CanUse only for
-// those types and for the types actually held against that defender (one walk of the held list).
+// So per (attacker, defender) pair the original walks the held list once per type and builds two scopes per
+// `always` type. The result is a boolean OR, so order does not matter. This replacement, installed at the
+// two AI call sites, computes once per run of AI_DiplomacyUpdate which `always` types survive their
+// attacker-only conditions (a direct child of `can_use` that never looks at THIS/FROM is the same for every
+// defender), then per pair builds the two scopes once and calls CanUse only for those types and for the
+// types actually held against that defender (one walk of the held list).
+//
+// A run, not a day: AI_DailyUpdate (0x0085CCB0) runs again on the same day for a country that made peace
+// (CPeaceAction_Execute, 0x00918488 / 0x0091860F) or changed government (Country_SetGovernment,
+// 0x00513BFD), and `war = no` or `government = X` may have changed since. Its CALL AI_DiplomacyUpdate
+// (0x0085CD24, ESI = AI object) goes through run_thunk, which starts a new run. Both scans are reached only
+// from there, one attacker per run; the decisions it executes come before the scans, and the conditions
+// are evaluated at the run's first scan.
 
 namespace cp::features {
 
@@ -45,6 +52,8 @@ namespace {
 constexpr uint32_t kIsAnyCBUsableRva = 0x52EDE0;    // CBManager_IsAnyCBUsable(rel, defRef, attRef), __stdcall
 constexpr uint32_t kScanCallSites[] = {0x45DCDA,    // in AI_ScoreWarTargets
                                        0x45E5FB};   // in AI_ScoreDiplomaticTargets
+constexpr uint32_t kRunCallRva = 0x45CD24;           // CALL AI_DiplomacyUpdate in AI_DailyUpdate
+constexpr uint32_t kDiplomacyUpdateRva = 0x45D270;   // AI_DiplomacyUpdate, ESI = AI object
 constexpr uint32_t kCBManagerPtrRva = 0xF1ACAC;     // DAT_0131ACAC, +0xC/+0x10 = vector<CCasusBelliType*>
 
 constexpr uint32_t kCBTypeCanUse = 0x4C;     // CCasusBelliType::can_use (embedded CAndTrigger)
@@ -95,13 +104,16 @@ struct TypeInfo {
 };
 std::vector<TypeInfo> g_types;
 
-// Per attacker: the game day the pre-pass ran, which types it killed, and the live `always` types.
+// The attacker of the current run: which types the pre-pass killed, and the live `always` types.
 struct AttackerState {
-    int32_t day = -1;
-    std::vector<uint8_t> dead;           // per type index: an attacker-only condition failed today
-    std::vector<uint32_t> live_always;   // real `always` types not dead today
+    uint32_t run = 0;  // g_run of the pre-pass; 0 = never
+    uint32_t attacker = 0;
+    std::vector<uint8_t> dead;           // per type index: an attacker-only condition failed
+    std::vector<uint32_t> live_always;   // real `always` types not dead
 };
-std::vector<AttackerState> g_attackers;
+AttackerState g_attacker;
+uint32_t g_run = 1;  // bumped by run_thunk around every AI_DiplomacyUpdate
+uintptr_t g_diplomacy_update = 0;
 
 struct Stats {
     uint64_t scans = 0;          // IsAnyCBUsable calls from the AI
@@ -109,7 +121,7 @@ struct Stats {
     uint64_t can_use_held = 0;   // CanUse calls for held, non-`always` types
     uint64_t hits = 0;           // scans that returned true
     uint64_t scan_ticks = 0;     // sampled
-    uint64_t prepass = 0;        // (attacker, day) pre-passes
+    uint64_t prepass = 0;        // pre-passes, one per run
     uint64_t prepass_ticks = 0;
     std::vector<uint64_t> can_use_per_type;
 };
@@ -203,9 +215,7 @@ void refresh_types() {
         classified += info.attacker_only.empty() ? 0 : 1;
         always += info.always && info.real ? 1 : 0;
     }
-    for (AttackerState& a : g_attackers) {
-        a.day = -1;
-    }
+    g_attacker.run = 0;
     logf("cb_cull: %zu CB types, %zu `always`, %zu with attacker-only conditions in can_use", count, always,
          classified);
 }
@@ -229,19 +239,12 @@ void build_scopes(ScopePair& s, void* attacker_ref, void* defender_ref) {
 
 // --- the per-attacker pre-pass -------------------------------------------------------------------
 
-// Evaluates the attacker-only conditions of every type once per (attacker, day).
-AttackerState* state_for(void* attacker_ref, int32_t day) {
+// Evaluates the attacker-only conditions of every type once per run.
+const AttackerState& state_for(void* attacker_ref) {
     uint32_t attacker = read32(reinterpret_cast<uintptr_t>(attacker_ref) + 4);
-    if (attacker >= g_attackers.size()) {
-        size_t countries = game::country_count();
-        if (attacker >= countries) {
-            return nullptr;
-        }
-        g_attackers.resize(countries);
-    }
-    AttackerState& state = g_attackers[attacker];
-    if (state.day == day) {
-        return &state;
+    AttackerState& state = g_attacker;
+    if (state.run == g_run && state.attacker == attacker) {
+        return state;
     }
 
     int64_t start = g_profiling ? qpc() : 0;
@@ -268,12 +271,13 @@ AttackerState* state_for(void* attacker_ref, int32_t day) {
             state.live_always.push_back(i);
         }
     }
-    state.day = day;
+    state.run = g_run;
+    state.attacker = attacker;
     if (g_profiling) {
         g_stats.prepass++;
         g_stats.prepass_ticks += static_cast<uint64_t>(qpc() - start);
     }
-    return &state;
+    return state;
 }
 
 // --- statistics ----------------------------------------------------------------------------------
@@ -288,7 +292,7 @@ void report_window(int32_t last_day) {
     logf("cb_cull: days %d-%d (%d days, %.1f ms/day wall): %llu AI CB scans/day in %.2f ms/day (%llu "
          "hits/day); "
          "can_use calls/day: %llu for live `always` types, %llu for held types; "
-         "pre-pass %.2f ms/day over %llu attacker-days",
+         "pre-pass %.2f ms/day over %llu runs",
          g_window_start_day, last_day, days, wall_ms / days, ull(g_stats.scans / days),
          ms(g_stats.scan_ticks) / days, ull(g_stats.hits / days), ull(g_stats.can_use_always / days),
          ull(g_stats.can_use_held / days), ms(g_stats.prepass_ticks) / days, ull(g_stats.prepass));
@@ -333,10 +337,7 @@ char __stdcall is_any_cb_usable_hook(void* relation, void* defender_ref, void* a
         return g_is_any_cb_usable(relation, defender_ref, attacker_ref);
     }
     refresh_types();
-    AttackerState* state = state_for(attacker_ref, day);
-    if (!state) {
-        return g_is_any_cb_usable(relation, defender_ref, attacker_ref);
-    }
+    const AttackerState& state = state_for(attacker_ref);
 
     bool sampled = false;
     int64_t start = 0;
@@ -352,7 +353,7 @@ char __stdcall is_any_cb_usable_hook(void* relation, void* defender_ref, void* a
 
     char result = 0;
     uintptr_t held = relation ? read32(reinterpret_cast<uintptr_t>(relation) + kRelationHeldList) : 0;
-    if (state->live_always.empty() && !held) {
+    if (state.live_always.empty() && !held) {
         if (g_profiling && sampled) {
             g_stats.scan_ticks += static_cast<uint64_t>(qpc() - start) * kSample;
         }
@@ -361,8 +362,8 @@ char __stdcall is_any_cb_usable_hook(void* relation, void* defender_ref, void* a
     ScopePair scopes;
     build_scopes(scopes, attacker_ref, defender_ref);
 
-    // `always = yes` types that survived the attacker-only conditions today
-    for (uint32_t i : state->live_always) {
+    // `always = yes` types that survived the attacker-only conditions
+    for (uint32_t i : state.live_always) {
         if (g_profiling) {
             g_stats.can_use_always++;
             g_stats.can_use_per_type[i]++;
@@ -382,7 +383,7 @@ char __stdcall is_any_cb_usable_hook(void* relation, void* defender_ref, void* a
                 continue;
             }
             uint32_t i = read32(cb + kCBTypeIndex);
-            if (i >= g_types.size() || g_types[i].always || state->dead[i]) {
+            if (i >= g_types.size() || g_types[i].always || state.dead[i]) {
                 continue;
             }
             if (g_profiling) {
@@ -403,6 +404,22 @@ char __stdcall is_any_cb_usable_hook(void* relation, void* defender_ref, void* a
         }
     }
     return result;
+}
+
+// Replaces CALL AI_DiplomacyUpdate (no stack arguments, plain RET); registers and flags pass through both
+// ways. Counted on the way out too: a decision executed inside a run can change the government and so nest a
+// run for the same country, whose pre-pass the outer run must not reuse.
+__declspec(naked) void run_thunk() {
+    __asm {
+        pushfd
+        inc dword ptr [g_run]
+        popfd
+        call dword ptr [g_diplomacy_update]
+        pushfd
+        inc dword ptr [g_run]
+        popfd
+        ret
+    }
 }
 
 }  // namespace
@@ -439,6 +456,14 @@ void install_cb_cull(const Config& config) {
             log_off("cb_cull: AI scan call site %08X not recognised, feature off", hooks::listing_va(site));
             return;
         }
+    }
+    // First: without the run counter the pre-pass would go stale. On its own it changes nothing.
+    g_diplomacy_update = hooks::exe_addr(kDiplomacyUpdateRva);
+    if (!hooks::redirect_call(hooks::exe_addr(kRunCallRva), g_diplomacy_update,
+                              reinterpret_cast<uintptr_t>(&run_thunk))) {
+        log_off("cb_cull: call site %08X does not call AI_DiplomacyUpdate, feature off",
+                hooks::listing_va(kRunCallRva));
+        return;
     }
     g_is_any_cb_usable = reinterpret_cast<IsAnyCBUsableFn>(original_scan);
     uintptr_t wrapper = reinterpret_cast<uintptr_t>(&is_any_cb_usable_hook);

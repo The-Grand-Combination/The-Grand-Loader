@@ -2,14 +2,14 @@
 
 #include <windows.h>
 
-#include <shellapi.h>
-
 #include <algorithm>
 #include <fstream>
 #include <mutex>
 #include <optional>
 #include <set>
 #include <string_view>
+
+#include "tgl/support/mod_files.h"
 
 #include "log.h"
 
@@ -32,59 +32,22 @@ struct ModFolders {
     bool replaces_localisation = false;
 };
 
-// The line up to its `#` comment; a `#` inside quotes is part of the value.
-std::string_view strip_comment(std::string_view line) {
-    bool quoted = false;
-    for (size_t i = 0; i < line.size(); ++i) {
-        if (line[i] == '"') {
-            quoted = !quoted;
-        } else if (line[i] == '#' && !quoted) {
-            return line.substr(0, i);
-        }
-    }
-    return line;
-}
-
-// `path = "mod/X"` and `replace_path = "localisation"` of one .mod file (as given with -mod=: relative to
-// the game folder, or absolute). Mods put comments after the values (`path = "mod/X" # location ...`).
-void read_mod_file(const std::wstring& game_dir, const std::wstring& mod_file, ModFolders& out) {
-    std::wstring file = mod_file;
-    std::replace(file.begin(), file.end(), L'/', L'\\');
-    bool absolute = file.size() > 1 && (file[1] == L':' || file[0] == L'\\');
-    std::ifstream in(absolute ? file : game_dir + L"\\" + file);
-    std::string line;
-    while (std::getline(in, line)) {
-        std::string_view text = trim(strip_comment(line));
-        size_t eq = text.find('=');
-        if (eq == std::string_view::npos) {
-            continue;
-        }
-        std::string_view key = trim(text.substr(0, eq));
-        std::string_view value = trim(text.substr(eq + 1));
-        if (value.size() >= 2 && value.front() == '"' && value.back() == '"') {
-            value = value.substr(1, value.size() - 2);
-        }
-        if (key == "path" && !value.empty()) {  // `path = ""` (the plugin .mod files): no folder
-            std::wstring folder = game_dir + L"\\" + std::wstring(value.begin(), value.end());
-            std::replace(folder.begin(), folder.end(), L'/', L'\\');
-            out.folders.push_back(folder);
-        } else if (key == "replace_path" && value == "localisation") {
-            out.replaces_localisation = true;
-        }
-    }
-}
-
+// The `path = "mod/X"` and `replace_path = "localisation"` of the .mod files given with -mod=.
 ModFolders mod_folders(const std::wstring& game_dir) {
     ModFolders out;
-    int argc = 0;
-    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    for (int i = 1; argv && i < argc; ++i) {
-        std::wstring arg = argv[i];
-        if (arg.rfind(L"-mod=", 0) == 0) {
-            read_mod_file(game_dir, arg.substr(5), out);
+    for (const std::wstring& mod_file : tgl::mod_arguments(GetCommandLineW())) {
+        tgl::ModEntries entries;
+        tgl::read_mod_entries(game_dir, mod_file, entries);
+        for (const auto& [key, value] : entries) {
+            if (key == "path" && !value.empty()) { // `path = ""` (the plugin .mod files): no folder
+                std::wstring folder = game_dir + L"\\" + std::wstring(value.begin(), value.end());
+                std::replace(folder.begin(), folder.end(), L'/', L'\\');
+                out.folders.push_back(folder);
+            } else if (key == "replace_path" && value == "localisation") {
+                out.replaces_localisation = true;
+            }
         }
     }
-    LocalFree(argv);
     return out;
 }
 
@@ -184,6 +147,16 @@ Texts read_localisation(const std::vector<std::string>& keys) {
         }
     }
     return found;
+}
+
+std::string localised_or_empty(const std::string& key) {
+    Texts texts = read_localisation({key});
+    return texts[key];
+}
+
+std::string localised(const std::string& key) {
+    std::string text = localised_or_empty(key);
+    return text.empty() ? key : text;
 }
 
 std::wstring game_file(const std::wstring& relative) {

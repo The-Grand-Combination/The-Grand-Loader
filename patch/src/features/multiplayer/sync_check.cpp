@@ -131,14 +131,22 @@ __declspec(naked) void resync_thunk() {
 }  // namespace
 
 void install_sync_check(const Config& config) {
-    if (config.state_checksum || config.oos_log) {
-        if (hooks::chain_call_logged("sync_check", kEqualsCallRva, kEqualsRva,
-                                     reinterpret_cast<uintptr_t>(&equals_thunk), g_original_equals)) {
+    // fix_rng_resync needs the copy of the host's vector taken here, whatever the other two options are.
+    bool compare_hooked = false;
+    if (config.state_checksum || config.oos_log || config.fix_rng_resync) {
+        compare_hooked = hooks::chain_call_logged("sync_check", kEqualsCallRva, kEqualsRva,
+                                                  reinterpret_cast<uintptr_t>(&equals_thunk),
+                                                  g_original_equals);
+        if (compare_hooked) {
             logf("sync_check: the game compares its two elements; the rest is compared and logged here");
         }
     }
     if (!config.fix_rng_resync) {
         logf("fix_rng_resync: disabled");
+        return;
+    }
+    if (!compare_hooked) {
+        log_off("fix_rng_resync: the host's vector cannot be read (sync_check is off), off");
         return;
     }
     if (hooks::chain_call_logged("fix_rng_resync", kResyncCallRva, kResyncRva,

@@ -29,6 +29,10 @@ Sources: this repo's sessions (2026-10-02..04). Raw material:
 | `Player_DecisionAlert` `0x005399C0` | player only (`0x0050B792`, guarded at `0x0050B780`), also per frame from `CInGameIdler_Update` (`0x00654E48`) | `potential && allow`, stops at the first available one |
 | `CPoliticsView` (`0x0046B3A0`, `0x0047D0F0`), `0x006DB2E0`, `0x006D2DD0`, tooltip `0x0053A6D0` | on UI refresh | player |
 
+`AI_DiplomacyUpdate` executes the effect inside its loop and reads the list's begin and end from the manager on
+every iteration. An effect that changes a government (`Country_SetGovernment` -> `AI_DailyUpdate` at
+`0x00513BFD`) runs it again, nested. **[C]**
+
 The first write-up named `AI_DiplomacyUpdate` as the daily loop; the per-country list requests
 (1–6/day) disproved it and the xrefs of `g_decisionManager` led to `AI_DecisionUpdate`.
 
