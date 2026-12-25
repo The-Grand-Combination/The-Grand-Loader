@@ -26,7 +26,8 @@
 //   [EBP-0x24]) and 0x00509DC7 to the colonies (group at [EBP-0x10]). Migrants are shared out in proportion
 //   to the positive ones, which the code after it adds up from EAX.
 // - How well they work: in proportion to the administration spending paid (effect_of), from nothing to the
-//   full weights. The chance to leave is weakened, and that share of the groups of migrants is directed.
+//   full weights. The chance to leave is weakened, and a share of the groups of migrants is directed. What
+//   attracts (that share, and staying in a province that attracts) follows the steeper curve of attraction().
 
 namespace se::features::immigration {
 
@@ -82,7 +83,8 @@ int __stdcall changed_chance(int chance, uintptr_t pop, Move move) {
             s.wanted_colony = s.wanted_colony || colonial(c);
         }
     }
-    return weakened(chance, leave_chance(chance, move, s), effect_of(country));
+    int effect = effect_of(country);
+    return weakened(chance, leave_chance(chance, move, s), s.wanted_here ? attraction(effect) : effect);
 }
 
 // The score of `province` for `migrants`, a group about to be settled in the country or in its colonies.
@@ -96,7 +98,7 @@ int __stdcall changed_score(int score, uintptr_t province, uintptr_t migrants, i
     uintptr_t from = read<uintptr_t>(migrants + game::kPopProvince);
     int day = read<int>(game::world() + game::kWorldDate) / 24;
     if (!follows(day, from ? read<int>(from + game::kProvinceId) : 0, group.culture, group.type,
-                 effect_of(country))) {
+                 attraction(effect_of(country)))) {
         return score;
     }
     bool here = false;

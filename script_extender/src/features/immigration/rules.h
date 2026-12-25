@@ -81,6 +81,14 @@ constexpr int weakened(int plain, int forced, int effect) {
     return static_cast<int>(from + (to - from) * effect / kFullEffect);
 }
 
+// The effect on what attracts, from that of the spending: 1 - (1 - effect)^3, so 25% spent is 57% and 50% is
+// 87%. In a straight line attraction only showed near 100%: encouraged emigration multiplies the chance to leave
+// and is strong at any spending, but attraction only redirects those who leave anyway.
+constexpr int attraction(int effect) {
+    int64_t missing = kFullEffect - std::clamp(effect, 0, kFullEffect);
+    return static_cast<int>(kFullEffect - missing * missing * missing / (kFullEffect * kFullEffect));
+}
+
 // Whether a group of migrants follows the choices today: `effect` of every 1000 groups do. Decided per group
 // and not by weakening the scores, whose sum over hundreds of other provinces would swamp the chosen ones.
 // No random number is drawn: the same on every machine.
