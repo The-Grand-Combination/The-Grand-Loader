@@ -24,6 +24,7 @@ add_library(script_extender SHARED
     src/features/immigration/window.cpp
     src/features/income_modifiers.cpp
     src/features/province_flags.cpp
+    src/features/total_and_vassal_ports.cpp
     src/features/treaty.cpp
     src/features/treaty/action.cpp
     src/features/treaty/api.cpp

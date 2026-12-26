@@ -83,6 +83,17 @@ Names in `symbols/` (`CHasEmptyAdjacentProvinceTrigger_*`, `CHasEmptyAdjacentSta
 - **Replacement:** the Script Extender's `has_empty_non_sea_adjacent_province` asks what the effect asks and reads
   its yes/no. The vanilla triggers are unchanged, so existing scripts keep their results.
 
+## Counting ports (2026-12-26)
+
+- **`num_of_ports`** (`0x008BFB50`) is `country+0xDD0 >= x`: the owned provinces with a port in the capital's area
+  (`CProvince+0xE8`), which the game's text calls home ports. An area is the provinces under one controller joined
+  through the neighbour entries (`OwnerArea_Fill` `0x0048DAA0`). **[C]**
+- **`total_num_of_ports`** (`0x008C00C0`) is `country+0xDD4 >= x`: every owned province with a port. **[C]**
+- Neither counts subjects. `Country_Recalculate` (`0x00515490`) refreshes both, and the list of living vassals and
+  substates at `+0xD38`. **[C]**
+- **With subjects:** the Script Extender's `total_and_vassal_num_of_ports` adds up the `+0xDD4` of the
+  country and of every country in that list.
+
 ## Recipe: a new trigger
 
 As for an effect ([effects.md](effects.md), "Recipe: a new effect"), with these differences:
@@ -91,7 +102,8 @@ As for an effect ([effects.md](effects.md), "Recipe: a new effect"), with these 
    (`game::add_trigger_builder`, `build_trigger_template`, `copy_trigger_vtable`); two hooks of their own would
    refuse each other. The new child is the last pointer of the vector at the block's `+0x08/+0x0C`.
 2. **Template:** a class whose parse (slot 9) fits. `has_empty_adjacent_province` (0x6DF, 0x20 bytes) takes a bool
-   and keeps it at `+0x1C`; `has_country_flag` (0x40A) keeps a name.
+   and keeps it at `+0x1C`; `total_num_of_ports` (0x782, 0x20 bytes) an int, also at `+0x1C`; `has_country_flag` (0x40A) keeps
+   a name.
 3. **Evaluate** (slot 6): `bool thiscall (scope)`, RET 4. It can run on worker threads: read only.
 4. **Tooltip** (slot 10): thiscall `(std::string* out, scope, bool negated, int depth)`, RET 0x10. `out` is
    uninitialised; the text ends in a newline, and the parent adds the indent and the yes/no mark. **[C]**

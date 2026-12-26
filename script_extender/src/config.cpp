@@ -21,6 +21,7 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"income_modifiers", &Config::income_modifiers, nullptr},
     {"province_flags", &Config::province_flags, nullptr},
     {"has_empty_non_sea_adjacent_province", &Config::has_empty_non_sea_adjacent_province, nullptr},
+    {"total_and_vassal_num_of_ports", &Config::total_and_vassal_num_of_ports, nullptr},
     {"demand_province", &Config::demand_province, nullptr},
     {"event_background", &Config::event_background, nullptr},
     {"change_flag", &Config::change_flag, nullptr},

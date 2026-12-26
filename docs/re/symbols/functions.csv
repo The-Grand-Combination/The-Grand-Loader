@@ -986,3 +986,8 @@ va,name,conf,area,src,note
 0x00A5F8C0,Localisation_SplitCsv,C,ui,cp,"(out two string vectors, const std::string* text, column): keys and texts by line; a line without a ';' adds a key and no text, which shifts all the texts after it"
 0x009D17B0,Mods_Mount,I,engine,cp,"orders the ticked mods by their dependencies, mounts each folder in front (PHYSFS_mount append 0), joins the user_dirs, records the replace_paths"
 0x00991EA0,ReplacePath_Add,I,engine,cp,"fastcall (mod folder, replaced path): entry of 0x38 bytes in the table PhysFS_ListFiles reads"
+0x008BFB50,CNumOfPortsTrigger_Evaluate,C,triggers,cp,"slot 6: country+0xDD0 >= trigger+0x1C"
+0x008BFB80,CNumOfPortsTrigger_Tooltip,C,triggers,cp,"slot 10: HAVE_MORE_PORTS_THAN, or HAVE_LESS_PORTS_THAN when negated, and the number"
+0x008C00C0,CTotalNumOfPortsTrigger_Evaluate,C,triggers,cp,"slot 6: country+0xDD4 >= trigger+0x1C"
+0x008B9360,Trigger_ParseInt,C,triggers,cp,"slot 9 of the counting triggers: thiscall (token, 0x100-byte text) RET 0x104; the number into +0x1C; THIS sets +0x18, FROM +0x19, both with value 0"
+0x0048DAA0,OwnerArea_Fill,C,map,cp,"thiscall (area, province): sets province+0xE8 and recurses into every neighbour entry with the same controller and no area yet"

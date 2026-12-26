@@ -206,3 +206,5 @@ SE_CHANGE_COUNTRY_NAME_EFFECT;The country is renamed to $NAME$.;;;;;;;;;;;;;x
 SE_CHANGE_COUNTRY_NAME_DEFAULT_EFFECT;The country takes back the name of its government.;;;;;;;;;;;;;x
 SE_HAVE_EMPTY_NON_SEA_ADJACENT_PROVINCE;Has an adjacent land province without an owner;;;;;;;;;;;;;x
 SE_HAVE_NO_EMPTY_NON_SEA_ADJACENT_PROVINCE;Has no adjacent land province without an owner;;;;;;;;;;;;;x
+SE_TOTAL_AND_VASSAL_NUM_OF_PORTS_AT_LEAST;Total number of ports, puppets and substates included, at least $VALUE$;;;;;;;;;;;;;x
+SE_TOTAL_AND_VASSAL_NUM_OF_PORTS_LESS_THAN;Total number of ports, puppets and substates included, less than $VALUE$;;;;;;;;;;;;;x

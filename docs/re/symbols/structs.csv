@@ -164,7 +164,7 @@ CRemoveModifierEffect,0x20,modifier,ptr,C,cp,"null when the name was unknown"
 CCountry,0x4D8,timedModifiers,list,C,cp,"nodes {entry, ?, next}; entry+8 = modifier"
 CCountry,0x4E8,modifiers,list,C,cp,"nodes {modifier, ?, next}"
 CProvince,0xC8,timedModifiers,list,C,cp,"nodes {entry, ?, next}; entry+8 = modifier; +0xCC tail"
-CProvince,0xE8,state,ptr,C,cp,"the owner's state object; null for a province without an owner (uncolonised)"
+CProvince,0xE8,area,COwnerArea*,C,cp,"the connected provinces under one controller (OwnerArea_Fill 0x0048DAA0), not the CState at +0x188; null for a province without an owner (uncolonised)"
 CProvince,0x130,controllerTag,char[4],C,cp,"index at +0x134"
 CState,0x04,provinces,list,I,cp,"nodes {province, ?, next}"
 CState,0x0C,owner,u32,I,cp,"0 = no owner (State_GetControllerTag answers '---')"
@@ -279,7 +279,10 @@ CCountry,0x65C,diploPointsX1000,i32,C,cp,cap 9000
 CCountry,0x680,warExhaustion,i32,C,cp,AI_EvaluatePeaceOffer; GOOD_PEACE_REFUSAL_WAREXH
 CCountry,0xCDC,controller,ptr,C,cp,"vt[0x44]() -> session manager, +0x38 session (vt[0x18] queue command)"
 CCountry,0xCE4,pendingActions,list,C,cp,"nodes {action*, prev, next, u8}; tail +0xCE8, count +0xCEC; saved as diplomatic_action (0x8AF)"
-CCountry,0xD38,vassalList,vector,I,cp,8-byte refs
+CCountry,0xD38,subjects,vector,C,cp,"{tag, index} of the living vassals and substates; rebuilt with +0xDDC by Country_Recalculate (0x00516059)"
+CCountry,0xDD0,homePorts,i32,C,cp,num_of_ports: owned provinces with a port (+0x158) in the capital's area (+0xE8); Country_Recalculate
+CCountry,0xDD4,totalPorts,i32,C,cp,total_num_of_ports: every owned province with a port
+CCountry,0xDDC,subjectCount,i32,C,cp,"vassals and substates; num_of_vassals_no_substates subtracts +0xDE0"
 CCountry,0xDE4,totalProvinceValue,i32,I,cp,divisor of Province_GetPeaceValue and war score
 CProvince,0x12C,ownerIndex,u32,C,cp,with tag +0x128
 CProvince,0x134,controllerIndex,u32,C,cp,with tag +0x130
@@ -529,7 +532,7 @@ CUnitArrow,0x13C,type,ptr,C,cp,the arrowType of interface/arrows.gfx
 CUnitArrow,0x150,points,vector<vec3>,C,cp,
 CUnitArrow,0x160,progress,f32,C,cp,"0 = none of it filled, 1 = all: the lower half of the texture replaces the upper one"
 CProvince,0x30C,arrivals,vector<Pop>,C,cp,"0x278 bytes each: migrants settled, not merged into the province's pops yet"
-CProvince,0x188,state,CState*,C,cp,"the owner's state; null without an owner. Read by the triggers and the migration code; +0xE8 is listed as the same object, relation between the two not checked"
+CProvince,0x188,state,CState*,C,cp,"the owner's state; null without an owner. Read by the triggers and the migration code; +0xE8 is another object, the area"
 CProvince,0x194,popLists,vector,C,cp,"16-byte entries, one per pop type (CPopType+0x28): +0 the first pop, next at Pop+0x27C"
 CCountry,0xE54,acceptedCultures,list,C,cp,"nodes {CCulture*, prev, next}"
 CPopType,0x08,name,std::string,C,cp,"the file name in poptypes, also the localisation key"

@@ -16,6 +16,8 @@ struct Config {
     bool province_flags = false;     // has_province_flag works (the engine never implemented the trigger)
     // trigger `has_empty_non_sea_adjacent_province`: a neighbour is land without an owner
     bool has_empty_non_sea_adjacent_province = false;
+    // trigger `total_and_vassal_num_of_ports`: total_num_of_ports, plus that of the country's vassals and substates
+    bool total_and_vassal_num_of_ports = false;
     bool demand_province = false;    // cb_types.txt `po_demand_province = yes`: the peace takes one province
     // `background = "name"` in an event body: gfx/pictures/events/backgrounds/name
     bool event_background = false;

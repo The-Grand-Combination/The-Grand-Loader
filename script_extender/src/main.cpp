@@ -14,6 +14,7 @@
 #include "features/event_background.h"
 #include "features/income_modifiers.h"
 #include "features/province_flags.h"
+#include "features/total_and_vassal_ports.h"
 #include "features/treaty.h"
 #include "features/vassal_map_color.h"
 #include "hooks/memory.h"
@@ -36,11 +37,12 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     se::features::install_buildings_ai(config);
     se::features::install_country_upgrade(config);
     se::features::install_demand_province(config);
-    // demand_province, change_flag, change_country_name, has_empty_non_sea_adjacent_province and treaty chain
-    // onto the same CALL CBManager_Load (0x0063DCD2), and treaty onto demand_province's OnKeyword slot:
-    // demand_province before treaty.
+    // demand_province, change_flag, change_country_name, total_and_vassal_num_of_ports,
+    // has_empty_non_sea_adjacent_province and treaty chain onto the same CALL CBManager_Load (0x0063DCD2), and
+    // treaty onto demand_province's OnKeyword slot: demand_province before treaty.
     se::features::install_change_flag(config);
     se::features::install_change_country_name(config);
+    se::features::install_total_and_vassal_ports(config);
     se::features::install_direct_immigration(config);
     se::features::install_empty_non_sea_adjacent(config);
     se::features::install_event_background(config);

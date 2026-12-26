@@ -1153,3 +1153,12 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 
 - **Measured in game (user, one run, no profiler):** 306 ms/day active for 1830 (365 days; the run ended there) with the 16 options of
   the ini's "Performance" section off and the rest on, against 148 with them on (sampler running, which costs 1-2 %).
+
+## 2026-12-26 — What `num_of_ports` counts, and a trigger that adds the subjects' ports
+
+- **Question:** which ports do `num_of_ports` and `total_num_of_ports` count, and does either include vassals?
+- **Answer:** home ports (the capital's area) and all owned ports; neither includes subjects.
+  -> [systems/triggers.md](systems/triggers.md), "Counting ports"
+- **Correction:** `CProvince+0xE8` is a `COwnerArea` (joined provinces under one controller), not the state, which is at
+  `+0x188`. The older notes on the missing-state crash call it a state; their null test is unaffected.
+- **Built:** Script Extender `total_and_vassal_num_of_ports`. Untested in game.
