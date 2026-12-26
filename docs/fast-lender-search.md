@@ -27,4 +27,6 @@ function was 3.6 ms of a ~164 ms day, about two thirds of it on that read (1.6 m
   10,000 random worlds of 2 to 1200 countries, no difference. About 440 countries with the relations out of the cache:
   58 -> 1.5 us per call. The game's gain is smaller, because there `prefetch_relations` already softened those reads.
 
-Not measured in the game yet.
+In the game (GFM 1830-1834, `sample_profiler` alone, 1590 days), the function went from 4.2-4.4 ms/day, callees included,
+to under 0.1. All the time spent inside the patch itself, which includes the replacements of this and of
+[`fast_lender_sort`](fast-lender-sort.md), rose by about 0.6. The daily check found no difference.
