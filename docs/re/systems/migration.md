@@ -53,6 +53,11 @@ Source: this repo's session of 2026-12-24.
    Shares of 10 or fewer go together to one of the provinces drawn at random. Each share is one call of
    `Migration_Distribute`, which adds it to the arrivals of the province (`+0x30C`). **[C]**
 
+   The conditions are evaluated at `0x00509865` for every temporary pop x every owned province x every modifier, in
+   script order, until one makes the factor 0 or less; a modifier stops at its first false condition. **[C]** That is
+   0.75 ms/day in 1836-1839 and 16.1 in 1960-1961 (sampled). **[M]** A condition that walks the country's
+   provinces makes it provinces x provinces for each pop, so it belongs last in its modifier.
+
 4. **Arriving** (`Province_MergeArrivals`, `0x004BA780`, once a day per province). Each group in `+0x30C` joins the
    first pop it finds, or gets a new one: **[C]**
    1. same type, culture and religion;

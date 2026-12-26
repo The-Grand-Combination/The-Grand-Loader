@@ -736,6 +736,9 @@ va,name,conf,area,src,note
 0x00844050,FUN_00844050,?,ai,cp,the AI's answer to diplomatic actions; reads the AI tables next to AI_GetBaseRelation
 0x00844140,FUN_00844140,?,ai,cp,the AI's answer to diplomatic actions; reads the AI tables next to AI_GetBaseRelation
 0x0047D0F0,FUN_0047D0F0,?,ui,cp,CPoliticsView: evaluates decisions on UI refresh (player only)
+0x0047E220,GoodsPool_AddScaled,C,economy,cp,"dst += src * factor >> 15 over the goods in src (sparse, see CGoodsPool); 1.1 ms/day own"
+0x0047E040,GoodsPool_ClampTo,C,economy,cp,"EAX = limit, param = pool: every good above the limit takes the limit's value; AL = something changed; 0.9 ms/day own"
+0x00423920,Vector_PushBackInt64,C,util,cp,"EDI = vector<int64>, EAX = pointer to the value; appends, growing through FUN_00423780; keeps EBX, ESI, EDI"
 0x0053A6D0,FUN_0053A6D0,?,ui,cp,decision tooltip: evaluates the decision for the player on UI refresh
 0x006D2DD0,FUN_006D2DD0,?,ui,cp,evaluates decisions on UI refresh (player only)
 0x006DB2E0,FUN_006DB2E0,?,ui,cp,evaluates decisions on UI refresh (player only)
@@ -939,6 +942,7 @@ va,name,conf,area,src,note
 0x0055CE50,StringMap_FindOrInsert,C,engine,cp,"std::map<std::string, std::string> operator[]: ECX = map, (const std::string* key) RET 4 -> the value at node+0x28; a missing key is inserted, empty. Country_NameForGovernment uses it on g_countryNamesByTag, Country_AdjectiveByIndex on g_countryAdjectivesByTag"
 0x004BA780,Province_MergeArrivals,C,pops,cp,"(CProvince*) RET 4, from DayTick 0x00685F53: adds each pop of province+0x30C to a pop of the province and empties it; three passes (type, culture, religion / strata, culture / type, culture group), else a new pop through 0x004B8D30; then Pop_MergeEmpty"
 0x00964370,Pop_Absorb,C,pops,cp,"EDI = pop, (other, bool migrated) RET 8: adds the size of the other pop; the culture of EDI stays"
+0x009692C0,PopStats_LargestCulture,I,economy,cp,"EAX = statistics; index of the largest entry of the array at +0x48 (first one wins) over the count at 0x01258A20 -> object from the table at 0x012587E8 +0x0C; under is_accepted_culture and others on a province; 1.1 ms/day own (1836), 4.6 (1960)"
 0x009B6400,EditBox_Redraw,C,ui,cp,"stdcall (edit box) RET 4: gives the text of the widget at +0x54 to the text element at +0x110; the key handler calls it, and whoever uses EditText_SetText must (22 callers)"
 0x009B6160,EditBox_FrameUpdate,C,ui,cp,"slot 6: blinks the cursor and places it: position +0x15C + border +0x150 + cursor offset +0x184 + the end of the text + 3 px"
 0x00437130,DistributionSetting_Pay,C,economy,cp,"slot 6, thiscall (this, i64* paid, i64 cost, category, 0) RET 0x14: cost x slider / 1000 through Country_SpendMoney; share paid -> +0x08"

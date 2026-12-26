@@ -1060,3 +1060,38 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Question:** which windows are the dark notices (diplomacy, events of other countries), and how are they closed?
 - **Answer:** `CMessageDialog<T>`, nine instances; events of other countries reach the player as messages, not as event windows. Setting `+0x64` is what the OK button does. → [systems/ui-console.md](systems/ui-console.md)
 - **Open:** not tested in game yet.
+
+## 2026-12-25 — Early-game profile (1836–1844): the economy opened by call site
+
+- **Measured (user, all profilers on):** 144–153 ms/day, against 129–134 without them the same day. `parallel_decisions`,
+  `parallel_events` and one `prefetch_pops` site are off in such a run. 3210 days sampled.
+- **Sampled under `DayTick`:** `Economy_Update` 29.0 ms/day (`WorldMarketUpdate` 16.2, of which `Market_UpdateCountryPops`
+  11.7; distribution 8.9; `Market_PostProcess` 3.3) and `Country_PrePass` 17.5 (`Country_Recalculate` 6.4,
+  `FUN_0050EA30` 3.4, `FUN_0051FD10` 2.7, `Country_PayBudget` 2.2, own 2.3).
+- **Found:** the goods-pool loops (`0x0047DB00`–`0x0047E500`) take 8.3 ms/day own plus ~1 in `__allmul`. A `CGoodsPool` is
+  sparse, yet each loop tests one index byte per good, with a branch each. **[C]**
+- **Micro-benchmark outside the game** (transcribed loops, 54 goods, warm cache): finding the used goods 16 at a time
+  with SSE2, same order and same integer arithmetic, is 3–5x faster with 3–24 goods used and 1.5–2.4x with all of them;
+  0 mismatches. The gain in game will be lower: some samples are cache misses on the values.
+- **Built:** `fast_goods_pools`, five of the loops. -> [systems/performance.md](systems/performance.md). Compared with the
+  exe's own functions, mapped as data: 2.3 M random calls, 0 differences; 1.4-4.5x faster with 4-24 goods of 53 in use,
+  but subtract, add and clamp 10-25 % slower with all 53 (numbers in `docs/fast-goods-pools.md`).
+- **Measured in game (user, new game, 1350 days, `sample_profiler` alone):** the five loops 7.5 -> 4.3 ms/day (against
+  the 1836-1844 run above); 128 / 129 / 130 ms/day for 1836 / 1837 / 1838. Without the option and without a profiler the
+  same day: 129 / 132 / 134. One run each. No crash.
+- **Open:** how many goods a pool holds in game; a late-game run with `sample_profiler` alone.
+
+## 2026-12-25 — Late-game profile (1960–1961): internal migration
+
+- **Measured (user, save of 1960, 720 days, `sample_profiler` alone, all options on):** 175 / 174 ms/day, against 128-130 in
+  1836-1838 of a new game the same day.
+- **Grew:** `Country_DailyUpdate` 17.1 -> 41.5 ms/day, of which the `migration_target` conditions (`0x00509865`)
+  0.75 -> 16.1, `Pop_MonthlyUpdate` 2.6 -> 7.4, own 1.5 -> 5.0; `Economy_Update` 26.2 -> 35.0; `Render_MapFrame` 12.7 -> 17.8.
+  The AI fell (10.1 -> 8.4) and `cp_prefetch_relations`' purge check too (5.0 -> 1.9).
+- **Inside the conditions:** `any_owned_province` 4.9 ms/day, `PopStats_LargestCulture` 3.3. -> [systems/migration.md](systems/migration.md)
+- **Confirmed (user, same save, 810 days):** with the province walk moved to the end of its modifier in the script, the
+  conditions at `0x00509865` went 16.1 -> 10.7 ms/day; 170 / 167 ms/day for the two years. Putting plain pop conditions
+  before scope changes in the chance tables and `promote_to` / `ideologies` / `issues` changed nothing measurable:
+  `Pop_MonthlyUpdate` 7.4 -> 7.3, `Pop_DailyChances` 1.9 -> 1.9.
+- **Ideas, not built:** score each (type, culture, religion) once per country and day, if nothing the conditions read
+  changes while the list is settled; an SSE2 `PopStats_LargestCulture`.

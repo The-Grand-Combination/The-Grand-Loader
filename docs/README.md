@@ -14,6 +14,7 @@ otherwise, an optimisation gives **the same results** as the unpatched game. Tim
 | [`prefetch_relations`](prefetch-relations.md) | prefetches country-pair data before the daily scans that read it |
 | [`prefetch_pops`](prefetch-pops.md) | prefetches pops before the daily loops that walk them |
 | [`prefetch_ai_relations`](prefetch-ai-relations.md) | prefetches relation data before each AI country's daily target scan |
+| [`fast_goods_pools`](fast-goods-pools.md) | the economy's goods arithmetic visits only the goods a pool holds |
 | [`fast_ai_queue`](fast-ai-queue.md) | at max speed, finishes the AI's daily work in one frame instead of 20 ms per frame |
 | [`parallel_decisions`](parallel-decisions.md) | evaluates the AI's daily decision checks on worker threads |
 | [`parallel_events`](parallel-events.md) | evaluates the daily event scan's triggers on worker threads |
