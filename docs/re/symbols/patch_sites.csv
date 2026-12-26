@@ -200,4 +200,6 @@ cp_goods_dot,0x0047E3E0,55 8B EC 83 E4 F8,jump,built,cp,"fast_goods_pools: whole
 cp_goods_clamp,0x0047E040,55 8B EC 51 57,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_ClampTo"
 cp_lender_sort,0x00522B24,E8 B7 9C 02 00,call redirect,built,cp,"fast_lender_sort: CALL FUN_0054C7E0 (std::sort of the lenders by bank money) in Country_TakeLoan"
 cp_lender_search,0x00522DD9,EB 0B EB 03 8D 49 00,jump,built,cp,"fast_lender_search: start of the lender loop of Country_BorrowableMoney; goes on at 0x00522FF4, or at 0x00522DE6 for the original loop"
+cp_ai_scan_start,0x0084B25B,B8 01 00 00 00 89 44 24 10,jump,built,cp,"fast_ai_target_scan: before the loop of AI_TargetScan; marks the enemies of the country in EBX"
+cp_ai_scan_war,0x0084B290,8B 93 E8 0B 00 00 8B 14 BA 83 7A 34 00,bytes,built,cp,"fast_ai_target_scan: relation+0x34 test -> CMP byte [EDI+marks],0; the JNE at 0x0084B29D stays"
 cp_region_scope,0x00E30608,A0 5D 8C 00,vtable slot,built,cp,"fast_region_scopes: CRegionScopeTrigger::vftable slot 6, Evaluate 0x008C5DA0"

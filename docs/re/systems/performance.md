@@ -167,11 +167,21 @@ loop tests one index byte per good with a branch. **[C]** Five of them (`0x0047D
 `Country_BorrowableMoney` (`0x00522CF0`) reads `relation+0x34` of the borrower with every living country, a cache miss
 each: 3.6 ms/day in GFM in 1830, 1.6 in TGC, about two thirds of it at `0x00522E27` even with the prefetch. **[M]** The
 borrower's list of enemies says the same (see [wars.md](wars.md)), so the loop no longer needs the relations. The other
-per-pair scans that only ask "at war?" could use the list too: `AI_TargetScan` (`0x0084B0F0`) is one. **[I]**
+per-pair scans that only ask "at war?" can use the list too: `AI_TargetScan` (`0x0084B0F0`) is one (section 11).
 
 After, together with the lender sort (GFM, 1590 days): `Country_BorrowableMoney` 4.2-4.4 -> under 0.1 ms/day with its callees,
 `Lenders_Sort` 3.0 -> 0, the patch's own code +0.6, `FUN_00523130` +0.3 (it now meets some of those cache misses);
 `Economy_Update` 36.4 -> 29.3. **[M]**
+
+### 11. The AI's target scan (`fast_ai_target_scan`, built 2026-12-26)
+
+`AI_TargetScan` takes 5.3 ms/day in GFM, 3.2 of it own code and 2.6 right after its `relation+0x34` test. **[M]** The test now
+reads a mark made from the list of enemies. The vector it fills at AI object `+0x70` is `{tag, index}` of the countries it
+rules out **[I]**. After: not measured yet.
+
+**Next largest of this kind:** the purge test in `purge_thunk` (`prefetch_relations`) reads three cache lines of every relation
+with a living country, every day: 5.9 ms/day at `before_purge`'s first comparisons, although prefetched. **[M]** A prefetch
+cannot help further there; fewer lines or another thread could. **[I]**
 
 ## Tooling
 

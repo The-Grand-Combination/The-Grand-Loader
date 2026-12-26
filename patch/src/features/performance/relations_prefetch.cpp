@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "features/performance/ai_target_scan.h"
 #include "features/performance/lender_search.h"
 #include "game/world.h"
 #include "hooks/memory.h"
@@ -340,6 +341,10 @@ void install_relations_prefetch(const Config& config) {
 void install_ai_relations_prefetch(const Config& config) {
     if (!config.prefetch_ai_relations) {
         logf("prefetch_ai_relations: disabled");
+        return;
+    }
+    if (ai_target_scan_active()) {
+        logf("prefetch_ai_relations: not needed, fast_ai_target_scan does not read the relations");
         return;
     }
     g_country_manager_slot = hooks::exe_addr(kCountryManagerPtrRva);

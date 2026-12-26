@@ -68,7 +68,7 @@ agree outside the functions below, because each change of the field is followed 
   victim out of its wars first, and `Country_Reset` (`0x00503020`) empties the country's list as well.
 - The end of a load rebuilds every country (`0x00662923`).
 
-`fast_lender_search` rests on this. No other instruction in functions that touch `+0xBE8` or `+0xDA8` writes the field
+`fast_lender_search` and `fast_ai_target_scan` rest on this. No other instruction in functions that touch `+0xBE8` or `+0xDA8` writes the field
 (scan of the exe's code); a write through a relation pointer passed to another function was not looked for.
 
 ## Joining a war

@@ -16,8 +16,8 @@
 // countries: War_AddAttacker 0x00934280, War_AddDefender 0x00935390, War_RemoveAttacker 0x009351C0,
 // War_RemoveDefender 0x00936070, and the end of a load (0x00662923). Relation_Reset (0x0092D620) also clears it,
 // but 0x00517250 calls it only without a war, Country_Annex leaves its wars first, and Country_Reset
-// (0x00503020) empties the list too. As a check, one country a day has its list compared with its relations;
-// a difference turns the feature off for the session.
+// (0x00503020) empties the list too. enemy_list.cpp compares one country a day; after a difference the original
+// loop runs.
 //
 // Hook: a jump at 0x00522DD9, reached once per call when there is a living country. There ESI is the country,
 // EBX the world, ECX 0, EAX the number of countries, and in the frame [EBP-0x18] is the int64 total (0),
@@ -31,6 +31,7 @@
 
 #include <cstdint>
 
+#include "features/performance/enemy_list.h"
 #include "game/world.h"
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
@@ -51,8 +52,6 @@ constexpr uint32_t kReserveRva = 0x00E5DB68; // int64
 
 constexpr uint32_t kCountryModifiers = 0xA60;
 constexpr uint32_t kModifiersLoanFactor = 0x3C0; // thousandths over 1
-constexpr uint32_t kCountryEnemies = 0xDA8;      // vector of {tag, index}
-constexpr uint32_t kCountryEnemiesEnd = 0xDAC;
 constexpr uint32_t kCountryBank = 0xE88;
 constexpr uint32_t kCountryLoans = 0xE8C; // vector of loan pointers
 constexpr uint32_t kCountryLoansEnd = 0xE90;
@@ -61,7 +60,6 @@ constexpr uint32_t kBankLent = 0x18;
 constexpr uint32_t kLoanLender = 0x0C;
 constexpr uint32_t kLoanOwed = 0x18;
 constexpr uint32_t kLoanOpen = 0x20;
-constexpr uint32_t kRelationWar = 0x34;
 constexpr uint32_t kRebels = 'R' | 'E' << 8 | 'B' << 16; // the first three characters of the tag
 
 constexpr uint32_t kMaxCountries = 2048;
@@ -69,8 +67,6 @@ constexpr uint32_t kMaxCountries = 2048;
 uintptr_t g_loop = 0;
 uintptr_t g_after_loop = 0;
 bool g_active = false;
-bool g_distrusted = false; // an enemy list differed from the relations
-int32_t g_checked_day = -1;
 
 inline int64_t read64(uintptr_t at) { return *reinterpret_cast<const int64_t*>(at); }
 inline bool is_rebels(uintptr_t country) { return (read32(country + game::kCountryTag) & 0xFFFFFF) == kRebels; }
@@ -88,51 +84,20 @@ class IndexSet {
     uint32_t bits_[kMaxCountries / 32] = {};
 };
 
-void add_enemies(uintptr_t country, IndexSet& set) {
-    uintptr_t end = read32(country + kCountryEnemiesEnd);
-    for (uintptr_t it = read32(country + kCountryEnemies); it < end; it += 8) {
-        set.add(read32(it + 4));
-    }
-}
-
-bool enemies_match_relations(uintptr_t country) {
-    IndexSet enemies;
-    add_enemies(country, enemies);
-    uintptr_t relations = read32(country + game::kCountryRelations);
-    uint32_t count = static_cast<uint32_t>(game::country_count());
-    for (uint32_t i = 1; i < count; i++) {
-        if ((read32(read32(relations + i * 4) + kRelationWar) != 0) != enemies.has(i)) {
-            return false;
-        }
-    }
-    return true;
-}
-
 } // namespace
 
 bool sum_lenders(uintptr_t country, const int64_t* need, int64_t* total) {
     uintptr_t world = game::world();
-    if (g_distrusted || game::country_count() > kMaxCountries) {
+    if (game::country_count() > kMaxCountries || !enemy_lists_agree()) {
         return false;
     }
     uint32_t* living = reinterpret_cast<uint32_t*>(read32(world + game::kWorldLiving));
     int count = static_cast<int>(read32(world + game::kWorldLiving + 4) - read32(world + game::kWorldLiving)) / 4;
-    int32_t day = game::day(world);
-    if (day != g_checked_day) {
-        g_checked_day = day;
-        uintptr_t checked = living[static_cast<uint32_t>(day) % count];
-        if (!enemies_match_relations(checked)) {
-            g_distrusted = true;
-            log_off("fast_lender_search: the enemy list of country %u differs from its relations, off",
-                    read32(checked + game::kCountryIndex));
-            return false;
-        }
-    }
 
     const uint32_t self = read32(country + game::kCountryIndex);
     const bool rebels = is_rebels(country);
     IndexSet enemies, creditors;
-    add_enemies(country, enemies);
+    for_each_enemy(country, [&](uint32_t index) { enemies.add(index); });
     const uintptr_t loans = read32(country + kCountryLoans), loans_end = read32(country + kCountryLoansEnd);
     for (uintptr_t it = loans; it < loans_end; it += 4) {
         creditors.add(read32(read32(it) + kLoanLender));
