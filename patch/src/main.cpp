@@ -28,6 +28,7 @@
 #include "features/performance/decision_cull.h"
 #include "features/performance/events_parallel.h"
 #include "features/performance/goods_pools.h"
+#include "features/performance/lender_search.h"
 #include "features/performance/lender_sort.h"
 #include "features/performance/network_wait.h"
 #include "features/performance/pops_prefetch.h"
@@ -78,6 +79,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_sample_profiler(config);
     cp::features::install_network_wait(config);
     cp::features::install_background_sleep(config);
+    cp::features::install_lender_search(config);  // before the prefetch of the same scan, which it replaces
     cp::features::install_relations_prefetch(config);
     cp::features::install_ai_relations_prefetch(config);
     cp::features::install_pops_prefetch(config);

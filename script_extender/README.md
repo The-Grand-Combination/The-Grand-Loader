@@ -41,6 +41,7 @@ the AI accepts when it is at least 0. Details: `docs/re/systems/treaties.md` ("A
 | ini key | default | meaning |
 |---|---|---|
 | `vassal_map_color_own` | 30 | percent of a vassal's own colour in its map colour (0 = the overlord's, 100 = vanilla) |
+| `direct_immigration_admin` | 20 | percent each choice in force adds to the country's administration spending, 0 to 1000 (0 = no cost) |
 | `treaty_infamy` | 1 | a term costs its CB's infamy, as a war goal |
 | `treaty_ai_reluctance` | 10 | points the AI wants on top of a fair deal |
 | `treaty_ai_give_weight` | 150 | percent: what the AI gives counts this much against it (above 100: fair deals get refused) |
@@ -81,6 +82,8 @@ the AI accepts when it is at least 0. Details: `docs/re/systems/treaties.md` ("A
 | `treaty_dismantle_ai_frontier` | 150 | percent of the value of land freed to a third country (liberate, free peoples, partition) when it borders another country or the sea |
 | `treaty_dismantle_ai_abroad` | 50 | percent of the value of the loser's homeland on a continent other than the gainer's: only next to land the gainer already owned, never chained through land it gets in the treaty (interest and colonies apart); 0 = never |
 | `treaty_dismantle_log` | 0 | diagnostics: log every term an AI dismantler picks, with its value and the land rule that set it |
+| `buildings_ai_log` | 0 | diagnostics: log the AI's constructions and a summary every 30 days |
+| `direct_immigration_log` | 0 | diagnostics: log each opening of the window, option clicked and order carried out |
 | `treaty_log` | 0 | diagnostics: log what the treaty editor lists and refuses, at every click |
 
 How it works, with the addresses: `docs/re/systems/map-modes.md` (map modes, political colours), `docs/re/systems/buildings.md` (province buildings, `country_upgrade`, `buildings_ai`), `docs/re/systems/casus-belli.md` (`po_demand_province`), `docs/re/systems/treaties.md` (`treaty`, the dismantle effects, partitions) and `docs/re/systems/effects.md` (how a plugin adds a script effect).
