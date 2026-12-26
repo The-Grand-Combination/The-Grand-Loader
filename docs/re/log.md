@@ -1118,4 +1118,6 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Answer:** yes. One function fills the list, and every writer of the field found runs it. -> [systems/wars.md](systems/wars.md)
 - **Built:** `fast_lender_search`. Compared with the exe's own function, mapped as data: 100,000 calls, 0 differences; six
   deliberate errors, one per rule of the loop, were each caught. 58 -> 1.5 us per call with the relations out of the cache.
-- **Open:** not measured in game. The daily check of one country's list against its relations has not run in a game either.
+- **Measured in game (user, GFM, `sample_profiler` alone, 1590 days):** 154 / 160 / 160 / 160 ms/day for 1830-1833, against
+  162 / 169 / 169 / 168 and 161 / 169 / 170 with the sampler and without the three options of this day.
+  `Economy_Update` 36.4 -> 29.3. The daily check found no difference; no crash.
