@@ -16,6 +16,7 @@ otherwise, an optimisation gives **the same results** as the unpatched game. Tim
 | [`prefetch_ai_relations`](prefetch-ai-relations.md) | prefetches relation data before each AI country's daily target scan |
 | [`fast_goods_pools`](fast-goods-pools.md) | the economy's goods arithmetic visits only the goods a pool holds |
 | [`fast_lender_sort`](fast-lender-sort.md) | orders the lenders of a loan with each bank read once |
+| [`fast_lender_search`](fast-lender-search.md) | works out what a country can borrow without reading its relation with every other one |
 | [`fast_region_scopes`](fast-region-scopes.md) | conditions on the owners of a whole-map region ask each country once |
 | [`fast_ai_queue`](fast-ai-queue.md) | at max speed, finishes the AI's daily work in one frame instead of 20 ms per frame |
 | [`parallel_decisions`](parallel-decisions.md) | evaluates the AI's daily decision checks on worker threads |

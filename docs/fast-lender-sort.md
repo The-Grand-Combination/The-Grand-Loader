@@ -23,5 +23,6 @@ pointers per country to read the money again. With the ~430 countries of GFM in 
 - Checked outside the game against the exe's own function (mapped as data, not run as a game): 400,000 lists of 2 to
   1000 countries, many with equal amounts, no difference. 430 lenders, warm cache: 6.2 -> 2.5 us, without the reuse.
 
-Not measured on its own in the game yet. With [`fast_region_scopes`](fast-region-scopes.md), GFM 1830-1833 without a
+In the game (GFM 1830-1834, `sample_profiler` alone) the sort went from 3.0 ms/day to 0, with at most 0.6 added inside the
+patch, shared with [`fast_lender_search`](fast-lender-search.md). With [`fast_region_scopes`](fast-region-scopes.md), GFM 1830-1833 without a
 profiler: 156 / 165 / 163 / 158 -> 152 / 159 / 160 / 159 ms/day, one run each.
