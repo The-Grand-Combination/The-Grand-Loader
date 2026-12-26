@@ -18,6 +18,7 @@ and a comparison of medians before they mean anything.
 | all, everything really active: + `cull_cb_checks` (fixed) + `prefetch_pops = 1` (`engine_worker_threads = 4`, no profiler) | **0.48 min** active | **132** | **−64 ms/day (−33 %)** against 196; −1 to −2 against 133/134: the two together are within noise (one run, 2026-10-11) |
 | ~~+ `prefetch_ai_relations` + `parallel_decisions = 1` + `parallel_events = 1`~~ | 0.44 min | ~~121~~ | **invalid**: `parallel_events` had a scope bug that skipped events (see docs/re/log.md); remeasure |
 | + `prefetch_ai_relations` + `parallel_decisions = 1` + `parallel_events = 1`, both validated in shadow mode (`engine_worker_threads = 4`, 7 pool workers, `compress_flag_cache = 1`) | **0.45 min** active | **124** | **−72 ms/day (−37 %)** against 196; −8 against 132 (one run, 2026-10-11) |
+| all shipped options + `fast_goods_pools = 1`, no profiler (2026-12-25, one run; the mod's pop scripts were also reordered) | 0.73 min active | **121** (1837: 125, 1838: 121) | −8 against 129 / 132 / 134 for 1836-1838 the same day without either; more than the ~3 ms sampled for `fast_goods_pools`, so partly noise |
 
 ## Where the 196 ms/day go (1836, tick profiler)
 
