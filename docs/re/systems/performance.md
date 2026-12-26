@@ -145,6 +145,15 @@ The TBB scheduler is already initialised; only three `parallel_for` sites use it
 they need per-thread accumulators and a merge in the original order to keep results bit-identical.
 High effort; only after 1–4.
 
+### 8. Goods pools (`fast_goods_pools`, built 2026-12-25)
+
+The loops over `CGoodsPool` (`0x0047DB00`-`0x0047E500`) take 8.3 ms/day own (1836-1844). A pool is sparse, but each
+loop tests one index byte per good with a branch. **[C]** Five of them (`0x0047DCA0`, `0x0047DC20`, `0x0047E220`,
+`0x0047E3E0`, `0x0047E040`) are replaced by loops that find the goods in use 16 at a time. The bytes past
+`g_goodsCount` can be garbage (`FUN_0047DBB0` copies only `g_goodsCount` of them), so they are masked out. **[C]**
+
+- **Measured:** the five with their multiplications 7.5 -> 4.3 ms/day (sampled, one run each). **[M]**
+
 ## Tooling
 
 - `tick_profiler` redirects `CALL rel32` sites and vtable slots: exact call counts and inclusive times of

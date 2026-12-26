@@ -27,6 +27,7 @@
 #include "features/performance/country_prepass.h"
 #include "features/performance/decision_cull.h"
 #include "features/performance/events_parallel.h"
+#include "features/performance/goods_pools.h"
 #include "features/performance/network_wait.h"
 #include "features/performance/pops_prefetch.h"
 #include "features/performance/relations_prefetch.h"
@@ -78,6 +79,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_relations_prefetch(config);
     cp::features::install_ai_relations_prefetch(config);
     cp::features::install_pops_prefetch(config);
+    cp::features::install_goods_pools(config);
     cp::features::install_flag_cache(config);
     cp::features::install_flag_atlas_share(config);
     cp::parallel::install_trigger_locks(config);  // before anything evaluates triggers on workers

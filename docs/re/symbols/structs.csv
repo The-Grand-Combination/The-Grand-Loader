@@ -553,3 +553,5 @@ CMessageDialog,0x64,closed,u8,C,cp,CEU3Dialog; 1 = deleted by GuiOwner_UpdateDia
 CMessageDialog,0x6C,message,CMessage,C,cp,copy
 CMessageDialog,0x8C,messageType,CMessageType*,C,cp,message +0x20
 CMessageType,0x30,window,u32,C,cp,"0 DefaultPopup, 1 land battle result, 2 naval, 3 election, 4 CombatStartPopup"
+CGoodsPool,0x08,index,uint8[64],C,cp,"per good: slot in values, 0 = not in the pool (loops visit g_goodsCount bytes)"
+CGoodsPool,0x48,values,vector<int64>,C,cp,"one per good in use, slot 0 unused"

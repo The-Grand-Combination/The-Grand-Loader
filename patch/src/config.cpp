@@ -19,6 +19,7 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"prefetch_relations", &Config::prefetch_relations, nullptr},
     {"prefetch_pops", &Config::prefetch_pops, nullptr},
     {"prefetch_ai_relations", &Config::prefetch_ai_relations, nullptr},
+    {"fast_goods_pools", &Config::fast_goods_pools, nullptr},
     {"compress_flag_cache", &Config::compress_flag_cache, nullptr},
     {"share_flag_atlases", &Config::share_flag_atlases, nullptr},
     {"fast_ai_queue", &Config::fast_ai_queue, nullptr},

@@ -193,3 +193,8 @@ se_direct_immigration_settle_d,0x00509F24,E8 07 05 FB FF,call redirect,built,cp,
 se_direct_immigration_colonial_origin,0x00958014,E8 17 C9 BD FF,call redirect,built,cp,"Script Extender direct_immigration: CALL Country_AddColonialMigrants: where each pop of a merged group comes from is noted"
 cp_migrant_culture,0x004BA9F7,8B 49 50 3B 4A 50,byte patch,built,cp,"fix_migrant_culture: third pass of Province_MergeArrivals compares the cultures (CMP ECX,EDX) instead of their groups, so arrivals never join another culture"
 cp_notice_popups,0x006550F6,E8 D5 30 FF FF,call,built,cp,"notice_popup_seconds: CALL GuiOwner_UpdateDialogs in CInGameIdler_Update (ECX = idler, one stack argument) redirected to close message popups by time"
+cp_goods_subtract,0x0047DCA0,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: Stockpile_SubtractArtisanFactory"
+cp_goods_add,0x0047DC20,55 8B EC 51 A1,jump,built,cp,"fast_goods_pools: whole function replaced: Buffer_AccumulateIndexedValue; the jump cuts the MOV at 0x0047DC24, never reached again"
+cp_goods_add_scaled,0x0047E220,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_AddScaled"
+cp_goods_dot,0x0047E3E0,55 8B EC 83 E4 F8,jump,built,cp,"fast_goods_pools: whole function replaced: ScaledDotProduct"
+cp_goods_clamp,0x0047E040,55 8B EC 51 57,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_ClampTo"
