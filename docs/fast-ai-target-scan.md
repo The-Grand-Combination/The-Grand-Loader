@@ -27,4 +27,5 @@ pair to see whether the two are at war. The objects are scattered over the heap,
   worlds, the same targets every time. 431 countries with the relations out of the cache: 16-23 -> 7-9 us per scan,
   without the prefetch in either.
 
-Not measured in the game yet.
+In the game (GFM 1830-1834, `sample_profiler` alone, 1590 days each): 5.3 -> 3.2 ms/day with callees, own code 3.2 -> 0.7.
+The daily check found no difference.

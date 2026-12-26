@@ -1122,4 +1122,6 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   162 / 169 / 169 / 168 and 161 / 169 / 170 with the sampler and without the three options of this day.
   `Economy_Update` 36.4 -> 29.3. The daily check found no difference; no crash.
 - **Built:** `fast_ai_target_scan`, the same list in `AI_TargetScan` (`0x0084B0F0`). Compared with the exe's own loop, mapped as
-  data: 28,800 scans, 0 differences; two deliberate errors were caught. Not measured in game.
+  data: 28,800 scans, 0 differences; two deliberate errors were caught.
+- **Measured in game (user, GFM, `sample_profiler` alone, 1590 days):** 148 / 156 / 156 / 156 ms/day for 1830-1833, against
+  154 / 160 / 160 / 160 the run before. `AI_TargetScan` 5.3 -> 3.2, own 3.2 -> 0.7. The daily check found no difference.
