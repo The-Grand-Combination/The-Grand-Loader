@@ -117,9 +117,6 @@ GitHub fills the description of a new pull request with
 
 ## What is checked, and by whom
 
-The AI review sends the title, description and diff of the pull request to a model on
-[OpenRouter](https://openrouter.ai). It can be wrong: answer or ignore a finding you disagree with.
-
 | check | run by |
 |---|---|
 | builds without warnings, unit tests pass | CI, on every push and pull request |
@@ -127,5 +124,4 @@ The AI review sends the title, description and diff of the pull request to a mod
 | changed C++ lines follow `.clang-format` | CI, on pull requests |
 | original bytes of patch sites | you, locally: it needs the game's exe, which CI does not have |
 | behaviour in game | you, with the log as evidence |
-| architecture, guidelines and style, as advice | a language model, in a comment it updates on every push to a non-draft pull request |
 | everything else on this page, and the decision to merge | the reviewer |
