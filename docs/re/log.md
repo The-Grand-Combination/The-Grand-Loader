@@ -1095,3 +1095,19 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   `Pop_MonthlyUpdate` 7.4 -> 7.3, `Pop_DailyChances` 1.9 -> 1.9.
 - **Ideas, not built:** score each (type, culture, religion) once per country and day, if nothing the conditions read
   changes while the list is settled; an SSE2 `PopStats_LargestCulture`.
+
+## 2026-12-26 — GFM early game (1830–1834): what a larger mod makes expensive
+
+- **Measured (user, two runs, 1020 and 1560 days, `sample_profiler` alone, Performance Patch only):** 158-169 ms/day against
+  121-125 in TGC without a profiler. GFM starts with 46,296 pops and 431 owners, TGC with 32,593 and 321.
+- **Grew far more than the mod's size** (TGC 1836-1839 -> GFM, ms/day sampled): autosave `FUN_00680520` 2.7 -> 7.2 (half-yearly against
+  yearly), `Lenders_Sort` 0.7 -> 3.1, `CRegionScopeTrigger_Evaluate` 0 -> 2.8, `FUN_00522CF0` 1.6 -> 3.6,
+  `Country_GetCapital` 0 -> 0.8 (from `FUN_004EAD40`, for every tag without provinces).
+- **Built:** `fast_lender_sort` and `fast_region_scopes`. -> [systems/performance.md](systems/performance.md). Compared with the
+  exe's own functions, mapped as data: 400,000 lists and 6,000 conditions, 0 differences.
+- **Measured in game (user, no profiler, one run each):** 156 / 165 / 163 / 158 -> 152 / 159 / 160 / 159 ms/day for 1830-1833;
+  decision checks 4.99 -> 2.70 ms/day on the game thread. The lender sort alone needs a `sample_profiler` run.
+- **Not built:** `Country_GetCapital` could be remembered per tag, but what changes the list at country+0x9C0 is unknown.
+- **Crash with TGC and GFM both active:** `0x0068DE0C` reads `g_mapView` while it is still null. Their `history/provinces`
+  files with different names for one province both run, so an owner changes during "Executing History" and
+  `FUN_00521560` clears a national focus on the map. A mod conflict, not a patch fault.
