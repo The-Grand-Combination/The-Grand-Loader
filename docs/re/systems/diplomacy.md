@@ -524,7 +524,7 @@ Other helpers **[C]**:
 1. The save key of the status (+0x24), and whether a status-1 action is re-processed after loading.
 2. RTTI or `dynamic_cast` on diplomatic actions (it matters for a DLL vtable without RTTI). The treaty
    vtable carries `CDiplomaticAction`'s locator; no problem seen so far.
-3. `CCountry+0xDA8` read as "at war with" against the older "vassals"; `Relation +0x20/+0x28/+0x30`.
+3. `Relation +0x20/+0x28/+0x30`.
 4. Whether `TransferProvinces` / `Country_Annex` in peacetime leave units or wars in a bad state.
 5. Whether calling `Gui_Finalize` again, or parsing a `.gfx` block late, is safe. **Answered for `.gfx`
    (2026-10-24):** not safe after the `.gfx` loop (see "Loading"). A `.gui` before `Gui_Finalize` is fine.

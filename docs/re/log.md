@@ -1111,3 +1111,13 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Crash with TGC and GFM both active:** `0x0068DE0C` reads `g_mapView` while it is still null. Their `history/provinces`
   files with different names for one province both run, so an owner changes during "Executing History" and
   `FUN_00521560` clears a national focus on the map. A mod conflict, not a patch fault.
+
+## 2026-12-26 — The list of enemies always matches `relation+0x34`
+
+- **Question:** can `Country_BorrowableMoney` (`0x00522CF0`) use `country+0xDA8` instead of one relation object per lender?
+- **Answer:** yes. One function fills the list, and every writer of the field found runs it. -> [systems/wars.md](systems/wars.md)
+- **Built:** `fast_lender_search`. Compared with the exe's own function, mapped as data: 100,000 calls, 0 differences; six
+  deliberate errors, one per rule of the loop, were each caught. 58 -> 1.5 us per call with the relations out of the cache.
+- **Measured in game (user, GFM, `sample_profiler` alone, 1590 days):** 154 / 160 / 160 / 160 ms/day for 1830-1833, against
+  162 / 169 / 169 / 168 and 161 / 169 / 170 with the sampler and without the three options of this day.
+  `Economy_Update` 36.4 -> 29.3. The daily check found no difference; no crash.

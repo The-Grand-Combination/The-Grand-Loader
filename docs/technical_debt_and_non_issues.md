@@ -44,10 +44,10 @@ several offsets of `CWorld`, `CCountry` and `CProvince` still exist in both `pat
 
 ### The tree does not follow `.clang-format`
 
-177 of 228 C++ files differ from it, and CI does not check.
+183 of 247 C++ files differ from it. CI checks only the lines a pull request changes (`.github/workflows/checks.yml`).
 
-- **Fix:** format everything in one commit with nothing else in it, then add a check to
-  `.github/workflows/build.yml`. Not while other work is uncommitted: it would hide the real changes.
+- **Fix:** format everything in one commit with nothing else in it, then make that
+  check cover whole files. Not while other work is uncommitted: it would hide the real changes.
 
 ### Direct Immigration
 
