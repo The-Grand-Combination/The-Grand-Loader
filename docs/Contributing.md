@@ -64,16 +64,16 @@ git tag 3.2.0
 git push origin 3.2.0
 ```
 
-It builds the tagged commit, runs the tests, and **publishes** the release with the four zips and notes listing the merged
+It builds the tagged commit, runs the tests, and **publishes** the release with `the-grand-loader-<version>.zip` and notes listing the merged
 pull requests. If the build or a test fails, nothing is published. A version with letters, such as `3.2.0b`, is marked as a
 pre-release. Two other ways, same result:
 
 - **Actions → release → Run workflow**, and type the version: the tag is created with the release.
-- Write the release on GitHub with a new tag: the workflow adds the zips to it.
+- Write the release on GitHub with a new tag: the workflow adds the zip to it.
 
 The workflow does not run the game: test the commit in game before tagging it.
 
-`package.cmd 3.2.0` makes the same zips on your machine.
+`build.cmd 3.2.0` makes the same zip on your machine; `package.cmd 3.2.0` also makes one per plugin and the SDK.
 
 ## Rules
 

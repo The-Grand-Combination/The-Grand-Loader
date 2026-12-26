@@ -1,6 +1,6 @@
 name: release
 
-# A pushed version tag builds, tests and publishes the release with its zips. The same can be started by hand
+# A pushed version tag builds, tests and publishes the release with its zip. The same can be started by hand
 # (Actions > release > Run workflow); the tag is then created with the release. That tag does not start this
 # workflow again: GitHub ignores events made with the workflow's own token.
 on:
@@ -47,19 +47,19 @@ jobs:
             echo "::error::Release $VERSION already exists (maybe as a draft)."
             exit 1
           fi
-      # Builds, runs the unit tests and writes the zips into out/release/.
-      - name: Build and package
+      # Builds, runs the unit tests and writes the all-in-one zip into out/release/.
+      - name: Build
         shell: cmd
-        run: .\package.cmd "%VERSION%"
+        run: .\build.cmd "%VERSION%" x86-release
       - name: Publish the release
         run: |
-          # Release written by hand on GitHub together with its tag, or a second run: only add the zips.
+          # Release written by hand on GitHub together with its tag, or a second run: only add the zip.
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release upload "$VERSION" out/release/*.zip --clobber
+            gh release upload "$VERSION" out/release/the-grand-loader-*.zip --clobber
             exit 0
           fi
           flags=(--generate-notes --title "$VERSION" --target "$GITHUB_SHA")
           if [[ "$VERSION" =~ [A-Za-z-] ]]; then
             flags+=(--prerelease)
           fi
-          gh release create "$VERSION" out/release/*.zip "${flags[@]}"
+          gh release create "$VERSION" out/release/the-grand-loader-*.zip "${flags[@]}"
