@@ -8,6 +8,7 @@ built from one CMake tree:
 | `launcher/` | `dinput8.dll` | The Grand Loader: proxy DLL that loads plugins and owns the plugin ABI (`include/tgl/plugin_api.h`) |
 | `patch/` | `mod/performance_patch/performance_patch.dll` | Performance Patch: speed, multiplayer sync, crash guards, interface. Namespace `cp` |
 | `script_extender/` | `mod/script_extender/script_extender.dll` | Script Extender for TGC: new script keywords, treaties, map modes. Namespace `se` |
+| `script_extender/submods/` | `mod/se_*.mod`, `mod/se_*/` | Submods a player ticks: Direct Immigration (files + the window put into any mod's .gui) and the Treaty System (a switch) |
 | `common/` | `tgl_support` (static, linked into both plugins) | Log line, patch/hook primitives, thunk macros, ini reader, `GameString`, `.mod` files. Namespace `tgl` |
 | `tests/` | `tgl_tests` | Unit tests of the code that needs no game |
 | `docs/re/` | | **The reverse-engineering knowledge base. Source of truth for every address, offset and name.** |
@@ -20,9 +21,9 @@ Coding rules with rationale and sources: [docs/CODING.md](docs/CODING.md). Plugi
 ## Build and check
 
 ```
-build.cmd [x86-release|x86-debug]   configure + build + install into build/ (the drop-in game layout) + unit tests
+build.cmd [version] [x86-release|x86-debug]   configure + build + install into build/ (the drop-in game layout) + unit tests + the all-in-one zip in out/release/
 deploy.cmd                          build.cmd then xcopy build/ into V2_GAME_DIR (set in deploy.local.cmd, git-ignored)
-package.cmd                         release zips into out/release/ (cpack, one zip per component)
+package.cmd [version]               release zips into out/release/ (cpack, one zip per component); version is "dev" when not given
 docs/tools/scripts/check_patch_sites.sh "<game dir>/v2game.exe"    original bytes of every patch_sites.csv row
 docs/tools/scripts/ghidra_sync.cmd check|export|import             CSV names vs the shared Ghidra server
 ```

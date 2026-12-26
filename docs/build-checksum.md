@@ -29,6 +29,7 @@ could join each other, and went out of sync later with no cause named.
     worker thread count, and any key ending in `_log`, `_profiler` or `_profiling`.
   - the `.txt` files in the `common\` folder next to each of those DLLs (treaty CBs, partitions,
     interests), except the `.generated.txt` one the plugin writes itself.
+  - whether a ticked mod turns the treaty system on (the Treaty System submod, or a mod that asks for it).
 - The fingerprint is the same on two installations in different folders, with CRLF or LF inis.
 - `the_grand_loader.log` shows the files covered and both checksums:
   `build_check: fingerprint XXXXXXXX over ...` and

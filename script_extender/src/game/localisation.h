@@ -19,8 +19,13 @@ std::map<std::string, std::string> read_localisation(const std::vector<std::stri
 std::string localised(const std::string& key);
 std::string localised_or_empty(const std::string& key);
 
+// Puts the texts of the `keys` the game's own table lacks into it (read_localisation; as Localize does for a
+// missing key), so the game can show them; keys it has stay. Returns how many. Cheap when they are all there.
+int add_missing_texts(const std::vector<std::string>& keys);
+
 // The file the game reads for `relative` (e.g. L"common\cb_types.txt"): the first mod folder given with
 // -mod= that has it (the order read_localisation uses), else the game's. Absolute; empty when neither has it.
+// The plugin's own folder is never searched: a caller with a default file there falls back to it itself.
 std::wstring game_file(const std::wstring& relative);
 
 }  // namespace se::game

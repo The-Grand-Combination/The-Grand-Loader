@@ -1125,3 +1125,31 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   data: 28,800 scans, 0 differences; two deliberate errors were caught.
 - **Measured in game (user, GFM, `sample_profiler` alone, 1590 days):** 148 / 156 / 156 / 156 ms/day for 1830-1833, against
   154 / 160 / 160 / 160 the run before. `AI_TargetScan` 5.3 -> 3.2, own 3.2 -> 0.7. The daily check found no difference.
+- **Measured in TGC too (user, new game, `sample_profiler` alone, 780 days):** 120 / 123 ms/day for 1836 / 1837, against 128 / 129 on
+  2026-12-25 without these options (the mod's pop scripts were also reordered in between). Inclusive ms/day:
+  `Country_BorrowableMoney` 2.0 -> 0.05, `Lenders_Sort` 0.7 -> 0, `AI_TargetScan` 4.3 -> 2.3, `Economy_Update` 26.2 -> 22.8. The purge
+  test in the patch: 4.4. The daily check found no difference.
+
+## 2026-12-26 — A blank CSV line shifts every localisation text after it
+
+- **Reported (user):** ticking `script_extender.mod` beside a mod that already loads the DLL breaks the game's texts.
+- **Cause:** line 39 of our `00_script_extender.csv` was blank. The game pairs keys and texts by position.
+  -> [systems/ui-console.md](systems/ui-console.md), "Localisation". With the mod's CSVs alone the file is not read by the
+  game (the plugin reads it itself), so only the plugin's own `.mod` showed it.
+- **Checked** with a model of the reader over the installed files: 9,477 of 50,593 texts of the mod changed; 0 without the line.
+- **Fixed:** the line is gone; `check_repo.py` refuses a CSV line without a `;`. The plugin also no longer searches its own
+  folder as a mod's: ticked first, its default interest and partition lists replaced the mod's.
+- **Not yet confirmed in game.**
+
+## 2026-12-26 — Direct Immigration and the treaties as submods for any mod
+
+- **Built:** `se_direct_immigration` puts its button and window into whichever `province_interface.gui` the game reads
+  (site `0x00636717`). -> [systems/buildings.md](systems/buildings.md). `se_treaty` turns the treaty system on.
+- **Checked** outside the game: for one mod, the result has the same content as the hand-made file tested in game (only the
+  button's place among its siblings differs); vanilla and two other mods get the two blocks and three moved controls.
+- **Not yet run in game** this way.
+
+## 2026-12-26 — GFM with every speed option off
+
+- **Measured in game (user, one run, no profiler):** 306 ms/day active for 1830 (365 days; the run ended there) with the 16 options of
+  the ini's "Performance" section off and the rest on, against 148 with them on (sampler running, which costs 1-2 %).

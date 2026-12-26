@@ -22,7 +22,7 @@ You need Windows, Visual Studio Build Tools (x86 C++), CMake ≥ 3.25, Ninja, an
 Victoria II 3.04 (Steam). The patches support that exact exe only; its SHA-256 is in [re/README.md](re/README.md).
 
 ```
-build.cmd     build into build/ (the game layout) and run the unit tests
+build.cmd     build into build/ (the game layout), run the unit tests, zip it into out/release/
 deploy.cmd    build and copy into the game folder
 ```
 
@@ -54,6 +54,26 @@ set "V2_GAME_DIR=C:\Program Files (x86)\Steam\steamapps\common\Victoria 2"
 
 Commit subjects are short, in English, and say what changed: `Guard AI scan against ownerless provinces`, not
 `updates` or `a`. Changes to the symbol CSVs that stand alone go in their own commit (`RE symbols: ...`).
+
+## Releases
+
+For maintainers. Push a version tag; the `release` workflow does the rest:
+
+```
+git tag 3.2.0
+git push origin 3.2.0
+```
+
+It builds the tagged commit, runs the tests, and **publishes** the release with the four zips and notes listing the merged
+pull requests. If the build or a test fails, nothing is published. A version with letters, such as `3.2.0b`, is marked as a
+pre-release. Two other ways, same result:
+
+- **Actions → release → Run workflow**, and type the version: the tag is created with the release.
+- Write the release on GitHub with a new tag: the workflow adds the zips to it.
+
+The workflow does not run the game: test the commit in game before tagging it.
+
+`package.cmd 3.2.0` makes the same zips on your machine.
 
 ## Rules
 

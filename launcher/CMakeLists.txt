@@ -1,7 +1,7 @@
 # The Grand Loader (dinput8.dll proxy) and the plugin ABI it owns. Released on its own: any plugin, not
-# only the Performance Patch, is loaded by it. Bump this version for loader releases; bump
-# TGL_PLUGIN_API_VERSION in include/tgl/plugin_api.h only when the ABI changes.
-project(the_grand_loader VERSION 1.1.0 LANGUAGES CXX)
+# only the Performance Patch, is loaded by it. Bump TGL_PLUGIN_API_VERSION in include/tgl/plugin_api.h
+# only when the ABI changes.
+project(the_grand_loader LANGUAGES CXX)
 
 # Header-only view of the plugin ABI for plugins to consume (always available, also when the loader
 # itself is not built).
@@ -31,11 +31,9 @@ add_library(dinput8 SHARED
 
 target_include_directories(dinput8 PRIVATE ../common/include)
 target_link_libraries(dinput8 PRIVATE tgl::plugin_api)
-target_compile_definitions(dinput8 PRIVATE TGL_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(dinput8 PRIVATE TGL_VERSION="${TGL_RELEASE_VERSION}")
 set_target_properties(dinput8 PROPERTIES PREFIX "" OUTPUT_NAME "dinput8")
 
 install(TARGETS dinput8 RUNTIME DESTINATION . COMPONENT loader)
 # The loader's own readme goes into its release zip only, not into the game layout in build/.
 install(FILES README.md DESTINATION . RENAME the-grand-loader-README.md COMPONENT loader EXCLUDE_FROM_ALL)
-
-set(TGL_VERSION "${PROJECT_VERSION}" PARENT_SCOPE)

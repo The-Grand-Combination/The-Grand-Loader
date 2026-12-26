@@ -48,12 +48,6 @@ constexpr uint32_t kGuiFinalizeCall = 0x0063690D;  // CALL Gui_Finalize; EDI = t
 constexpr uint32_t kMessageTypesCall = 0x0063C4AA; // CALL MessageTypes_Read for interface/messagetypes.txt
 constexpr uint32_t kMessageTypesRead = 0x006A4FA0; // stdcall (manager, block); deletes the block when done
 constexpr uint32_t kMessageManager = 0x006A4F40;   // () -> the message-type manager
-constexpr uint32_t kLocalisation = 0x0131C99C;     // g_localisation
-constexpr uint32_t kLocalisationTable = 0x48;
-constexpr uint32_t kStringHashMapFind = 0x00A727A0;       // EAX = table, (const std::string*) -> pair or 0
-constexpr uint32_t kLocalisationGetOrInsert = 0x009AD930; // ESI = key, EDI = localisation -> value
-// stdcall (value, const std::string* text, selector*)
-constexpr uint32_t kLocalisationAddVariant = 0x009AB900;
 constexpr uint32_t kGuiFinalize = 0x009A4190;
 constexpr uint32_t kAppGfx = 0x11C;
 constexpr uint32_t kAppGui = 0x120;
@@ -123,21 +117,6 @@ int __stdcall read_message_types(uintptr_t manager, uintptr_t block) {
     return result;
 }
 
-uintptr_t localisation_find(uintptr_t localisation, const std::string& key) {
-    GameString game_key(key);
-    const GameString* key_ptr = &game_key;
-    uintptr_t table = localisation + kLocalisationTable;
-    uintptr_t find = hooks::exe_va(kStringHashMapFind);
-    uintptr_t pair;
-    __asm {
-        mov eax, table
-        push key_ptr
-        call find
-        mov pair, eax
-    }
-    return pair;
-}
-
 // CBs with `po_demand_province = yes` (demand_province): their terms take one province, so the editor
 // lists provinces for them and states for the others. Read from the cb_types.txt text CBManager_Load gets,
 // since after loading such a CB has the same peace options as a po_demand_state one. A function-local
@@ -158,10 +137,6 @@ bool takes_one_province(uintptr_t cb) {
 // the game's table; keys the game already has stay. Cheap when they are all there; called before anything
 // can show one.
 void ensure_message_texts() {
-    uintptr_t localisation = read<uintptr_t>(hooks::exe_va(kLocalisation));
-    if (!localisation) {
-        return;
-    }
     std::vector<std::string> keys;
     for (const char* type : kMessageTypes) {
         for (const char* suffix : kMessageSuffixes) {
@@ -174,40 +149,9 @@ void ensure_message_texts() {
             keys.push_back(name + suffix);
         }
     }
-    std::vector<std::string> missing;
-    for (const std::string& key : keys) {
-        if (!localisation_find(localisation, key)) {
-            missing.push_back(key);
-        }
+    if (int added = game::add_missing_texts(keys)) {
+        logf("treaty: %d texts added to the localisation", added);
     }
-    if (missing.empty()) {
-        return;
-    }
-    std::map<std::string, std::string> texts = game::read_localisation(missing);
-    uintptr_t get_or_insert = hooks::exe_va(kLocalisationGetOrInsert);
-    uintptr_t add_variant = hooks::exe_va(kLocalisationAddVariant);
-    int added = 0;
-    for (const auto& [key, text] : texts) {
-        GameString game_key(key);
-        const GameString* key_ptr = &game_key;
-        uintptr_t value;
-        __asm {
-            push esi
-            push edi
-            mov esi, key_ptr
-            mov edi, localisation
-            call get_or_insert
-            mov value, eax
-            pop edi
-            pop esi
-        }
-        GameString game_text(text);
-        uint32_t selector[4] = {0, 0, 0, 0}; // what Localize passes for a key it inserts
-        using AddFn = void(__stdcall*)(uintptr_t, const GameString*, const uint32_t*);
-        reinterpret_cast<AddFn>(add_variant)(value, &game_text, selector);
-        ++added;
-    }
-    logf("treaty: %d texts added to the localisation", added);
 }
 
 uintptr_t merged_cb_block() {

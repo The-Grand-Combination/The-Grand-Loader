@@ -1,6 +1,6 @@
-# performance_patch: the Victoria II Performance Patch, a plugin for The Grand Loader. Released on its own
-# (it needs the loader installed); bump this version for patch releases.
-project(performance_patch VERSION 1.0.0 LANGUAGES CXX)
+# performance_patch: the Victoria II Performance Patch, a plugin for The Grand Loader. It has its
+# own zip, which needs the loader installed.
+project(performance_patch LANGUAGES CXX)
 
 add_library(performance_patch SHARED
     src/main.cpp
@@ -67,7 +67,7 @@ target_link_libraries(performance_patch PRIVATE tgl::support winmm psapi)
 # Link map next to the DLL: sample_profiler writes our own leaves as offsets (cp+0x...), and
 # docs/tools/scripts/annotate_samples.sh names them from this file.
 target_link_options(performance_patch PRIVATE "/MAP:$<TARGET_FILE_DIR:performance_patch>/performance_patch.map")
-target_compile_definitions(performance_patch PRIVATE PERFORMANCE_PATCH_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(performance_patch PRIVATE PERFORMANCE_PATCH_VERSION="${TGL_RELEASE_VERSION}")
 set_target_properties(performance_patch PROPERTIES PREFIX "" OUTPUT_NAME "performance_patch")
 
 # Also in the loader's zip, so the-grand-loader-<version>.zip is the whole game drop-in (EXCLUDE_FROM_ALL:
@@ -82,5 +82,3 @@ foreach(component IN ITEMS performance_patch loader)
     install(FILES mod/performance_patch/performance_patch.ini DESTINATION mod/performance_patch
             COMPONENT ${component} ${exclude})
 endforeach()
-
-set(PERFORMANCE_PATCH_VERSION "${PROJECT_VERSION}" PARENT_SCOPE)

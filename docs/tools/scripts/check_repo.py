@@ -6,6 +6,7 @@
 - every key of a plugin's config.cpp is in its shipped ini, and the other way round, once;
 - every key has a row in the plugin's option table, and the page that row links to exists;
 - the symbol CSVs are well formed: columns, confidence, source, status, addresses, bytes, unique ids;
+- the localisation CSVs have no line the game's reader would misread (it shifts every text after one);
 - no game binary, decompilation or machine-local file is tracked.
 
 Prints one line per problem and exits non-zero if there is any.
@@ -25,6 +26,8 @@ PLUGINS = [
     ("script_extender/src/config.cpp", "script_extender/mod/script_extender/script_extender.ini",
      "script_extender/README.md"),
 ]
+
+LOCALISATION = "script_extender"
 
 SYMBOLS = "docs/re/symbols"
 COLUMNS = {
@@ -105,6 +108,19 @@ def check_csv(name, columns):
                 ids.add(cell["id"])
 
 
+def check_localisation():
+    """The game reads all keys into one list and all texts into another and pairs them by position. A line without
+    a ';' (a blank one too) breaks the pairing for the rest of the files, the mod's included."""
+    for file in sorted((ROOT / LOCALISATION).glob("**/localisation/*.csv")):
+        data = file.read_bytes()
+        path = file.relative_to(ROOT).as_posix()
+        if not data.endswith(b"\n"):
+            problem(path, "the last line has no line end")
+        for number, line in enumerate(data.removesuffix(b"\n").split(b"\n"), 1):
+            if b";" not in line:
+                problem(f"{path}:{number}", "no ';' (blank line?): the game would shift every text after it")
+
+
 def check_tracked_files():
     files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True).stdout
     for path in files.decode("utf-8").split("\0"):
@@ -117,6 +133,7 @@ def main():
         check_options(*plugin)
     for name, columns in COLUMNS.items():
         check_csv(name, columns)
+    check_localisation()
     check_tracked_files()
     for line in problems:
         print(line)

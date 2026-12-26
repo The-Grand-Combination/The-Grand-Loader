@@ -1,6 +1,6 @@
-# script_extender: the Victoria II Script Extender for TGC, a plugin for The Grand Loader. Released on its
-# own (it needs the loader installed); bump this version for its releases.
-project(script_extender VERSION 0.1.0 LANGUAGES CXX)
+# script_extender: the Victoria II Script Extender for TGC, a plugin for The Grand Loader. It has
+# its own zip, which needs the loader installed.
+project(script_extender LANGUAGES CXX)
 
 add_library(script_extender SHARED
     src/main.cpp
@@ -17,6 +17,8 @@ add_library(script_extender SHARED
     src/features/immigration/arrows.cpp
     src/features/immigration/choices.cpp
     src/features/immigration/cost.cpp
+    src/features/immigration/gui_file.cpp
+    src/features/immigration/gui_insert.cpp
     src/features/immigration/options.cpp
     src/features/immigration/simulation.cpp
     src/features/immigration/window.cpp
@@ -59,7 +61,7 @@ add_library(script_extender SHARED
 
 target_include_directories(script_extender PRIVATE src)
 target_link_libraries(script_extender PRIVATE tgl::support)
-target_compile_definitions(script_extender PRIVATE SCRIPT_EXTENDER_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(script_extender PRIVATE SCRIPT_EXTENDER_VERSION="${TGL_RELEASE_VERSION}")
 set_target_properties(script_extender PROPERTIES PREFIX "" OUTPUT_NAME "script_extender")
 
 # Also in the loader's zip, so the-grand-loader-<version>.zip is the whole game drop-in (EXCLUDE_FROM_ALL:
@@ -77,6 +79,6 @@ foreach(component IN ITEMS script_extender loader)
                       mod/script_extender/common
             DESTINATION mod/script_extender
             COMPONENT ${component} ${exclude})
+    # The submods the player ticks in the launcher: <name>.mod and <name>/, laid out as in mod/.
+    install(DIRECTORY submods/ DESTINATION mod COMPONENT ${component} ${exclude})
 endforeach()
-
-set(SCRIPT_EXTENDER_VERSION "${PROJECT_VERSION}" PARENT_SCOPE)

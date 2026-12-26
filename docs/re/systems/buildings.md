@@ -285,6 +285,12 @@ Limits of vanilla's Ctrl-click: **[C]**
 The Script Extender's `direct_immigration` adds a second button and window this way
 (`se_direct_immigration_*` in `patch_sites.csv`). What its options do: [migration.md](migration.md).
 
+The controls get into any mod's `.gui` at the read: `EU3App_LoadResources` opens each `interface/*.gui` with
+`FileReader_ctor` (`0x0098FFC0`), called at `0x00636717` with the path as its stack argument (ECX = reader). For
+`province_interface.gui` the plugin passes the path of a copy with the button and the window inserted. **[C]** An
+`objectTypes` block (the arrow) is not read by the `.gfx` loop of that function, so it has to be in the `interface/`
+folder of a mounted mod. **[I]**
+
 ## `CConstructBuildingCommand`
 
 0x58 bytes, vtable `0x00E00C34`, type id 0x26E (`constructbuilding`). **[C]**

@@ -1,0 +1,65 @@
+name: release
+
+# A pushed version tag builds, tests and publishes the release with its zips. The same can be started by hand
+# (Actions > release > Run workflow); the tag is then created with the release. That tag does not start this
+# workflow again: GitHub ignores events made with the workflow's own token.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 3.2.0 (3.2.0b makes a pre-release)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-2022  # as in build.yml
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Through the environment, never pasted into a script.
+      VERSION: ${{ inputs.version || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.-]*$ ]]; then
+            echo "::error::Version not understood: use e.g. 3.2.0 or 3.2.0b."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            exit 0  # the tag is what started this
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$VERSION")" ]; then
+            echo "::error::Tag $VERSION already exists."
+            exit 1
+          fi
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release $VERSION already exists (maybe as a draft)."
+            exit 1
+          fi
+      # Builds, runs the unit tests and writes the zips into out/release/.
+      - name: Build and package
+        shell: cmd
+        run: .\package.cmd "%VERSION%"
+      - name: Publish the release
+        run: |
+          # Release written by hand on GitHub together with its tag, or a second run: only add the zips.
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" out/release/*.zip --clobber
+            exit 0
+          fi
+          flags=(--generate-notes --title "$VERSION" --target "$GITHUB_SHA")
+          if [[ "$VERSION" =~ [A-Za-z-] ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$VERSION" out/release/*.zip "${flags[@]}"

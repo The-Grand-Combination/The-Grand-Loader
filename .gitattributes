@@ -6,4 +6,4 @@
 *.exe binary
 *.tga binary
 *.dds binary
-script_extender/mod/**/*.csv text eol=crlf
+script_extender/**/*.csv text eol=crlf

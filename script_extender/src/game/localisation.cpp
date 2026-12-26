@@ -11,11 +11,34 @@
 
 #include "tgl/support/mod_files.h"
 
+#include "game/objects.h"
+#include "hooks/memory.h"
 #include "log.h"
 
 namespace se::game {
 
 namespace {
+
+constexpr uint32_t kLocalisation = 0x0131C99C; // g_localisation
+constexpr uint32_t kLocalisationTable = 0x48;
+constexpr uint32_t kStringHashMapFind = 0x00A727A0;       // EAX = table, (const std::string*) -> pair or 0
+constexpr uint32_t kLocalisationGetOrInsert = 0x009AD930; // ESI = key, EDI = localisation -> value
+constexpr uint32_t kLocalisationAddVariant = 0x009AB900;  // stdcall (value, const std::string* text, selector*)
+
+uintptr_t localisation_find(uintptr_t localisation, const std::string& key) {
+    GameString game_key(key);
+    const GameString* key_ptr = &game_key;
+    uintptr_t table = localisation + kLocalisationTable;
+    uintptr_t find = hooks::exe_va(kStringHashMapFind);
+    uintptr_t pair;
+    __asm {
+        mov eax, table
+        push key_ptr
+        call find
+        mov pair, eax
+    }
+    return pair;
+}
 
 std::string_view trim(std::string_view s) {
     while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) {
@@ -32,7 +55,9 @@ struct ModFolders {
     bool replaces_localisation = false;
 };
 
-// The `path = "mod/X"` and `replace_path = "localisation"` of the .mod files given with -mod=.
+// The `path = "mod/X"` and `replace_path = "localisation"` of the .mod files given with -mod=. The plugin's own
+// folder is left out (script_extender.mod ticked beside a mod that loads the DLL): its files are the fallback,
+// after every mod's, wherever its .mod is on the command line.
 ModFolders mod_folders(const std::wstring& game_dir) {
     ModFolders out;
     for (const std::wstring& mod_file : tgl::mod_arguments(GetCommandLineW())) {
@@ -42,7 +67,9 @@ ModFolders mod_folders(const std::wstring& game_dir) {
             if (key == "path" && !value.empty()) { // `path = ""` (the plugin .mod files): no folder
                 std::wstring folder = game_dir + L"\\" + std::wstring(value.begin(), value.end());
                 std::replace(folder.begin(), folder.end(), L'/', L'\\');
-                out.folders.push_back(folder);
+                if (_wcsicmp(folder.c_str(), host().plugin_dir) != 0) {
+                    out.folders.push_back(folder);
+                }
             } else if (key == "replace_path" && value == "localisation") {
                 out.replaces_localisation = true;
             }
@@ -147,6 +174,47 @@ Texts read_localisation(const std::vector<std::string>& keys) {
         }
     }
     return found;
+}
+
+int add_missing_texts(const std::vector<std::string>& keys) {
+    uintptr_t localisation = read<uintptr_t>(hooks::exe_va(kLocalisation));
+    if (!localisation) {
+        return 0;
+    }
+    std::vector<std::string> missing;
+    for (const std::string& key : keys) {
+        if (!localisation_find(localisation, key)) {
+            missing.push_back(key);
+        }
+    }
+    if (missing.empty()) {
+        return 0;
+    }
+    std::map<std::string, std::string> texts = read_localisation(missing);
+    uintptr_t get_or_insert = hooks::exe_va(kLocalisationGetOrInsert);
+    uintptr_t add_variant = hooks::exe_va(kLocalisationAddVariant);
+    int added = 0;
+    for (const auto& [key, text] : texts) {
+        GameString game_key(key);
+        const GameString* key_ptr = &game_key;
+        uintptr_t value;
+        __asm {
+            push esi
+            push edi
+            mov esi, key_ptr
+            mov edi, localisation
+            call get_or_insert
+            mov value, eax
+            pop edi
+            pop esi
+        }
+        GameString game_text(text);
+        uint32_t selector[4] = {0, 0, 0, 0}; // what Localize passes for a key it inserts
+        using AddFn = void(__stdcall*)(uintptr_t, const GameString*, const uint32_t*);
+        reinterpret_cast<AddFn>(add_variant)(value, &game_text, selector);
+        ++added;
+    }
+    return added;
 }
 
 std::string localised_or_empty(const std::string& key) {

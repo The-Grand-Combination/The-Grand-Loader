@@ -86,6 +86,21 @@ Where the plain text comes from, as the Script Extender models it (`script_exten
 3. A mod file with the same file name as a vanilla one replaces it.
 4. The first definition of a key wins. Column 2 (after the key) is English.
 
+How the game parses them **[C]** (listing), the order in which mods are searched **[I]**:
+
+- **One buffer.** `WinMain` lists `localisation/*.csv` with `PhysFS_ListFiles`, appends every file to one buffer
+  and hands it to `Localisation_Load` (`0x009AD5B0`) once. The files are not parsed separately.
+- **Two lists, paired by position.** `Localisation_SplitCsv` (`0x00A5F8C0`) goes line by line: it always adds
+  a key (up to the next `;`, wherever that is), but adds a text only when that `;` comes before the line's end.
+  `Localisation_ctor` (`0x009ACE40`) then takes key *n* with text *n*.
+- **So one line without a `;`, a blank one included, shifts every text after it by one**, in that file and in
+  all the files after it, the other mods' too. No error is shown.
+- A key that already has a text keeps it: the first definition wins. A `\n` in the text becomes a newline.
+- **Mounting.** `Mods_Mount` (`0x009D17B0`) sorts the ticked mods so that one comes after the mods its
+  `dependencies` name, mounts each in front of the ones before, and records their `replace_path`s with
+  `ReplacePath_Add` (`0x00991EA0`). For a replaced folder `PhysFS_ListFiles` returns only the files of the
+  highest mod that replaces it and of the mods above that one.
+
 ## Chat (2026-10-17) **[C]**
 
 - **Lines:** the in-game chat list is `chat_list` (`interface/menubar.gui`), lines `chat_entry` (with the

@@ -36,7 +36,6 @@ SE_TREATY_MONEY;Money;;;;;;;;;;;;;x
 SE_TREATY_PICK_MONEY;Money: type the amount in pounds;;;;;;;;;;;;;x
 SE_TREATY_MONEY_TREASURY;$COUNTRY$ has $MONEY$ pounds.;;;;;;;;;;;;;x
 SE_TREATY_TERM_DUPLICATE;That state is already part of the treaty.;;;;;;;;;;;;;x
-
 SE_TREATY_THEY_ACCEPT_1;$RECIPIENT$;;;;;;;;;;;;;x
 SE_TREATY_THEY_ACCEPT_2;$RECIPIENT$;;;;;;;;;;;;;x
 SE_TREATY_THEY_ACCEPT_3;accepted our treaty proposal;;;;;;;;;;;;;x

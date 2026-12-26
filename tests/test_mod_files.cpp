@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "tgl/support/mod_files.h"
+#include "tgl/support/submods.h"
 
 #include "../launcher/src/modlist.h"
 #include "test.h"
@@ -64,4 +65,26 @@ TEST(plugins_of_the_mod_files) {
         CHECK(plugins[0].config_file == game.wstring() + L"\\mod\\one\\one.ini");
         CHECK(plugins[1].dll == game.wstring() + L"\\mod\\two\\two.dll");
     }
+}
+
+TEST(the_treaty_system_is_asked_for) {
+    std::filesystem::path game = std::filesystem::temp_directory_path() / L"tgl_tests_treaty";
+    std::filesystem::path mod = game / L"mod";
+    std::filesystem::create_directories(mod / L"lists" / L"common");
+    std::filesystem::create_directories(mod / L"script_extender" / L"common");
+    std::ofstream(mod / L"plain.mod") << "path = \"mod/plain\"\nload = \"script_extender/script_extender.dll\"\n";
+    std::ofstream(mod / L"asks.mod") << "path = \"mod/asks\"\r\nscript_extender = \"treaty\"\r\n";
+    std::ofstream(mod / L"lists.mod") << "path = \"mod/lists\"\n";
+    std::ofstream(mod / L"lists" / L"common" / L"se_partitions.txt") << "\n";
+    std::ofstream(mod / L"script_extender.mod") << "path = \"mod/script_extender\"\n";
+    std::ofstream(mod / L"script_extender" / L"script_extender.dll") << "\n";
+    std::ofstream(mod / L"script_extender" / L"common" / L"se_partitions.txt") << "\n";
+    auto asked = [&](const wchar_t* arguments) {
+        return tgl::treaty_requested(game.wstring(), std::wstring(L"v2game.exe ") + arguments);
+    };
+    CHECK(!asked(L""));
+    CHECK(!asked(L"-mod=mod/plain.mod -mod=mod/script_extender.mod -mod=mod/missing.mod"));
+    CHECK(asked(L"-mod=mod/plain.mod -mod=mod/asks.mod"));
+    CHECK(asked(L"-mod=mod/lists.mod"));
+    std::filesystem::remove_all(game);
 }

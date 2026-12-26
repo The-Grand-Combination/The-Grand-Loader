@@ -981,3 +981,8 @@ va,name,conf,area,src,note
 0x00936070,War_RemoveDefender,C,war,cp,"stdcall (war, tag, index, bool notify): clears relation+0x34 both ways with every attacker (0x009364C0 / 0x009364DD), Country_RebuildEnemies for both"
 0x0092D620,Relation_Reset,C,diplomacy,cp,"ESI = relation: clears the agreements, the war (+0x34), the CB list, value, influence; from the constructor, Country_Reset, Country_Annex (after leaving the wars) and 0x00517250 (only for pairs not at war)"
 0x00503020,Country_Reset,I,engine,cp,"empties a country's lists (enemies +0xDA8 at 0x005040E4) and resets its relations; from the constructor and 0x0067E1C0"
+0x009AD5B0,Localisation_Load,C,ui,cp,"stack (const char** text, language index): all the localisation CSVs as one buffer -> g_localisation; called once, by WinMain at 0x0097D77C"
+0x009ACE40,Localisation_ctor,C,ui,cp,"(this 0x54 bytes, two string vectors, language index): key n gets text n; a key that has a text already keeps it"
+0x00A5F8C0,Localisation_SplitCsv,C,ui,cp,"(out two string vectors, const std::string* text, column): keys and texts by line; a line without a ';' adds a key and no text, which shifts all the texts after it"
+0x009D17B0,Mods_Mount,I,engine,cp,"orders the ticked mods by their dependencies, mounts each folder in front (PHYSFS_mount append 0), joins the user_dirs, records the replace_paths"
+0x00991EA0,ReplacePath_Add,I,engine,cp,"fastcall (mod folder, replaced path): entry of 0x38 bytes in the table PhysFS_ListFiles reads"

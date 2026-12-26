@@ -21,13 +21,14 @@ struct Config {
     bool event_background = false;
     bool change_flag = false;  // effect `change_flag = "path"`: the country draws gfx/flags/extra/path.tga
     bool change_country_name = false;  // effect `change_country_name = KEY`: named by KEY and KEY_ADJ
-    // the "Direct Immigration" button and window of the province view, when the mod's .gui has them
+    // the "Direct Immigration" button and window of the province view, when a ticked mod has them (the submod)
     bool direct_immigration = false;
     // direct_immigration: percent each choice in force adds to the administration spending (0 = no cost)
     int direct_immigration_admin = 0;
     bool direct_immigration_log = false;  // direct_immigration: log what opens, every option clicked and every order
     bool vassal_map_color = false;   // political map: substates and puppets in a shade of their overlord
     int vassal_map_color_own = 30;   // percent of the vassal's own colour in that shade (0-100)
+    // only when a ticked mod asks for it (tgl::treaty_requested)
     bool treaty = false;             // peacetime treaties: CBs with `is_treaty_cb = yes` as terms, plus money
     bool treaty_infamy = true;  // a treaty term costs the gaining side the CB's infamy, as a war goal does
     int treaty_ai_reluctance = 10;   // war-score points the AI wants on top of a fair deal

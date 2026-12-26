@@ -1,5 +1,9 @@
 #include "features/treaty.h"
 
+#include <windows.h>
+
+#include "tgl/support/submods.h"
+
 #include "features/treaty/internal.h"
 #include "features/treaty_ui.h"
 #include "log.h"
@@ -29,6 +33,11 @@ using namespace treaty_impl;
 void install_treaty(const Config& config) {
     if (!config.treaty) {
         logf("treaty: disabled");
+        return;
+    }
+    if (!tgl::treaty_requested(host().game_dir, GetCommandLineW())) {
+        logf("treaty: off, no ticked mod asks for it (the Treaty System submod, script_extender = \"treaty\" in a "
+             ".mod, or a mod's common/se_partitions.txt)");
         return;
     }
     g_config = config;

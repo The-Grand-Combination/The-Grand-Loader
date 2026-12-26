@@ -203,3 +203,4 @@ cp_lender_search,0x00522DD9,EB 0B EB 03 8D 49 00,jump,built,cp,"fast_lender_sear
 cp_ai_scan_start,0x0084B25B,B8 01 00 00 00 89 44 24 10,jump,built,cp,"fast_ai_target_scan: before the loop of AI_TargetScan; marks the enemies of the country in EBX"
 cp_ai_scan_war,0x0084B290,8B 93 E8 0B 00 00 8B 14 BA 83 7A 34 00,bytes,built,cp,"fast_ai_target_scan: relation+0x34 test -> CMP byte [EDI+marks],0; the JNE at 0x0084B29D stays"
 cp_region_scope,0x00E30608,A0 5D 8C 00,vtable slot,built,cp,"fast_region_scopes: CRegionScopeTrigger::vftable slot 6, Evaluate 0x008C5DA0"
+se_direct_immigration_gui,0x00636717,E8 A4 98 35 00,call redirect,built,cp,"Script Extender direct_immigration: CALL FileReader_ctor in the .gui loop of EU3App_LoadResources: province_interface.gui is read from a copy with the button and the window"

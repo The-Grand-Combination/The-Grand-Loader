@@ -4,18 +4,29 @@ Runtime patches for Victoria II 3.04.
 
 - **The Grand Loader**: a plugin loader (`dinput8.dll`).
 - **Victoria II Performance Patch**: a plugin that makes the game faster without changing its results.
+- **Script Extender**: a plugin with new script keywords, map modes and two submods, Direct Immigration and the
+  Treaty System.
 
 Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 
 ## Install
 
-1. Download the release zip.
-2. Extract them into the game folder, next to `v2game.exe`. The zip already have the right layout
-   (`dinput8.dll` and `mod/`).
-3. Tick "Performance Patch" in the launcher, with any mods (a mod may also declare the patch in its own
-   `.mod` with `load = "performance_patch/performance_patch.dll"`; it is loaded once either way).
+1. Download the release zip, `the-grand-loader-<version>.zip`.
+2. Extract it into the game folder, next to `v2game.exe`. It already has the right layout (`dinput8.dll` and `mod/`).
+3. In the launcher, tick what you want, next to any mod:
 
-To uninstall, delete `dinput8.dll` and `mod/performance_patch*`.
+| in the launcher | what it does |
+|---|---|
+| Performance Patch | speed, multiplayer sync, crash guards |
+| Script Extender for TGC | the new script keywords and map modes |
+| Script Extender - Direct Immigration | the Direct Immigration window in the province view |
+| Script Extender - Treaty System | peacetime treaties in the diplomacy view |
+
+The two submods load the Script Extender themselves. TGC loads both plugins and turns the Treaty System on by itself.
+To put any of this inside your own mod, see [script_extender/README.md](script_extender/README.md#in-your-own-mod).
+
+To uninstall, delete `dinput8.dll` and, in `mod/`, `performance_patch*`, `script_extender*`, `se_direct_immigration*`
+and `se_treaty*`.
 
 Settings are in `mod/performance_patch/performance_patch.ini`, with one line explaining each option. Each launch writes
 `the_grand_loader.log` next to `v2game.exe` (a second instance running from the same folder writes `the_grand_loader.<pid>.log`).
@@ -23,10 +34,13 @@ Settings are in `mod/performance_patch/performance_patch.ini`, with one line exp
 ## Development
 
 ```
-build.cmd     build into build/ (the game layout)
+build.cmd     build into build/ (the game layout), run the tests, zip it all into out/release/the-grand-loader-<version>.zip
 deploy.cmd    build and copy into the game folder (set V2_GAME_DIR in deploy.local.cmd)
-package.cmd   release zips in out/release/
+package.cmd   build, plus one zip per plugin and the SDK
 ```
+
+All three take a version, e.g. `build.cmd 3.2.0`; without one the build calls itself `dev`. How to publish a release:
+[docs/Contributing.md](docs/Contributing.md#releases).
 
 Requires Visual Studio Build Tools (x86 C++), CMake ≥ 3.25 and Ninja.
 

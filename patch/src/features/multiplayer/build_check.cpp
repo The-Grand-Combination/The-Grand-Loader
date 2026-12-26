@@ -12,6 +12,8 @@
 #include <string_view>
 #include <vector>
 
+#include "tgl/support/submods.h"
+
 #include "features/multiplayer/build_settings.h"
 #include "log.h"
 
@@ -23,6 +25,7 @@
 // - for each such DLL, the settings of the .ini of the same name next to it that every machine must share
 //   (shared_settings), sorted by key.
 // - for each such DLL, the .txt files of the common\ folder next to it (add_scripts).
+// - whether a ticked mod turns the treaty system on (tgl::treaty_requested).
 // FNV-1a over all of it, computed once.
 
 namespace cp::features {
@@ -160,6 +163,11 @@ uint32_t compute() {
         files += (files.empty() ? "" : ", ") + name;
         files += settings ? " + " + std::to_string(settings) + " settings" : "";
         files += scripts ? " + " + std::to_string(scripts) + " script files" : "";
+    }
+    // On in the Script Extender only when a ticked mod asks for it, which no ini or DLL shows.
+    if (tgl::treaty_requested(host().game_dir, GetCommandLineW())) {
+        hash.add(std::string("treaty"));
+        files += ", the treaty system";
     }
     logf("build_check: fingerprint %08X over %s", hash.h, files.empty() ? "nothing" : files.c_str());
     return hash.h;

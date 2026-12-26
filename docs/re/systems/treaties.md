@@ -1,6 +1,7 @@
 # Treaties (Script Extender `treaty`)
 
-**Status: built (2026-10-24), testing in progress.** ini key `treaty = 1` in `mod/script_extender.ini`.
+**Status: built (2026-10-24), testing in progress.** ini key `treaty = 1` in `mod/script_extender/script_extender.ini`,
+and a ticked mod that asks for it (`tgl::treaty_requested`).
 Code: `script_extender/src/features/treaty.cpp` (install), `features/treaty/` (`goals`, `rules`, `score`,
 `action`, `keywords`, `lists`, `dismantle`) and `features/treaty_ui/` (`loading`,
 `button`, `dialogs`, `options`, `view`, `editor`). Engine background: [diplomacy.md](diplomacy.md) and

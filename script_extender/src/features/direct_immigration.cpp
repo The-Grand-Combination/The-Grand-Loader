@@ -7,6 +7,7 @@
 #include "features/immigration/arrows.h"
 #include "features/immigration/choices.h"
 #include "features/immigration/cost.h"
+#include "features/immigration/gui_file.h"
 #include "features/immigration/simulation.h"
 #include "features/immigration/window.h"
 #include "game/game_loaded.h"
@@ -91,6 +92,7 @@ void install_direct_immigration(const Config& config) {
     if (!immigration::hook_window(config.direct_immigration_log)) {
         return;
     }
+    immigration::hook_gui_file(); // logs a failure; a mod with the window in its own .gui works without it
     // The arrows are only shown: without them the rest works.
     bool arrows = immigration::install_arrows();
     logf("direct_immigration: active, Direct Immigration window in the province view, %d%% more "

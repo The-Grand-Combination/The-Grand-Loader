@@ -1,7 +1,7 @@
 @echo off
 setlocal
 rem Builds and copies the drop-in layout into the game folder.
-rem Usage: deploy.cmd [x86-release|x86-debug]
+rem Usage: deploy.cmd [version] [x86-release|x86-debug]
 rem The game folder comes from V2_GAME_DIR, which deploy.local.cmd (git-ignored) may set, e.g.:
 rem     set "V2_GAME_DIR=C:\Program Files (x86)\Steam\steamapps\common\Victoria 2"
 
@@ -16,7 +16,7 @@ if not exist "%V2_GAME_DIR%\v2game.exe" (
     exit /b 1
 )
 
-call "%~dp0build.cmd" %1 || exit /b 1
+call "%~dp0build.cmd" %* || exit /b 1
 
 echo.
 echo Deploying to "%V2_GAME_DIR%"

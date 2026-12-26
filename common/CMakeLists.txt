@@ -6,6 +6,7 @@ add_library(tgl_support STATIC
     src/log.cpp
     src/memory.cpp
     src/mod_files.cpp
+    src/submods.cpp
 )
 target_include_directories(tgl_support PUBLIC include)
 target_link_libraries(tgl_support PUBLIC tgl_plugin_api)
