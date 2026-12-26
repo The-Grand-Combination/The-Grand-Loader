@@ -198,3 +198,5 @@ cp_goods_add,0x0047DC20,55 8B EC 51 A1,jump,built,cp,"fast_goods_pools: whole fu
 cp_goods_add_scaled,0x0047E220,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_AddScaled"
 cp_goods_dot,0x0047E3E0,55 8B EC 83 E4 F8,jump,built,cp,"fast_goods_pools: whole function replaced: ScaledDotProduct"
 cp_goods_clamp,0x0047E040,55 8B EC 51 57,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_ClampTo"
+cp_lender_sort,0x00522B24,E8 B7 9C 02 00,call redirect,built,cp,"fast_lender_sort: CALL FUN_0054C7E0 (std::sort of the lenders by bank money) in Country_TakeLoan"
+cp_region_scope,0x00E30608,A0 5D 8C 00,vtable slot,built,cp,"fast_region_scopes: CRegionScopeTrigger::vftable slot 6, Evaluate 0x008C5DA0"

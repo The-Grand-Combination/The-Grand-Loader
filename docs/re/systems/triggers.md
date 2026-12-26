@@ -146,3 +146,15 @@ All script keywords get a token id in `Tokens_RegisterKeywords` (`0x00C381C0`), 
 `MOV EDX,<string>; ...; MOV ECX,<id>`. To find a keyword: `grep -boa` the string in the exe, convert
 the `.rdata` offset to a VA (+0x401A00), `xref` it. Per-class keyword maps:
 [raw/cb-keyword-map.txt](../raw/cb-keyword-map.txt), [raw/decision-keyword-map.txt](../raw/decision-keyword-map.txt).
+
+## Region and owner scopes in conditions
+
+`REGION = { ... }` is a `CRegionScopeTrigger` (`CRegionScopeTrigger_Evaluate` `0x008C5DA0`, vtable slot `0x00E30608`). It copies the scope,
+clears its country, sets the province index (+0x10) to each province of the region in list order and returns true at
+the first one for which all children pass. The region is at trigger+0x1C: first node +0x08, count +0x10; node
+{province index, ?, next +0x08}. **[C]**
+
+`owner = { ... }` is a `CContextTrigger` (`CContextTrigger_Evaluate` `0x008B94B0`) with a target object at +0x1C whose first field is the
+token, 0x295 for `owner`. `EventScope_ResolveTarget` (`0x00876240`) copies the scope, sets the country to the province's owner and
+the province to 0, so the children cannot tell two provinces of one owner apart. `fast_region_scopes` rests on
+that. **[C]**

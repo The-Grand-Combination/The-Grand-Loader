@@ -154,6 +154,14 @@ loop tests one index byte per good with a branch. **[C]** Five of them (`0x0047D
 
 - **Measured:** the five with their multiplications 7.5 -> 4.3 ms/day (sampled, one run each). **[M]**
 
+### 9. Lender order and whole-map regions (`fast_lender_sort`, `fast_region_scopes`, built 2026-12-26)
+
+- `Country_TakeLoan` sorts a copy of the living countries by bank money (`Lenders_Sort` `0x0054C7E0`, called at `0x00522B24`)
+  each time a country borrows. The predicate chases country+0xE88 -> +0x10 for both sides of every comparison. **[C]**
+- `CRegionScopeTrigger_Evaluate` (`0x008C5DA0`) visits every province of its region, although an `owner` child
+  depends on the owner only. -> [triggers.md](triggers.md) **[C]**
+- **Measured before (GFM from 1830):** 3.1 and 2.8 ms/day; after: decision checks 4.99 -> 2.70 ms/day, lender sort not yet. **[M]**
+
 ## Tooling
 
 - `tick_profiler` redirects `CALL rel32` sites and vtable slots: exact call counts and inclusive times of

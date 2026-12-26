@@ -28,8 +28,10 @@
 #include "features/performance/decision_cull.h"
 #include "features/performance/events_parallel.h"
 #include "features/performance/goods_pools.h"
+#include "features/performance/lender_sort.h"
 #include "features/performance/network_wait.h"
 #include "features/performance/pops_prefetch.h"
+#include "features/performance/region_scopes.h"
 #include "features/performance/relations_prefetch.h"
 #include "features/performance/worker_threads.h"
 #include "features/profilers/sample_profiler.h"
@@ -80,6 +82,8 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_ai_relations_prefetch(config);
     cp::features::install_pops_prefetch(config);
     cp::features::install_goods_pools(config);
+    cp::features::install_lender_sort(config);
+    cp::features::install_region_scopes(config);
     cp::features::install_flag_cache(config);
     cp::features::install_flag_atlas_share(config);
     cp::parallel::install_trigger_locks(config);  // before anything evaluates triggers on workers

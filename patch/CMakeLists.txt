@@ -21,6 +21,9 @@ add_library(performance_patch SHARED
     src/features/performance/pops_prefetch.cpp
     src/features/performance/goods_pool_loops.cpp
     src/features/performance/goods_pools.cpp
+    src/features/performance/lender_order.cpp
+    src/features/performance/lender_sort.cpp
+    src/features/performance/region_scopes.cpp
     src/features/memory/flag_cache.cpp
     src/features/memory/flag_atlas_share.cpp
     src/features/performance/ai_queue.cpp
