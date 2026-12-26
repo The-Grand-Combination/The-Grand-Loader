@@ -35,7 +35,7 @@ CCountry,0xCF4,isSubstate,u8,C,cp,is_substate; substate_of and vassal_of also ac
 CCountry,0xCF5,isVassal,u8,C,cp,a vassal (puppet) that is not a substate; is_vassal = +0xCF5 or +0xCF4
 CCountry,0xCFC,overlordIndex,u32,C,cp,with +0xCF8; compared by substate_of / vassal_of
 CCountry,0xD08,neighbours,u8[],C,cp,byte per country; indexed by the other country's index; CNeighbourTrigger_Evaluate
-CCountry,0xDA8,atWarWith,vector,I,cp,"countries at war with: AI_ManagePeace walks it and reads relation+0x34 (was vassals, re)"
+CCountry,0xDA8,atWarWith,vector,C,cp,"{tag, index} of the countries at war with; rebuilt from relation+0x34 by Country_RebuildEnemies 0x00517AF0 (was vassals, re)"
 CCountry,0xE44,states,list,C,cp,"head; tail +0xE48, count +0xE4C; world market iterates states then +0x18 factories"
 CCountry,0xE4C,stateCount,u32,C,cp,"count of the states list; WarGoal_Execute annexes when it is 1; AI war-target gate (self <= other * 5)"
 CCountry,0xE64,primaryCulture,u32,I,re,
