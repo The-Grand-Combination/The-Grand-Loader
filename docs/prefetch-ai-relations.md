@@ -12,5 +12,7 @@ that read (`0x0084B29D`): one relation cache miss per country per AI country per
 
 ## How
 
+Not used while [`fast_ai_target_scan`](fast-ai-target-scan.md) is on: the scan then does not read the relations.
+
 The function is only reached through its vtable slot (`0x00E2773C`). The slot points to a thunk that
 prefetches `+0x34` of the AI country's relation with every tag, then jumps to the original.

@@ -22,6 +22,7 @@
 #include "features/multiplayer/sync_check.h"
 #include "features/multiplayer/world_rng.h"
 #include "features/performance/ai_queue.h"
+#include "features/performance/ai_target_scan.h"
 #include "features/performance/background_sleep.h"
 #include "features/performance/cb_cull.h"
 #include "features/performance/country_prepass.h"
@@ -81,6 +82,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_background_sleep(config);
     cp::features::install_lender_search(config);  // before the prefetch of the same scan, which it replaces
     cp::features::install_relations_prefetch(config);
+    cp::features::install_ai_target_scan(config);  // same: before the prefetch it replaces
     cp::features::install_ai_relations_prefetch(config);
     cp::features::install_pops_prefetch(config);
     cp::features::install_goods_pools(config);
