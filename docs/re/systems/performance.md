@@ -162,6 +162,14 @@ loop tests one index byte per good with a branch. **[C]** Five of them (`0x0047D
   depends on the owner only. -> [triggers.md](triggers.md) **[C]**
 - **Measured before (GFM from 1830):** 3.1 and 2.8 ms/day; after: decision checks 4.99 -> 2.70 ms/day, lender sort not yet. **[M]**
 
+### 10. What a country can borrow (`fast_lender_search`, built 2026-12-26)
+
+`Country_BorrowableMoney` (`0x00522CF0`) reads `relation+0x34` of the borrower with every living country, a cache miss
+each: 3.6 ms/day in GFM in 1830, 1.6 in TGC, about two thirds of it at `0x00522E27` even with the prefetch. **[M]** The
+borrower's list of enemies says the same (see [wars.md](wars.md)), so the loop no longer needs the relations. The other
+per-pair scans that only ask "at war?" could use the list too: `AI_TargetScan` (`0x0084B0F0`) is one. **[I]** After: not
+measured yet.
+
 ## Tooling
 
 - `tick_profiler` redirects `CALL rel32` sites and vtable slots: exact call counts and inclusive times of
