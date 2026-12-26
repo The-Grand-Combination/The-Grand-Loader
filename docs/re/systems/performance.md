@@ -177,7 +177,7 @@ After, together with the lender sort (GFM, 1590 days): `Country_BorrowableMoney`
 
 `AI_TargetScan` takes 5.3 ms/day in GFM, 3.2 of it own code and 2.6 right after its `relation+0x34` test. **[M]** The test now
 reads a mark made from the list of enemies. The vector it fills at AI object `+0x70` is `{tag, index}` of the countries it
-rules out **[I]**. After: not measured yet.
+rules out **[I]**. After: 3.2 ms/day, 0.7 own (GFM, 1590 days). **[M]**
 
 **Next largest of this kind:** the purge test in `purge_thunk` (`prefetch_relations`) reads three cache lines of every relation
 with a living country, every day: 5.9 ms/day at `before_purge`'s first comparisons, although prefetched. **[M]** A prefetch
