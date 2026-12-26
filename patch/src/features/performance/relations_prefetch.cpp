@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "features/performance/lender_search.h"
 #include "game/world.h"
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
@@ -18,7 +19,8 @@
 //   Country_Recalculate (0x00515490, stdcall 1)      from Country_PrePass, CALL at 0x005089DB
 //       reads rel +0x08 +0x0C +0x20 +0x24 +0x28 +0x34 +0x38 +0x70; stall after CMP [rel+0x20] (0x00515FCB)
 //   FUN_00522CF0 (stdcall 2, market capacity)          from Market_AddRealDemand, CALL at 0x00487483
-//       reads rel +0x34; stall after CMP [rel+0x34] (0x00522E23)
+//       reads rel +0x34; stall after CMP [rel+0x34] (0x00522E23); left alone when fast_lender_search is on,
+//       which does not read the relations
 //   CountryRelation_DailyPurge (0x0092E290, stdcall 1) from Country_DailyUpdate's pair loop, CALL at
 //   0x0050AC44
 //       top level reads rel +0x50 +0xA8 +0x2C +0x30 +0x28 +0x20 only; every other access is inside a
@@ -313,8 +315,12 @@ void install_relations_prefetch(const Config& config) {
         {kPurgeCallRva, g_purge, &purge_thunk, "CountryRelation_DailyPurge"},
         {kPairCallRva, g_pair, &pair_thunk, "country pair array (FUN_0052FCD0)"},
     };
-    int active = 0;
+    int active = 0, wanted = 0;
     for (const Site& s : sites) {
+        if (s.call_rva == kMarketCallRva && lender_search_active()) {
+            continue;
+        }
+        wanted++;
         if (hooks::redirect_call(hooks::exe_addr(s.call_rva), s.target,
                                  reinterpret_cast<uintptr_t>(s.thunk))) {
             active++;
@@ -328,7 +334,7 @@ void install_relations_prefetch(const Config& config) {
         return;  // g_relations_enabled stays false: country_prepass's dead-tag prefetch is a no-op too
     }
     g_relations_enabled = true;
-    logf("prefetch_relations: active on %d of 4 country-pair scans", active);
+    logf("prefetch_relations: active on %d of %d country-pair scans", active, wanted);
 }
 
 void install_ai_relations_prefetch(const Config& config) {

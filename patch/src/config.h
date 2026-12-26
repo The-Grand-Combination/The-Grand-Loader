@@ -23,6 +23,7 @@ struct Config {
     bool prefetch_ai_relations = false;  // prefetch relations before the AI's daily target scan
     bool fast_goods_pools = false;  // the economy's goods arithmetic visits only the goods in use
     bool fast_lender_sort = false;  // a loan's lenders are ordered with each bank read once
+    bool fast_lender_search = false;  // what a country can borrow, from its own list of enemies
     // owner conditions on regions larger than the country list ask each country once
     bool fast_region_scopes = false;
     // create, cache and load the flag atlases as DXT1 instead of uncompressed

@@ -804,7 +804,7 @@ va,name,conf,area,src,note
 0x009AEB90,SessionManager_Start,I,network,cp,creates the client or server from a request passed by value
 0x00954A40,Pop_ctor,I,pops,cp,pop constructor (behind CNullPop 0x01258A10): the only MT draw (Rng_Next) and most other writes reachable from the daily event scan's triggers
 0x004B9C60,FUN_004B9C60,?,tick,cp,"DayTick's province pop pass, CALL at 0x00685B09; walks pops through +0x27C; 1.3 ms/day, 89 % at 0x004B9C9B (cp_prefetch_pops_daytick)"
-0x00522CF0,FUN_00522CF0,?,economy,cp,"CALL at 0x00487483 in Market_AddRealDemand; walks the living countries (world+0xADC) and reads relation +0x34 of each; 5.6 ms/day, 90 % at 0x00522E27 (cp_prefetch_market)"
+0x00522CF0,Country_BorrowableMoney,C,economy,cp,"stdcall (country, i64* out) RET 8: adds over the living countries (world+0xADC) max(0, min(need - owed, bank free money - reserve 0x0125DB68)); none at war (relation+0x34, 0x00522E23) or REB; from Market_AddRealDemand at 0x00487483. Loop 0x00522DD9-0x00522FF4 replaced by fast_lender_search"
 0x0052FCD0,FUN_0052FCD0,?,tick,cp,"stdcall (country, 0) RET 8, once per country from Country_DailyUpdate at 0x0050B6B9: for every country of world+0xADC with provinces other than self reads other+0x1580[self] (8 bytes); 1.9 ms/day, 48 % at 0x00530388 (cp_prefetch_pair_array)"
 0x0095A5F0,Pop_AddMoney,C,pops,cp,"EAX = pop, ESI = income category, stack i64 amount (2^15), RET 8, returns EAX = pop: money +0x180 (saturating), category +0x1D8 + 8 x cat, day income +0x218; no modifier. 15 callers: 7 income calls after PopIncome_Tax, the rest transfers (bank, merges, needs, money effect). 2.1 ms/day sampled (1837); 46 % at 0x0095A66D"
 0x0095EB00,FUN_0095EB00,?,economy,cp,"market distribution per pop, ESI = pop, CALL at 0x00481860 in ProcessMarketAndGoodsDistribution (next pop in EAX); 1.4 ms/day, 90 % at 0x0095EB63 on pop +0x11C (cp_prefetch_pops_distribution)"
@@ -976,3 +976,8 @@ va,name,conf,area,src,note
 0x00876240,EventScope_ResolveTarget,C,triggers,cp,"EAX = scope, ESI = new scope, stack target {token +0x00, fixed country +0x108/+0x10C}; token 0x295 is owner"
 0x008E2A70,CPrimaryCultureTrigger_Evaluate,C,triggers,cp,"country+0xE64 == trigger+0x1C"
 0x0050E710,Country_GetCapital,I,country,cp,"walks the list at country+0x9C0 for an entry of type 0x2A2 (its +0x10), else +0xBE4"
+0x00517AF0,Country_RebuildEnemies,C,war,cp,"stdcall (country): empties country+0xDA8, then adds {tag, index} of every country whose relation+0x34 is set; +0x67C = at war with anyone; relation+0x68 = now. The only code that fills the list"
+0x009351C0,War_RemoveAttacker,C,war,cp,"stdcall (war, tag, index, bool notify): clears relation+0x34 both ways with every defender (0x009352EA / 0x00935306), Country_RebuildEnemies for both"
+0x00936070,War_RemoveDefender,C,war,cp,"stdcall (war, tag, index, bool notify): clears relation+0x34 both ways with every attacker (0x009364C0 / 0x009364DD), Country_RebuildEnemies for both"
+0x0092D620,Relation_Reset,C,diplomacy,cp,"ESI = relation: clears the agreements, the war (+0x34), the CB list, value, influence; from the constructor, Country_Reset, Country_Annex (after leaving the wars) and 0x00517250 (only for pairs not at war)"
+0x00503020,Country_Reset,I,engine,cp,"empties a country's lists (enemies +0xDA8 at 0x005040E4) and resets its relations; from the constructor and 0x0067E1C0"

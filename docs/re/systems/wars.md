@@ -57,6 +57,20 @@ The calls of `War_CanDeclare` are at `0x00915DE7` and `0x0093B9E8`. The calls of
   call goes through the gate first.
 - Then come the `AGRESSOR` / `DEFENDER` messages and the `WAR_JUST` / `WAR_INJUST` texts.
 
+## The list of enemies (`country+0xDA8`) **[C]**
+
+`Country_RebuildEnemies` (`0x00517AF0`) fills it from `relation+0x34`, and sets `country+0x67C` (at war). The two always
+agree outside the functions below, because each change of the field is followed by a rebuild:
+
+- `War_AddAttacker`, `War_AddDefender`, `War_RemoveAttacker` (`0x009351C0`) and `War_RemoveDefender` (`0x00936070`) write
+  the field both ways and rebuild both countries.
+- `Relation_Reset` (`0x0092D620`) also clears it. `0x00517250` calls it only for pairs not at war, `Country_Annex` takes the
+  victim out of its wars first, and `Country_Reset` (`0x00503020`) empties the country's list as well.
+- The end of a load rebuilds every country (`0x00662923`).
+
+`fast_lender_search` rests on this. No other instruction in functions that touch `+0xBE8` or `+0xDA8` writes the field
+(scan of the exe's code); a write through a relation pointer passed to another function was not looked for.
+
 ## Joining a war
 
 `War_AddAttacker` `0x00934280` and `War_AddDefender` `0x00935390` **[C]**:

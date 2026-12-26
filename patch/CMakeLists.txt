@@ -23,6 +23,7 @@ add_library(performance_patch SHARED
     src/features/performance/goods_pools.cpp
     src/features/performance/lender_order.cpp
     src/features/performance/lender_sort.cpp
+    src/features/performance/lender_search.cpp
     src/features/performance/region_scopes.cpp
     src/features/memory/flag_cache.cpp
     src/features/memory/flag_atlas_share.cpp
