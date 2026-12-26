@@ -1,0 +1,131 @@
+# Contributing
+
+How to get a change into this repository. The rules here are requirements: a pull request that breaks one is
+sent back. This page is the short path; the full rules and their reasons are in [CODING.md](CODING.md).
+
+Questions and ideas: [Discord](https://discord.gg/xuDjNrmpFR). Ask there before starting something large.
+
+## Reporting a bug
+
+Include:
+
+- what happened, what you expected, and how to reproduce it (a save helps);
+- `the_grand_loader.log`, next to `v2game.exe`, from the run that failed;
+- the mods you had ticked and any ini option you changed;
+- for an out-of-sync, the log of **every** player, host included.
+
+If you can, set the option you suspect to `0` and say whether the problem stays.
+
+## Setup
+
+You need Windows, Visual Studio Build Tools (x86 C++), CMake ≥ 3.25, Ninja, and your own copy of
+Victoria II 3.04 (Steam). The patches support that exact exe only; its SHA-256 is in [re/README.md](re/README.md).
+
+```
+build.cmd     build into build/ (the game layout) and run the unit tests
+deploy.cmd    build and copy into the game folder
+```
+
+`deploy.cmd` reads the game folder from `deploy.local.cmd`, which you create in the repository root (git-ignored):
+
+```
+set "V2_GAME_DIR=C:\Program Files (x86)\Steam\steamapps\common\Victoria 2"
+```
+
+## Where a change goes
+
+| change | place |
+|---|---|
+| speed, multiplayer sync, crash guards, interface | `patch/` |
+| script keywords, treaties, map modes | `script_extender/` |
+| plugin loading and the plugin ABI | `launcher/` |
+| code both plugins need | `common/` |
+| addresses, offsets, how the engine works | `docs/re/` |
+| your own separate plugin | your own repository, see [PLUGINS.md](../launcher/PLUGINS.md) |
+
+## Workflow
+
+1. Branch from `main`. One feature or fix per pull request.
+2. Make the change, following the rules below.
+3. Run `build.cmd` and `python docs/tools/scripts/check_repo.py` (Python 3), and `check_patch_sites.sh` if you
+   touched a patch site.
+4. Run the game with the change and keep `the_grand_loader.log`.
+5. Open the pull request with the [checklist](#pull-request-checklist).
+
+Commit subjects are short, in English, and say what changed: `Guard AI scan against ownerless provinces`, not
+`updates` or `a`. Changes to the symbol CSVs that stand alone go in their own commit (`RE symbols: ...`).
+
+## Rules
+
+### Every change
+
+- **No warnings.** The build uses `/W4 /WX`. Fix the cause; do not silence the warning.
+- **Format C++ with the repository's `.clang-format`**, and only the lines you touched: older code does not
+  all follow it.
+- **Never commit** the game's exe or assets, decompiled functions (`docs/re/decomp/`), passwords, or
+  `*.local.cmd` files. A few quoted lines of decompilation in a `docs/re/systems/` page are fine.
+- **Add a unit test** in `tests/` when the code can run without the game.
+
+### Patches and hooks
+
+- **Check the original bytes before writing.** Use `expect_bytes`, `jump_hook` or `redirect_call`. If they
+  differ, write nothing, log it, and leave the game playable.
+- **Never use a listing address directly**: the exe is relocated at runtime. Use `hooks::exe_addr(rva)` in
+  `patch/` and `hooks::exe_va(va)` in `script_extender/`.
+- **Naked thunks save everything** with `CP_SAVE_ALL` / `CP_RESTORE_ALL`. Read the call site in the listing;
+  the decompiler's signature is only a starting point.
+- **Explain the patch at the top of the file**: the function, each address touched, what the registers hold,
+  and why the change is safe. Follow
+  [supply_guard.cpp](../patch/src/features/stability/supply_guard.cpp).
+- **Memory the game frees comes from the game's heap** (`game::allocate`). Never pass it our `std::string` or
+  `std::vector`, and let no exception of ours reach game code.
+- **Do the minimum in `TGL_PluginInit`**: it runs under the loader lock. Start threads from a later hook.
+
+### Features
+
+- **One feature = one ini key = one `install_<x>(const Config&)`.** The `Config` default is off, so a missing
+  key disables it.
+- **The shipped ini turns on only** what keeps the game's results or is a pure fix. Profilers and diagnostic
+  logs ship at `0`.
+- **Log one line at install**: active, disabled, or why it cannot run.
+- **`main.cpp` install order matters.** Read the comments there before adding or moving a line.
+
+### Multiplayer
+
+All machines must compute the same thing, bit for bit. In code that affects the simulation:
+
+- do not iterate `std::unordered_*` containers or order anything by pointer value;
+- do not add random draws that depend on local state (open windows, the local player, the language);
+- do not trade floating-point precision for speed.
+
+If a feature changes the game's results, say so in its doc page **and** its ini comment.
+
+### Reverse engineering
+
+- **Every address in a page is also in `docs/re/symbols/*.csv`**, with a confidence (`C`, `I`, `?`) and a source.
+- **Every patch site has a row in `patch_sites.csv`** with its original bytes.
+- **Record failures and corrections** in [log.md](re/log.md), dated.
+- **Engine facts only**: no tags, events or decisions of a particular mod.
+- **Rewrite facts from other projects in your own words** and credit the source.
+
+Naming and page layout: [re/README.md](re/README.md).
+
+## Pull request checklist
+
+GitHub fills the description of a new pull request with
+[the template](../.github/pull_request_template.md). Complete it and delete the lines that do not apply.
+
+## What is checked, and by whom
+
+The AI review sends the title, description and diff of the pull request to a model on
+[OpenRouter](https://openrouter.ai). It can be wrong: answer or ignore a finding you disagree with.
+
+| check | run by |
+|---|---|
+| builds without warnings, unit tests pass | CI, on every push and pull request |
+| ini keys match the code and have a table row, symbol CSVs are well formed, no forbidden files (`check_repo.py`) | CI, on every push and pull request |
+| changed C++ lines follow `.clang-format` | CI, on pull requests |
+| original bytes of patch sites | you, locally: it needs the game's exe, which CI does not have |
+| behaviour in game | you, with the log as evidence |
+| architecture, guidelines and style, as advice | a language model, in a comment it updates on every push to a non-draft pull request |
+| everything else on this page, and the decision to merge | the reviewer |

@@ -1,0 +1,29 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    # ini keys, option tables, symbol CSVs, files that must not be tracked.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 docs/tools/scripts/check_repo.py
+
+  format:
+    # Only the lines the pull request changes: older code does not all follow .clang-format.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      # HEAD is the merge of the pull request into its base, so HEAD^1 is the base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # The version in VS 2022 Build Tools; another one may format differently.
+      - run: pipx install clang-format==19.1.5
+      - run: git clang-format --diff --extensions cpp,h HEAD^1 HEAD
