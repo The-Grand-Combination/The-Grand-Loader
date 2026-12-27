@@ -101,7 +101,7 @@ the event `trigger`/MTTH checks.
 
 ## Implementation: `parallel_decisions` (2026-10-11; shadow run: 0 mismatches in 162 M checks)
 
-- **Pool** (`patch/src/parallel/worker_pool.cpp`): physical cores − 1 workers (max 7), started on
+- **Pool** (`patch/src/parallel/worker_pool.cpp`): logical processors − 1 workers (max 7), started on
   first use; each batch copies the caller's x87 control word and MXCSR to the workers; the game thread
   takes part in the batch, and waits only for the workers that joined it: one that wakes late skips it.
 - **When:** `fast_ai_queue` calls `decisions_frame_begin` before draining the queue at max speed and

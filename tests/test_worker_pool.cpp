@@ -87,5 +87,5 @@ TEST(cpu_info_is_plausible) {
     tgl::CpuInfo cpu = tgl::read_cpu_info();
     CHECK(!cpu.name.empty());
     CHECK(cpu.cores >= 1 && cpu.cores <= cpu.logical);
-    CHECK(cp::parallel::workers() <= cpu.cores);
+    CHECK(cp::parallel::workers() < cpu.logical);
 }

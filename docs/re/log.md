@@ -1170,7 +1170,9 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Read** in a log of that machine (GFM, 1830, all profilers on, so six options were off and its ms/day says nothing about a release):
   the same functions take 2.1-2.6 times as long as here, one 4 times; `Render_MapFrame` is ~11 % of the time against ~10 %.
 - **Not explained yet.** Suspects: smaller cache against the `prefetch_*` options; savings that are fixed waits in ms.
-- **Changed in the worker pool:** physical cores − 1 workers instead of logical processors − 1 (still at most 7: no change with 8 cores
-  or more), and a batch no longer waits for workers that wake after its last task was handed out.
+- **Changed in the worker pool:** a batch no longer waits for workers that wake after its last task was handed out. In a synthetic
+  test (435 memory-bound tasks, two runs each, idle and loaded) the difference is within the noise.
+- **Tried and rejected:** one worker per physical core instead of per logical processor. The same test held to 4 cores / 8 threads:
+  ~2.8 ms a batch with 3 workers, ~2.0 ms with 7, 11-13 ms serial.
 - **Added:** the Performance Patch logs the processor's name, cores and L3 at startup.
 - **Not measured in game.**
