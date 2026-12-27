@@ -55,7 +55,8 @@ jobs:
         run: .\build.cmd "%VERSION%" x86-release
       # Everything below works on the DLLs as they are in the zip, not on a second copy.
       - name: Unpack the zip
-        run: unzip -q out/release/the-grand-loader-*.zip -d out/release/files
+        shell: pwsh  # the runner's bash has no unzip
+        run: Expand-Archive -Path out/release/the-grand-loader-*.zip -DestinationPath out/release/files
       # A record signed by GitHub: these files came out of this workflow, from this commit. Anyone can check a
       # download, or an installed DLL, against it with `gh attestation verify` (docs/Contributing.md).
       - name: Sign the files
