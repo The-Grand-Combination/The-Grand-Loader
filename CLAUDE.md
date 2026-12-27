@@ -7,7 +7,7 @@ built from one CMake tree:
 |---|---|---|
 | `launcher/` | `dinput8.dll` | The Grand Loader: proxy DLL that loads plugins and owns the plugin ABI (`include/tgl/plugin_api.h`) |
 | `patch/` | `mod/performance_patch/performance_patch.dll` | Performance Patch: speed, multiplayer sync, crash guards, interface. Namespace `cp` |
-| `script_extender/` | `mod/script_extender/script_extender.dll` | Script Extender for TGC: new script keywords, treaties, map modes. Namespace `se` |
+| `script_extender/` | `mod/script_extender/script_extender.dll` | Script Extender: new script keywords, treaties, map modes. Namespace `se` |
 | `script_extender/submods/` | `mod/se_*.mod`, `mod/se_*/` | Submods a player ticks: Direct Immigration (files + the window put into any mod's .gui) and the Treaty System (a switch) |
 | `common/` | `tgl_support` (static, linked into both plugins) | Log line, patch/hook primitives, thunk macros, ini reader, `GameString`, `.mod` files. Namespace `tgl` |
 | `tests/` | `tgl_tests` | Unit tests of the code that needs no game |

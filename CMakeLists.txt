@@ -50,7 +50,7 @@ endif()
 # together, and build/ (the install prefix) is the drop-in game layout.
 option(TGL_BUILD_LOADER "Build The Grand Loader (dinput8.dll)" ON)
 option(BUILD_PERFORMANCE_PATCH "Build the Victoria II Performance Patch plugin" ON)
-option(BUILD_SCRIPT_EXTENDER "Build the Victoria II Script Extender for TGC plugin" ON)
+option(BUILD_SCRIPT_EXTENDER "Build the Victoria II Script Extender plugin" ON)
 option(TGL_BUILD_TESTS "Build the unit tests of the code that does not need the game" ON)
 
 add_subdirectory(launcher)  # always: it also defines the plugin ABI target (tgl::plugin_api)

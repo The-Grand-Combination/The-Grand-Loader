@@ -19,11 +19,14 @@ Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 | in the launcher | what it does |
 |---|---|
 | Performance Patch | speed, multiplayer sync, crash guards |
-| Script Extender for TGC | the new script keywords and map modes |
+| Script Extender | the new script keywords and map modes |
 | Script Extender - Direct Immigration | the Direct Immigration window in the province view |
 | Script Extender - Treaty System | peacetime treaties in the diplomacy view |
 
-The two submods load the Script Extender themselves. TGC loads both plugins and turns the Treaty System on by itself.
+**Playing TGC?** You do not need to tick Performance Patch, Script Extender or Treaty System: TGC loads both plugins and
+turns the Treaty System on by itself. Those entries are for other mods.
+
+The two submods load the Script Extender themselves.
 To put any of this inside your own mod, see [script_extender/README.md](script_extender/README.md#in-your-own-mod).
 
 To uninstall, delete `dinput8.dll` and, in `mod/`, `performance_patch*`, `script_extender*`, `se_direct_immigration*`

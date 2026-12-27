@@ -1,7 +1,7 @@
-# Victoria II Script Extender for TGC
+# Victoria II Script Extender
 
-A plugin for The Grand Loader that extends the game's script for The Grand Combination
-(Victoria II 3.04). Separate from the Performance Patch: its own settings and release zip.
+A plugin for The Grand Loader that extends the game's script (Victoria II 3.04), for any mod. Separate from the
+Performance Patch: its own settings and release zip. TGC loads it by itself; with another mod, tick it in the launcher.
 
 ## Layout in the game folder
 

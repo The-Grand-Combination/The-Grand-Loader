@@ -1,4 +1,4 @@
-# script_extender: the Victoria II Script Extender for TGC, a plugin for The Grand Loader. It has
+# script_extender: the Victoria II Script Extender, a plugin for The Grand Loader. It has
 # its own zip, which needs the loader installed.
 project(script_extender LANGUAGES CXX)
 

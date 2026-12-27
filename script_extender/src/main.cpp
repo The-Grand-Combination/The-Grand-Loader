@@ -30,7 +30,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
         return 1;
     }
     se::hooks::set_exe_base(host->exe_base);
-    se::logf("Victoria II Script Extender for TGC %s", SCRIPT_EXTENDER_VERSION);
+    se::logf("Victoria II Script Extender %s", SCRIPT_EXTENDER_VERSION);
 
     se::Config config = se::load_config(host->config_file);
     se::features::install_building_map_mode(config);
