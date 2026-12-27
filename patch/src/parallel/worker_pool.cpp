@@ -2,7 +2,10 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdint>
+
+#include "tgl/support/cpu_info.h"
 
 #include "hooks/fpu.h"
 #include "log.h"
@@ -18,7 +21,8 @@ struct Pool {
     CONDITION_VARIABLE wake = CONDITION_VARIABLE_INIT;
     CONDITION_VARIABLE done = CONDITION_VARIABLE_INIT;
     uint32_t generation = 0;  // bumped once per batch
-    int busy = 0;             // workers still inside the current batch
+    bool open = false;        // the current batch still takes workers
+    int busy = 0;             // workers that joined the current batch and have not left it
     TaskFn task = nullptr;
     void* context = nullptr;
     int count = 0;
@@ -47,8 +51,14 @@ DWORD WINAPI worker_main(void*) {
             SleepConditionVariableSRW(&g_pool.wake, &g_pool.lock, INFINITE, 0);
         }
         seen = g_pool.generation;
+        if (!g_pool.open) {  // woke after the work was done; nobody waited for this thread
+            ReleaseSRWLockExclusive(&g_pool.lock);
+            continue;
+        }
+        g_pool.busy++;
         ReleaseSRWLockExclusive(&g_pool.lock);
 
+        // Joined: run() does not return, so the batch stays as it is until this thread leaves it.
         hooks::write_fpu(g_pool.x87, g_pool.mxcsr);
         work_batch();
 
@@ -61,10 +71,10 @@ DWORD WINAPI worker_main(void*) {
 }
 
 void start() {
-    SYSTEM_INFO info;
-    GetSystemInfo(&info);
-    int wanted = static_cast<int>(info.dwNumberOfProcessors) - 1;
-    wanted = wanted < 0 ? 0 : (wanted > kMaxWorkers ? kMaxWorkers : wanted);  // 0 on one core: serial path
+    // One thread per physical core, the game thread included: two on one core share its caches, which these
+    // memory-bound batches live on. 0 workers on one core: serial path.
+    tgl::CpuInfo cpu = tgl::read_cpu_info();
+    int wanted = std::min(cpu.cores - 1, kMaxWorkers);
     g_workers = 0;
     for (int i = 0; i < wanted; i++) {
         HANDLE thread = CreateThread(nullptr, 0, &worker_main, nullptr, 0, nullptr);
@@ -74,8 +84,8 @@ void start() {
         CloseHandle(thread);
         g_workers++;
     }
-    logf("worker_pool: %d worker thread(s) started (%lu logical processors)", g_workers,
-         static_cast<unsigned long>(info.dwNumberOfProcessors));
+    logf("worker_pool: %d worker thread(s) started (%d cores, %d logical processors)", g_workers, cpu.cores,
+         cpu.logical);
 }
 
 }  // namespace
@@ -105,14 +115,16 @@ void run(int count, TaskFn task, void* context) {
     g_pool.next = 0;
     g_pool.x87 = x87;
     g_pool.mxcsr = mxcsr;
-    g_pool.busy = g_workers;
+    g_pool.open = true;
     g_pool.generation++;
     ReleaseSRWLockExclusive(&g_pool.lock);
     WakeAllConditionVariable(&g_pool.wake);
 
     work_batch();
 
+    // Every index is handed out now: wait for the workers that took some, not for those still waking up.
     AcquireSRWLockExclusive(&g_pool.lock);
+    g_pool.open = false;
     while (g_pool.busy > 0) {
         SleepConditionVariableSRW(&g_pool.done, &g_pool.lock, INFINITE, 0);
     }

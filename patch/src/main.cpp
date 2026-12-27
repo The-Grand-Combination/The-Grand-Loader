@@ -1,6 +1,7 @@
 #include <windows.h>
 
 #include "tgl/plugin_api.h"
+#include "tgl/support/cpu_info.h"
 
 #include "config.h"
 #include "crash_log.h"
@@ -61,6 +62,10 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     }
     cp::hooks::set_exe_base(host->exe_base);
     cp::logf("Victoria II Performance Patch %s", PERFORMANCE_PATCH_VERSION);
+
+    tgl::CpuInfo cpu = tgl::read_cpu_info();
+    cp::logf("cpu: %s, %d cores, %d logical processors, L3 %d x %u KB", cpu.name.c_str(), cpu.cores, cpu.logical,
+             cpu.l3_count, static_cast<unsigned>(cpu.l3_bytes / 1024));
 
     cp::install_crash_log();
     cp::Config config = cp::load_config(host->config_file);

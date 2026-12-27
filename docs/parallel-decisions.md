@@ -19,7 +19,7 @@ and its checks can be computed in advance, in parallel.
   two threads never run them at once; before that, two workers on the same country could corrupt the
   heap and crash the game.
 - Requires `cull_decision_checks = 1` and `fast_ai_queue = 1`.
-- A worker pool (logical processors − 1, at most 7) runs batches with the game thread's FPU state.
+- A worker pool (physical cores − 1, at most 7) runs batches with the game thread's FPU state.
 - At the start of the frame in which `fast_ai_queue` drains the AI queue, the countries waiting in it are
   read from the queue, and the workers evaluate `potential` and `allow` of every decision of each
   country's list, with the same scope the game builds.

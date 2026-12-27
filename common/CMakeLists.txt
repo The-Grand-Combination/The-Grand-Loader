@@ -5,6 +5,7 @@ add_library(tgl_support STATIC
     src/ini.cpp
     src/log.cpp
     src/memory.cpp
+    src/cpu_info.cpp
     src/mod_files.cpp
     src/submods.cpp
 )

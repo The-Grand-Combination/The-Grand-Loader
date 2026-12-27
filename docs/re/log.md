@@ -1162,3 +1162,15 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Correction:** `CProvince+0xE8` is a `COwnerArea` (joined provinces under one controller), not the state, which is at
   `+0x188`. The older notes on the missing-state crash call it a state; their null test is unaffected.
 - **Built:** Script Extender `total_and_vassal_num_of_ports`. Untested in game.
+
+## 2026-12-26 — The gain on slower processors, and the worker pool
+
+- **Reported (users):** the patch gains less on older processors; about 20 % on a Ryzen 7 5800H (8 cores, 16 MB L3), one user's figure,
+  its baseline not known. Everything here had been measured on one Ryzen 9 9900X.
+- **Read** in a log of that machine (GFM, 1830, all profilers on, so six options were off and its ms/day says nothing about a release):
+  the same functions take 2.1-2.6 times as long as here, one 4 times; `Render_MapFrame` is ~11 % of the time against ~10 %.
+- **Not explained yet.** Suspects: smaller cache against the `prefetch_*` options; savings that are fixed waits in ms.
+- **Changed in the worker pool:** physical cores − 1 workers instead of logical processors − 1 (still at most 7: no change with 8 cores
+  or more), and a batch no longer waits for workers that wake after its last task was handed out.
+- **Added:** the Performance Patch logs the processor's name, cores and L3 at startup.
+- **Not measured in game.**
