@@ -31,7 +31,8 @@ add_library(dinput8 SHARED
 
 target_include_directories(dinput8 PRIVATE ../common/include)
 target_link_libraries(dinput8 PRIVATE tgl::plugin_api)
-target_compile_definitions(dinput8 PRIVATE TGL_VERSION="${TGL_RELEASE_VERSION}")
+# On the one file that logs it: the commit in it changes often, and the rest need not be rebuilt for that.
+set_source_files_properties(src/loader.cpp PROPERTIES COMPILE_DEFINITIONS "TGL_VERSION=\"${TGL_VERSION_LABEL}\"")
 set_target_properties(dinput8 PROPERTIES PREFIX "" OUTPUT_NAME "dinput8")
 
 install(TARGETS dinput8 RUNTIME DESTINATION . COMPONENT loader)

@@ -13,6 +13,7 @@ Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 
 1. Download the release zip, `the-grand-loader-<version>.zip`.
 2. Extract it into the game folder, next to `v2game.exe`. It already has the right layout (`dinput8.dll` and `mod/`).
+   To check that it was built from this repository's code: [docs/Contributing.md](docs/Contributing.md#checking-a-release-against-the-source).
 3. In the launcher, tick what you want, next to any mod:
 
 | in the launcher | what it does |

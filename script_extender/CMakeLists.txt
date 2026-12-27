@@ -62,7 +62,8 @@ add_library(script_extender SHARED
 
 target_include_directories(script_extender PRIVATE src)
 target_link_libraries(script_extender PRIVATE tgl::support)
-target_compile_definitions(script_extender PRIVATE SCRIPT_EXTENDER_VERSION="${TGL_RELEASE_VERSION}")
+# On the one file that logs it: the commit in it changes often, and the rest need not be rebuilt for that.
+set_source_files_properties(src/main.cpp PROPERTIES COMPILE_DEFINITIONS "SCRIPT_EXTENDER_VERSION=\"${TGL_VERSION_LABEL}\"")
 set_target_properties(script_extender PROPERTIES PREFIX "" OUTPUT_NAME "script_extender")
 
 # Also in the loader's zip, so the-grand-loader-<version>.zip is the whole game drop-in (EXCLUDE_FROM_ALL:

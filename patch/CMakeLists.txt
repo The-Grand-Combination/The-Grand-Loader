@@ -67,7 +67,8 @@ target_link_libraries(performance_patch PRIVATE tgl::support winmm psapi)
 # Link map next to the DLL: sample_profiler writes our own leaves as offsets (cp+0x...), and
 # docs/tools/scripts/annotate_samples.sh names them from this file.
 target_link_options(performance_patch PRIVATE "/MAP:$<TARGET_FILE_DIR:performance_patch>/performance_patch.map")
-target_compile_definitions(performance_patch PRIVATE PERFORMANCE_PATCH_VERSION="${TGL_RELEASE_VERSION}")
+# On the one file that logs it: the commit in it changes often, and the rest need not be rebuilt for that.
+set_source_files_properties(src/main.cpp PROPERTIES COMPILE_DEFINITIONS "PERFORMANCE_PATCH_VERSION=\"${TGL_VERSION_LABEL}\"")
 set_target_properties(performance_patch PROPERTIES PREFIX "" OUTPUT_NAME "performance_patch")
 
 # Also in the loader's zip, so the-grand-loader-<version>.zip is the whole game drop-in (EXCLUDE_FROM_ALL:

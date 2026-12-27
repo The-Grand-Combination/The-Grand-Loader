@@ -73,7 +73,27 @@ pre-release. Two other ways, same result:
 
 The workflow does not run the game: test the commit in game before tagging it.
 
-`build.cmd 3.2.0` makes the same zip on your machine; `package.cmd 3.2.0` also makes one per plugin and the SDK.
+### Checking a release against the source
+
+The workflow has GitHub sign the zip and the three DLLs inside it: the record says which commit and which workflow
+made each file. The release page shows the commit and the SHA-256 of each. With the [GitHub CLI](https://cli.github.com),
+signed in (`gh auth login`), anyone can check a download or an installed DLL:
+
+```
+gh attestation verify the-grand-loader-3.2.0.zip --repo The-Grand-Combination/The-Grand-Loader
+gh attestation verify dinput8.dll --repo The-Grand-Combination/The-Grand-Loader
+```
+
+It fails for a file that was changed or built elsewhere, and for releases up to 3.1.1, made before this. Add
+`--source-digest <full commit>` to also require one commit. TGC's release workflow does this check before it packs our
+zip. The record says where a file came from, not that the code is safe.
+
+The log names the commit too (`The Grand Loader 3.2.0 (4b85e83)`; `modified` after it means uncommitted changes). That
+is for bug reports: unlike the signature, it proves nothing.
+
+A build of the same commit on your machine has other hashes: the compiler writes the time into the files.
+
+`build.cmd 3.2.0` makes the same layout on your machine; `package.cmd 3.2.0` also makes one per plugin and the SDK.
 
 ## Rules
 

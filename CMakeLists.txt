@@ -15,6 +15,22 @@ if(NOT TGL_RELEASE_VERSION MATCHES "^(dev|[0-9]+\\.[0-9]+\\.[0-9]+[0-9A-Za-z.-]*
     message(FATAL_ERROR "Version '${TGL_RELEASE_VERSION}' not understood: use e.g. 3.2.0 or 3.2.0b.")
 endif()
 
+# What the log lines say: the version and the commit it was built from, e.g. "3.2.0 (4b85e83)". Read at
+# configure time, which build.cmd does on every run; only the version when there is no git.
+set(TGL_VERSION_LABEL "${TGL_RELEASE_VERSION}")
+find_package(Git QUIET)
+if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+    execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --short=7 HEAD
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" OUTPUT_VARIABLE commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" OUTPUT_VARIABLE changes OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(commit AND changes)
+        string(APPEND TGL_VERSION_LABEL " (${commit}, modified)")
+    elseif(commit)
+        string(APPEND TGL_VERSION_LABEL " (${commit})")
+    endif()
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
