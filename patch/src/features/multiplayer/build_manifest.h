@@ -12,6 +12,7 @@ namespace cp::features {
 //   "dll <path>"             hash of a plugin DLL
 //   "file <path>"            hash of a script file next to a plugin
 //   "set <path of dll>:<key>"  an ini setting every machine must share
+//   "restart"                the game was left for the main menu since it started (checksum_drift)
 //   "treaty"                 whether a ticked mod turns the treaty system on
 // Names and values are printable ASCII, so the host's manifest can travel as one line of text and be shown.
 // Needs no game: tests/ covers it.

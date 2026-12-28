@@ -16,10 +16,12 @@ built-in reaction only realigns the random generator.
 ## How
 
 - The `CALL DayTick` inside the daily update is redirected to a thunk that runs `DayTick` and then
-  appends five values to the world's sync vector, after the two the game put there: the global
+  appends eight values to the world's sync vector, after the two the game put there: the global
   generator's draw count after the day (`rng_calls_end`, the host's position when a client compares;
   used by `fix_rng_resync`), a hash of every province's owner and controller, a hash of every
-  country's treasury and province count, a hash of every pop's id and size, and the date.
+  country's treasury and province count, a hash of every pop's id and size, the date, a hash of every
+  country's politics (infamy, prestige, civilized, government, overlord, sphere leader), a hash of how many
+  armies and fleets each country has, and a hash of who fights whom in the wars.
 - The host copies that vector into the next hourly tick command; every client compares it with its
   own, built at the same point of its own day. The game's own comparison is limited to its two
   elements (`sync_check.cpp`), so it reacts as in vanilla; the appended elements are compared by the

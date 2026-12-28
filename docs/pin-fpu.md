@@ -17,11 +17,12 @@ flush-to-zero, a driver or overlay, a different platform) makes the two simulati
 
 ## How
 
-- On every hourly tick, before the day is simulated, the x87 control word is rewritten: precision from
+- On every hourly tick, before the day is simulated, and at the end of every load, before the game computes the
+  economy and runs its first two days, the x87 control word is rewritten: precision from
   `fpu_precision` (24 or 53 bits), round to nearest, all exceptions masked; and MXCSR is set to its
   default (`0x1F80`: round to nearest, no flush-to-zero, no denormals-are-zero). Pending x87 exceptions
   are cleared first.
-- The first tick logs what it found and what it set, so a player can see which precision the game had
+- The first use logs what it found and what it set, so a player can see which precision the game had
   on their machine. `oos_log` reports the same value at the first sync check.
 - `fpu_precision = 24` reproduces what vanilla gets on Windows; `53` is what the C runtime starts with.
   Every player must use the same value.

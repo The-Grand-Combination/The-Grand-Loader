@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 #include <iterator>
 
 #include "game/world.h"
@@ -23,7 +24,7 @@
 // against the client's own vector at the same point of its own day. The CALL DayTick is redirected to
 // a thunk that runs DayTick and then appends: the global RNG position after the day (the host's
 // position when a client compares, used by fix_rng_resync), hashes of provinces, countries and pops,
-// and the date.
+// the date, and hashes of each country's politics, of its units and of the wars.
 //
 // The vector is a MSVC std::vector<int>: the game clears it with end = begin (capacity stays) and
 // grows it with its own operator new / delete, as push_back here does.
@@ -38,7 +39,8 @@ constexpr size_t kMinCapacity = 16;
 constexpr uint32_t kMaxDepth = 8;  // DayTick re-enters through the frames it renders from inside
 
 const char* const kNames[] = {"rng_calls", "rng_seed", "rng_calls_end", "provinces",
-                              "countries", "pops",     "date"};
+                              "countries", "pops",     "date",
+                              "politics",  "units",    "wars"};
 constexpr size_t kAppended = std::size(kNames) - kGameSyncElements;
 
 uintptr_t g_original_day_tick = 0;
@@ -117,6 +119,62 @@ uint32_t hash_pops(uintptr_t world) {
     return h;
 }
 
+template <class Visit>
+void each_country(Visit visit) {
+    for (size_t i = 1, count = game::country_count(); i < count; i++) {
+        if (uintptr_t c = game::country(i)) {
+            visit(static_cast<uint32_t>(i), c);
+        }
+    }
+}
+
+// Infamy, prestige, civilized, government and who the country answers to.
+uint32_t hash_politics() {
+    uint32_t h = 2166136261u;
+    each_country([&](uint32_t index, uintptr_t c) {
+        h = fnv1a(h, index);
+        h = fnv1a(h, game::read32(c + game::kCountryInfamy));
+        h = fnv1a(h, game::read32(c + game::kCountryPrestige));
+        h = fnv1a(h, game::read8(c + game::kCountryCivilized));
+        uintptr_t government = game::read32(c + game::kCountryGovernment);
+        h = fnv1a(h, government ? game::read32(government + game::kGovernmentIndex) : 0xFFFFFFFFu);
+        h = fnv1a(h, game::read8(c + game::kCountryIsVassal) | game::read8(c + game::kCountryIsSubstate) << 8);
+        h = fnv1a(h, game::read32(c + game::kCountryOverlord));
+        h = fnv1a(h, game::read32(c + game::kCountrySphereLeader));
+    });
+    return h;
+}
+
+// How many armies and fleets each country has.
+uint32_t hash_units() {
+    uint32_t h = 2166136261u;
+    each_country([&](uint32_t index, uintptr_t c) {
+        h = fnv1a(h, index);
+        h = fnv1a(h, game::read32(c + game::kCountryUnitCount));
+    });
+    return h;
+}
+
+// Who fights whom. Sums, so that the order of the lists does not count: it changes nothing by itself.
+uint32_t hash_wars(uintptr_t world) {
+    uint32_t total = 0;
+    for (uintptr_t node = game::read32(world + game::kWorldWars); node; node = game::read32(node + 8)) {
+        uintptr_t war = game::read32(node);
+        if (!war) {
+            continue;
+        }
+        uint32_t sides = 0;
+        for (uint32_t side : {game::kWarAttackers, game::kWarDefenders}) {
+            uintptr_t end = game::read32(war + side + 4);
+            for (uintptr_t entry = game::read32(war + side); entry < end; entry += 8) {
+                sides += fnv1a(fnv1a(2166136261u, side), game::read32(entry + 4));
+            }
+        }
+        total += fnv1a(2166136261u, sides);
+    }
+    return total;
+}
+
 void push_back(game::IntVector& vec, uint32_t value) {
     uint32_t* begin = vec.data();
     uint32_t* end = reinterpret_cast<uint32_t*>(vec.end);
@@ -164,6 +222,9 @@ void after_day_tick() {
         hash_countries(),
         hash_pops(world),
         game::read32(world + game::kWorldDate),
+        hash_politics(),
+        hash_units(),
+        hash_wars(world),
     };
     static_assert(std::size(values) == kAppended, "one value per appended element name");
     for (uint32_t v : values) {

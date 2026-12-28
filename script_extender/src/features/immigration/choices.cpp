@@ -16,9 +16,9 @@
 // Where the choices live
 // - One country flag per choice, `se_di_<a|e>_<province>_<target>`, so the save holds them. The choice is
 //   for that province alone and is in force while the country owns it. The flags are read into g_choices when
-//   a game is entered (features/direct_immigration.cpp) and when an order executes; both on the main thread,
-//   while no worker runs. Everything else only reads g_choices: DayTick computes the pops' chances on
-//   several threads.
+//   a game is entered (features/direct_immigration.cpp) and when set_country_flag or clr_country_flag runs on
+//   one of them, for an order of ours or from a script; all on the main thread, while no worker runs.
+//   Everything else only reads g_choices: DayTick computes the pops' chances on several threads.
 //
 // The order
 // - CConquerProvinceCommand (vtable 0x00DFC6E4, 0x48 bytes) is registered in every copy of the game, travels
@@ -58,6 +58,16 @@ constexpr uint32_t kPopTypeCapitalOnly = 0x3EC; // u8 state_capital_only
 constexpr uint32_t kCountryFocuses = 0x1488;    // national focuses it has, used or not
 constexpr uint32_t kStateCapital = 0x268;       // province id
 constexpr int kChoicesPerFocus = 2;
+
+// Execute of CSetCountryFlagEffect and CClrCountryFlagEffect: thiscall (scope, ?) RET 8, six bytes of whole
+// instructions. Hooked at the entry and not in the vtable, whose clr slot the Performance Patch replaces.
+constexpr uint32_t kSetFlagExecute = 0x008829E0;
+constexpr unsigned char kSetFlagBytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x08};
+constexpr uint32_t kClrFlagExecute = 0x00882A40;
+constexpr unsigned char kClrFlagBytes[] = {0x55, 0x8B, 0xEC, 0x8D, 0x51, 0x20};
+using FlagExecuteFn = void(__fastcall*)(uintptr_t effect, void*, uintptr_t scope, int);
+FlagExecuteFn g_set_flag = nullptr;
+FlagExecuteFn g_clr_flag = nullptr;
 
 // By country index. Written on the main thread only (see above).
 std::vector<std::vector<Choice>>& choices() {
@@ -211,6 +221,27 @@ void read_choices(int country) {
             list.push_back(choice);
         }
     }
+}
+
+// After a flag effect: the country's choices again when the flag is one of ours.
+void flag_changed(uintptr_t effect, uintptr_t scope) {
+    const char* name = reinterpret_cast<const GameString*>(effect + game::kEffectName)->c_str();
+    int country = read<int>(scope + game::kScopeCountryIndex);
+    if (std::strncmp(name, kFlagPrefix, std::strlen(kFlagPrefix)) == 0 && country > 0 &&
+        static_cast<size_t>(country) < choices().size()) {
+        read_choices(country);
+        ++g_version;
+    }
+}
+
+void __fastcall set_flag(uintptr_t effect, void*, uintptr_t scope, int arg) {
+    g_set_flag(effect, nullptr, scope, arg);
+    flag_changed(effect, scope);
+}
+
+void __fastcall clr_flag(uintptr_t effect, void*, uintptr_t scope, int arg) {
+    g_clr_flag(effect, nullptr, scope, arg);
+    flag_changed(effect, scope);
 }
 
 // --- The order ------------------------------------------------------------------------------------------
@@ -427,11 +458,25 @@ bool order_recognised() {
         log_off("direct_immigration: the command at %08X is not recognised, off", kConquerVtable);
         return false;
     }
+    if (!hooks::expect_bytes(hooks::exe_va(kSetFlagExecute), kSetFlagBytes, sizeof(kSetFlagBytes)) ||
+        !hooks::expect_bytes(hooks::exe_va(kClrFlagExecute), kClrFlagBytes, sizeof(kClrFlagBytes))) {
+        log_off("direct_immigration: site %08X or %08X not recognised, off", kSetFlagExecute, kClrFlagExecute);
+        return false;
+    }
     return true;
 }
 
 bool hook_order(bool log) {
     g_log = log;
+    uintptr_t set = hooks::exe_va(kSetFlagExecute);
+    uintptr_t clr = hooks::exe_va(kClrFlagExecute);
+    g_set_flag = reinterpret_cast<FlagExecuteFn>(hooks::make_trampoline(set, sizeof(kSetFlagBytes)));
+    g_clr_flag = reinterpret_cast<FlagExecuteFn>(hooks::make_trampoline(clr, sizeof(kClrFlagBytes)));
+    if (!g_set_flag || !g_clr_flag ||
+        !hooks::jump_hook(set, kSetFlagBytes, sizeof(kSetFlagBytes), reinterpret_cast<uintptr_t>(&set_flag)) ||
+        !hooks::jump_hook(clr, kClrFlagBytes, sizeof(kClrFlagBytes), reinterpret_cast<uintptr_t>(&clr_flag))) {
+        return false;
+    }
     return hooks::replace_pointer(hooks::exe_va(kConquerVtable) + kExecuteSlot,
                                   hooks::exe_va(kConquerExecute), reinterpret_cast<uintptr_t>(&execute));
 }

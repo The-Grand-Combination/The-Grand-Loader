@@ -9,4 +9,7 @@ namespace cp::parallel {
 // two of them on the same object at once. Installed when either feature is on.
 void install_trigger_locks(const Config& config);
 
+// Whether every one of them is serialised. Triggers must not be evaluated on workers otherwise.
+bool trigger_locks_ready();
+
 }  // namespace cp::parallel

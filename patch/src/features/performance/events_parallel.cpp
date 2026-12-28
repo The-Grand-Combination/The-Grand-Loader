@@ -13,6 +13,7 @@
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
 #include "log.h"
+#include "parallel/trigger_locks.h"
 #include "parallel/worker_pool.h"
 #include "util/clock.h"
 
@@ -361,6 +362,10 @@ void install_events_parallel(const Config& config) {
     g_mode = config.parallel_events;
     if (g_mode != 1 && g_mode != 2) {
         logf("parallel_events: disabled");
+        return;
+    }
+    if (!parallel::trigger_locks_ready()) {
+        log_off("parallel_events: a trigger that writes could not be serialised (trigger_locks), off");
         return;
     }
     g_and_vtable = hooks::exe_addr(game::kAndTriggerVtableRva);

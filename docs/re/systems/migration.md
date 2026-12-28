@@ -126,5 +126,5 @@ finds nothing and the arrivals get a pop of their own.
 
 - The arrows work in game (user, 2026-12-24). Not tested yet: the choices per province, the weights, saves and
   multiplayer.
-- `flags_with_prefix` is read only on load and on an order: a script that sets or clears a `se_di_` flag
-  itself is not seen until the next load, and would desynchronise a player who joins later.
+- The choices are read again whenever `set_country_flag` or `clr_country_flag` runs on a `se_di_` flag, so a script
+  that does it acts at once and alike on every machine. Not tested in game.

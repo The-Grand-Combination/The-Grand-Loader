@@ -40,7 +40,6 @@ constexpr uint32_t kDeleteUnitRva = 0x28AA10;      // World_DeleteArmy
 constexpr unsigned char kDeleteUnitBytes[] = {0x55, 0x8B, 0xEC,
                                               0x83, 0xE4, 0xF8};  // PUSH EBP; MOV EBP,ESP; AND ESP,-8
 constexpr uint32_t kCountryUnits = 0x7B4;          // list head node
-constexpr uint32_t kCountryUnitCount = 0x7BC;
 constexpr uint32_t kUnitOwner = 0xC4;              // country index
 constexpr uint32_t kRebelTag = 'R' | ('E' << 8) | ('B' << 16);
 constexpr uint32_t kMaxLogLines = 64;
@@ -72,14 +71,14 @@ void delete_unit(uintptr_t world, uintptr_t unit) {
 // list or the first unit names another owner (World_DeleteArmy would only log and return).
 uint32_t clear_units(uintptr_t world, uintptr_t country, uint32_t index) {
     uint32_t deleted = 0;
-    for (uint32_t count = read32(country + kCountryUnitCount); count != 0;) {
+    for (uint32_t count = read32(country + game::kCountryUnitCount); count != 0;) {
         uintptr_t node = read32(country + kCountryUnits);
         uintptr_t unit = node ? read32(node) : 0;
         if (!unit || read32(unit + kUnitOwner) != index) {
             break;
         }
         delete_unit(world, unit);
-        uint32_t left = read32(country + kCountryUnitCount);
+        uint32_t left = read32(country + game::kCountryUnitCount);
         if (left >= count) {
             break;
         }
@@ -96,12 +95,12 @@ void __stdcall before_day_tick(uintptr_t world) {
     size_t countries = game::country_count();
     for (size_t i = 1; i < countries; i++) {
         uintptr_t country = game::country(i);
-        if (!country || read32(country + kCountryUnitCount) == 0 ||
+        if (!country || read32(country + game::kCountryUnitCount) == 0 ||
             read32(country + game::kCountryProvincesEnd) != read32(country + game::kCountryProvinces) ||
             (read32(country + game::kCountryTag) & 0xFFFFFF) == kRebelTag) {
             continue;
         }
-        uint32_t before = read32(country + kCountryUnitCount);
+        uint32_t before = read32(country + game::kCountryUnitCount);
         uint32_t deleted = clear_units(world, country, static_cast<uint32_t>(i));
         g_deleted += deleted;
         if (g_log_lines < kMaxLogLines) {

@@ -8,6 +8,7 @@
 #include "game/world.h"
 #include "hooks/memory.h"
 #include "log.h"
+#include "parallel/trigger_locks.h"
 #include "parallel/worker_pool.h"
 #include "util/clock.h"
 
@@ -207,6 +208,8 @@ int resolve_parallel_mode(const Config& config) {
                 "AI queue; "
                 "fast_ai_queue = %d, its site may be taken by tick_profiler), off",
                 config.fast_ai_queue ? 1 : 0);
+    } else if (!parallel::trigger_locks_ready()) {
+        log_off("parallel_decisions: a trigger that writes could not be serialised (trigger_locks), off");
     } else if (!hooks::expect_bytes(g_decision_check_trivial, "\xB0\x01\xC3", 3)) {
         log_off("parallel_decisions: CDecision slot 6 not recognised, off");
     } else {

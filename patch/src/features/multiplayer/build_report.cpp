@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "features/multiplayer/build_check.h"
+#include "features/multiplayer/build_checksum.h"
 #include "features/multiplayer/build_manifest.h"
 #include "game/string.h"
 #include "game/world.h"
@@ -83,9 +84,19 @@ uintptr_t g_menu = 0;  // the menu of the last refused join, set by the thunk
 bool g_host_sent = false;  // the last version message carried a manifest
 Manifest g_host;           // that manifest
 
+// This machine's manifest as of now. Leaving a game for the main menu adds 1 to the game's checksum (0x005F8268),
+// which no file or setting shows.
+Manifest current_manifest() {
+    Manifest manifest = build_manifest();
+    if (int32_t drift = checksum_drift()) {
+        add_entry(manifest, "restart", std::to_string(drift));
+    }
+    return manifest;
+}
+
 ENetPacket* __cdecl create_version_packet(const char* data, uint32_t size, uint32_t flags) {
     std::string message(data, size);
-    message += encode_manifest(build_manifest());
+    message += encode_manifest(current_manifest());
     return g_packet_create(message.data(), static_cast<uint32_t>(message.size()), flags);
 }
 
@@ -156,7 +167,7 @@ std::vector<std::string> report() {
     if (!g_host_sent) {
         return {"The host's Performance Patch is missing, older, or has build_checksum = 0"};
     }
-    std::vector<std::string> lines = manifest_differences(g_host, build_manifest());
+    std::vector<std::string> lines = manifest_differences(g_host, current_manifest());
     if (lines.empty()) {
         return {"Same plugins and settings: the game files or the ticked mods differ"};
     }

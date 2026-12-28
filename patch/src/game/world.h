@@ -70,6 +70,17 @@ constexpr uint32_t kCountryProvincesEnd = 0x9DC;
 constexpr uint32_t kCountryRelations = 0xBE8;     // array of relation objects, one per country index
 constexpr uint32_t kCountryMoney = 0xE78;         // int64
 
+constexpr uint32_t kCountryUnitCount = 0x7BC;     // armies and fleets
+constexpr uint32_t kCountryGovernment = 0xBD0;    // CGovernment*, its index at +0x40
+constexpr uint32_t kGovernmentIndex = 0x40;
+constexpr uint32_t kCountryIsSubstate = 0xCF4;    // u8
+constexpr uint32_t kCountryIsVassal = 0xCF5;      // u8
+constexpr uint32_t kCountryOverlord = 0xCFC;      // country index
+constexpr uint32_t kCountryPrestige = 0xEA0;      // x1000
+constexpr uint32_t kCountryCivilized = 0x12D0;    // u8
+constexpr uint32_t kCountrySphereLeader = 0x142C;  // country index
+constexpr uint32_t kCountryInfamy = 0x1430;       // x1000
+
 // The country index inside the three AI objects the patch meets; each is a different class.
 constexpr uint32_t kAiFrameJobCountry = 0x34;   // AI_DecisionUpdate's object (FUN_0081E9E0 ESI): tag +0x30
 constexpr uint32_t kAiDailyCountry = 0x0C;      // AI_DailyUpdate / AI_DiplomacyUpdate's object (ESI)

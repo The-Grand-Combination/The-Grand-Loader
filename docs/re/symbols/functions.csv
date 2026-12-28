@@ -1003,3 +1003,4 @@ va,name,conf,area,src,note
 0x009A9880,LocText_ToString,I,ui,cp,"(text = Localize's out, 16-byte selector by value) RET 0x10, ESI = std::string* out, returned in EAX"
 0x009DABC0,CVersion_Write,C,checksum,cp,"vt[2] of CVersion (0x00E0A14C)"
 0x009DAC90,CVersion_OnToken,C,checksum,cp,"vt[4] of CVersion: 0x116 -> exe sum +0xC, 0x117 -> file sum +0x10, 0x1A -> string +0x14"
+0x005F8110,CBackEndIdler_Ctor,I,loading,cp,"called by CInGameIdler_Update when a game is left for the main menu; loads interface/backend.gui; INC of checksum context+0x30 at 0x005F8268"

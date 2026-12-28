@@ -1,6 +1,7 @@
 #include "features/treaty/internal.h"
 
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -10,6 +11,7 @@
 #include "features/treaty_ai_dismantle.h"
 #include "features/treaty_ui.h"
 #include "game/console.h"
+#include "game/country_choice.h"
 #include "game/effects.h"
 #include "game/localisation.h"
 #include "log.h"
@@ -53,6 +55,9 @@ constexpr size_t kDismantleEffects = sizeof(g_dismantle_effects) / sizeof(g_dism
 // (treaty_ui::show_forced), one at a time; what it sends is accepted at once. An AI dismantler picks its
 // terms here (effects and peaces run on every machine, and the picking reads synced state only).
 //
+// A waiting turn is the country flag `se_dismantle_<winner TAG>_<points>` of the loser, and nothing else: the
+// save carries it, a player who joins or reloads during the war has it, and it cannot leak into another game.
+//
 // The effect: the factory every effect block uses for its children (effect slot 4) builds a
 // release_vassal effect for our tokens (its parse reads TAG / THIS / FROM), then gives it our vtable, a
 // copy of CReleaseVassalEffect's with Execute and the tooltip replaced. docs/re/systems/effects.md.
@@ -63,22 +68,45 @@ struct Dismantle {
     int budget;
 };
 
-std::vector<Dismantle>& g_dismantles() {
-    static std::vector<Dismantle> v;
-    return v;
-}  // turns waiting for the peace
+constexpr const char* kWaitingFlag = "se_dismantle_";
+
+int country_by_tag(std::string word);
+
+std::string waiting_flag(const Dismantle& d) {
+    uint32_t tag = read<uint32_t>(game::country(d.winner) + game::kCountryTag);
+    return kWaitingFlag + std::string(reinterpret_cast<const char*>(&tag), 3) + "_" + std::to_string(d.budget);
+}
+
+// The turn waiting on `loser`, winner 0 when the flag names no country; false when none waits.
+bool waiting_turn(int loser, Dismantle& out, std::string& flag) {
+    uintptr_t c = game::country(loser);
+    std::vector<std::string> flags =
+        c ? game::flags_with_prefix(c, kWaitingFlag) : std::vector<std::string>();
+    if (flags.empty()) {
+        return false;
+    }
+    flag = flags.front();
+    std::string rest = flag.substr(std::strlen(kWaitingFlag));  // TAG_points
+    bool valid = rest.size() > 4 && rest[3] == '_';
+    out = {valid ? country_by_tag(rest.substr(0, 3)) : 0, loser, valid ? std::atoi(rest.c_str() + 4) : 0};
+    return true;
+}
 
 // One turn per loser: a great-war peace runs the obligatory CB's on_po_accepted once per goal, and a
 // mod's dismantle CB may be in the same peace. A second effect on a waiting loser only raises the budget.
 void queue_dismantle(int winner, int loser, int budget) {
-    for (Dismantle& d : g_dismantles()) {
-        if (d.loser == loser) {
-            d.budget = d.budget < budget ? budget : d.budget;
-            logf("treaty: %d is already to be dismantled by %d; %d points now", loser, d.winner, d.budget);
-            return;
+    Dismantle turn{winner, loser, budget};
+    Dismantle waiting{};
+    std::string flag;
+    if (waiting_turn(loser, waiting, flag)) {
+        if (waiting.winner > 0) {
+            turn.winner = waiting.winner;
+            turn.budget = waiting.budget < budget ? budget : waiting.budget;
+            logf("treaty: %d is already to be dismantled by %d; %d points now", loser, turn.winner, turn.budget);
         }
+        game::set_country_flag(loser, flag, false);
     }
-    g_dismantles().push_back({winner, loser, budget});
+    game::set_country_flag(loser, waiting_flag(turn), true);
 }
 
 uintptr_t g_peace_execute = 0;
@@ -121,14 +149,22 @@ void invite(int winner, int loser, int budget) {
     logf("treaty: %d may dismantle %d (%d points)", winner, loser, budget);
 }
 
-// Takes every waiting turn whose two countries are at peace, in the order the effects ran.
+// Takes every waiting turn whose two countries are at peace, by the loser's index: the same order on every
+// machine, also on one that has just loaded.
 void take_dismantles() {
-    std::vector<Dismantle> waiting;
     std::vector<Dismantle> due;
-    for (const Dismantle& d : g_dismantles()) {
-        (read<uintptr_t>(relation(d.winner, d.loser) + kRelationWar) ? waiting : due).push_back(d);
+    for (int loser = 1, count = game::country_count(); loser < count; ++loser) {
+        Dismantle d{};
+        std::string flag;
+        if (!waiting_turn(loser, d, flag) ||
+            (d.winner > 0 && read<uintptr_t>(relation(d.winner, d.loser) + kRelationWar))) {
+            continue;
+        }
+        game::set_country_flag(loser, flag, false);
+        if (d.winner > 0) {
+            due.push_back(d);
+        }
     }
-    g_dismantles().swap(waiting);
     int local = game::player_index();
     for (const Dismantle& d : due) {
         if (!exists(d.winner) || !exists(d.loser)) {
@@ -239,10 +275,13 @@ int country_by_tag(std::string word) {
 }
 
 // The console command `dismantle <TAG> [<TAG>] [gw]`, for testing: the second country (the local player
-// when left out) dismantles the first, as the dismantle (or dismantle_gw) effect would. On this machine
-// only: in multiplayer it desyncs, as the game's own cheats do.
+// when left out) dismantles the first, as the dismantle (or dismantle_gw) effect would. It acts on this machine
+// only, so it is refused in multiplayer.
 std::string console_dismantle(const std::vector<std::string>& args, bool& ok) {
     ok = false;
+    if (game::multiplayer()) {
+        return "Not in multiplayer: it would put this machine out of sync";
+    }
     std::vector<std::string> tags;
     bool gw = false;
     for (const std::string& a : args) {
@@ -317,9 +356,7 @@ bool build_dismantle(uintptr_t block, uintptr_t parser, int token, uintptr_t& re
 // Replaces CPeaceAction slot 32: the turns waiting for this peace are taken once it has ended the war.
 void __fastcall peace_execute(uintptr_t self, void*, void* context) {
     reinterpret_cast<void(__fastcall*)(uintptr_t, void*, void*)>(g_peace_execute)(self, nullptr, context);
-    if (!g_dismantles().empty()) {
-        take_dismantles();
-    }
+    take_dismantles();
 }
 
 }  // namespace

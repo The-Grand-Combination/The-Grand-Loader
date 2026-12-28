@@ -1206,3 +1206,19 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Built:** part of `build_checksum`: the host's plugin files and settings travel behind its version, and the join menu lists the
   differences. **Untested in game.** To check: two machines with one option different, and the look of the extra lines in the list.
 - **Open:** applying the host's options for the session.
+
+## 2026-12-27 — Multiplayer review: what a joiner or a second game did not share
+
+- **Dismantle turns** waited in a list in memory only: a player who joined or reloaded during the war did not have them.
+  They are country flags now. -> [systems/treaties.md](systems/treaties.md), "The dismantle effects"
+- **"Other Version" after a game:** leaving a game raises the checksum by one on that machine (`0x005F8268`). Kept, since it
+  may be meant to force a restart; the join menu says who must restart. -> [systems/checksum.md](systems/checksum.md)
+- **After a load** the first sync comparison has no state hashes on that machine: the dialog and pause wait a day.
+- **`oos_notice`** sent a line per client per day while a state differed: one per episode now.
+- **`pin_fpu`** did not cover the load, which computes the economy and runs `DayTick` twice: slot `0x00E0A358` hooked.
+- **Direct Immigration** did not see a `se_di_` flag changed by a script until the next load: the two flag effects are hooked.
+- **`state_checksum`** also hashes politics, unit counts and wars.
+- **Console `dismantle`** is refused in multiplayer. **`parallel_decisions` and `parallel_events`** turn off when a trigger
+  that writes cannot be serialised.
+- **Built, untested in game.** To check with two machines: a join during a game, a second game without a restart, no
+  false `politics`, `units` or `wars` difference on the first days.

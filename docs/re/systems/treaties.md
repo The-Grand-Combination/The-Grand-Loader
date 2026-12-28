@@ -300,7 +300,8 @@ treaty: AI <r> accepts|refuses <a>: gain G - give V + relation R + power P - rel
 
 **`dismantle <TAG> [<TAG>] [gw]`** (console, ours, [ui-console.md](ui-console.md)) queues a dismantle turn
 as the effect does: the second country (the local player when left out) dismantles the first, with the
-`gw` budget when asked. For testing on one machine; in multiplayer it desyncs. Log line
+`gw` budget when asked. For testing on one machine; refused in
+multiplayer. Log line
 `treaty: console: <w> is to dismantle <l> (<points> points)`.
 
 ## Answer messages **[C]**
@@ -429,7 +430,9 @@ power, and rank (`+0x1404`) up to `*(g_economyDefines+0x40)+0x50 / 1000`.
 
 **When.** A turn waits while the two are at war, which is the case in `on_po_accepted`, where the peace has
 not ended the war yet. `CPeaceAction` slot 32 (`0x00E344F4`, nothing calls `0x00916F00` directly) is wrapped
-and takes the waiting turns once the original returns. A turn whose countries are already at peace (an
+and takes the waiting turns once the original returns. The turn waits as a country flag of the loser,
+`se_dismantle_<winner TAG>_<points>`, so it is in the save and a player who joins or reloads during the war has it
+too; due turns are taken by the loser's country index. A turn whose countries are already at peace (an
 event, a decision) is taken at once.
 
 **Great wars (2026-11-01).** A great-war peace carries the `great_war_obligatory` CBs: `PeaceOffer_FillFromWar`

@@ -41,6 +41,17 @@ TEST(manifest_names_what_differs) {
     CHECK(cp::features::manifest_differences(host, sample()) == expected);
 }
 
+TEST(manifest_tells_who_must_restart) {
+    Manifest left = sample();
+    cp::features::add_entry(left, "restart", "1");
+    using Lines = std::vector<std::string>;
+    CHECK(cp::features::manifest_differences(sample(), left) ==
+          Lines{"You left a game since you started Victoria 2: restart it"});
+    CHECK(cp::features::manifest_differences(left, sample()) ==
+          Lines{"The host left a game since it started Victoria 2: it must restart"});
+    CHECK(cp::features::manifest_differences(left, left).empty());
+}
+
 TEST(manifest_from_the_network_is_not_trusted) {
     using cp::features::decode_manifest;
     CHECK(decode_manifest("").empty());

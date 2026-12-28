@@ -33,6 +33,10 @@ const std::string* value_of(const Manifest& manifest, const std::string& name) {
 }
 
 std::string describe(const std::string& name, const std::string* host, const std::string* own) {
+    if (name == "restart") {
+        return own ? "You left a game since you started Victoria 2: restart it"
+                   : "The host left a game since it started Victoria 2: it must restart";
+    }
     if (starts_with(name, "set ") || name == "treaty") {
         std::string label = name == "treaty" ? "treaty system" : short_name(name);
         return label + ": host " + (host ? *host : "not set") + ", you " + (own ? *own : "not set");

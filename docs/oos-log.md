@@ -17,8 +17,11 @@ which part of the state differed first, and whether both sides even run the same
   game's reaction.
 - On a difference it writes one `OUT OF SYNC` (the game reacts) or `SILENT DIVERGENCE` (it does not)
   line with the game day, and one line per differing element with its name (`rng_calls`, `rng_seed`,
-  then `state_checksum`'s `rng_calls_end`, `provinces`, `countries`, `pops`, `date`) and both values. Different vector lengths are reported as a settings
+  then `state_checksum`'s `rng_calls_end`, `provinces`, `countries`, `pops`, `date`,
+  `politics`, `units`, `wars`) and both values. Different vector lengths are reported as a settings
   mismatch between host and client.
+- The first comparison after a load has no hashes on this machine: one line says so, and it does not count as a
+  mismatch.
 - The first 20 mismatching ticks are logged in full, then one line every 30 game days.
 - On the first comparison it also logs the game thread's x87 control word and MXCSR, to see the
   floating-point precision the simulation runs at.

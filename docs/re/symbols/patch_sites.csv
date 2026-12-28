@@ -210,3 +210,6 @@ cp_build_report_send,0x00A61C90,E8 1B 82 02 00,call redirect,built,cp,"build_che
 cp_build_report_receive_first,0x00A642AE,E8 4D 5A 02 00,call redirect,built,cp,"build_checksum: CALL enet_host_service in NetSession_JoinCheckVersion -> takes that line off message 0x15 before the game parses it"
 cp_build_report_receive_next,0x00A650C9,E8 32 4C 02 00,call redirect,built,cp,"build_checksum: the same call in the loop's second half"
 cp_build_report_menu,0x007663FB,8B 10 8B 52 10,jump hook,built,cp,"build_checksum: MOV EDX,[EAX]; MOV EDX,[EDX+0x10] before the append of BAD_VERSION in MultiplayerMenu_Join -> EDX = our function, which also appends one item per difference"
+cp_pin_fpu_finalize,0x00E0A358,10 20 66 00,slot replace,built,cp,pin_fpu: CInGameIdler vtable slot of Game_FinalizeLoadAndEnterGameplay: the FPU registers are set before a load computes the economy
+se_di_set_country_flag,0x008829E0,55 8B EC 83 EC 08,jump hook,built,cp,Script Extender direct_immigration: entry of CSetCountryFlagEffect_Execute: the choices are read again after a se_di_ flag
+se_di_clr_country_flag,0x00882A40,55 8B EC 8D 51 20,jump hook,built,cp,Script Extender direct_immigration: entry of CClrCountryFlagEffect_Execute: same

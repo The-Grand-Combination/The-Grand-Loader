@@ -80,6 +80,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_cb_cull(config);
     cp::features::install_tick_profiler(config);
     cp::features::install_ai_queue(config);
+    cp::parallel::install_trigger_locks(config);  // before the two features that evaluate triggers on workers
     cp::features::install_decision_cull(config);
     cp::features::install_year_timer();
     cp::features::install_sample_profiler(config);
@@ -95,7 +96,6 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_region_scopes(config);
     cp::features::install_flag_cache(config);
     cp::features::install_flag_atlas_share(config);
-    cp::parallel::install_trigger_locks(config);  // before anything evaluates triggers on workers
     cp::features::install_events_parallel(config);
     cp::features::install_country_prepass(config);
 

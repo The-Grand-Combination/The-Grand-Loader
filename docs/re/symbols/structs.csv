@@ -564,3 +564,4 @@ CVersion,0x14,version,std::string,C,cp,"token 0x1A; object size 0x30, vtable 0x0
 SessionManager,0x2C,state,i32,C,cp,"0xE = refused, another version"
 SessionManager,0x1C0,ownVersion,CVersion,C,cp,"copied from the app when a session starts"
 SessionManager,0x1F0,hostVersion,CVersion,I,cp,"filled from +0x1F4 when the join is refused"
+World,0x18,players,list,C,cp,"player entries: id +0x1C (-1 = unused), date +0x34, next +0x3C"

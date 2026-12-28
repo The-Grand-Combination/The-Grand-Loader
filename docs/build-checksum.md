@@ -41,6 +41,8 @@ game!" alone does not say what to change, so the refused player is also told whi
   game's message, one line per difference: `treaty_infamy: host 1, you 0`, `performance_patch.dll: another version`.
   At most 12 are shown; `the_grand_loader.log` has them all.
   - When nothing in the list differs, the line says so: the game files or the ticked mods are different.
+  - Leaving a game for the main menu changes the game's checksum by itself, so that player no longer matches one
+    who has just started. The line then says who must restart Victoria 2.
   - When the host sends no list, its Performance Patch is missing, older, or has the option off.
   - Who may join does not change, and nothing is applied: the player edits their own ini and restarts the game.
   - Only the names and values above are sent, to players who connect to the host. File hashes are sent, never

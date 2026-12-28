@@ -52,6 +52,7 @@ CRITICAL_SECTION g_lock;
 uintptr_t g_vtables[kLockedCount];
 EvaluateFn g_originals[kLockedCount];
 LONG g_unknown_logged = 0;
+bool g_ready = false;
 
 char __fastcall locked_evaluate(void* self, void*, void* scope);
 
@@ -107,12 +108,13 @@ void install_trigger_locks(const Config& config) {
             locked++;
         } else {
             logf("trigger_locks: %s Evaluate slot %08X not recognised (expected %08X, holds %08X); parallel "
-                 "evaluation of it is not safe",
+                 "evaluation is not safe",
                  kLocked[i].keyword, hooks::listing_va(kLocked[i].vtable_rva + kEvaluateSlot),
                  hooks::listing_va(kLocked[i].evaluate_rva),
                  hooks::listing_va_of(game::read32(g_vtables[i] + kEvaluateSlot)));
         }
     }
+    g_ready = locked == kLockedCount;
     char names[96] = "";
     for (const Locked& l : kLocked) {
         size_t used = std::strlen(names);
@@ -121,5 +123,7 @@ void install_trigger_locks(const Config& config) {
     logf("trigger_locks: %d of %d triggers that write while evaluated are serialised (%s)", locked,
          kLockedCount, names);
 }
+
+bool trigger_locks_ready() { return g_ready; }
 
 }  // namespace cp::parallel

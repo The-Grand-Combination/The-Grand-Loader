@@ -17,6 +17,12 @@ void install_state_checksum(const Config& config);
 // Name of an element of the sync vector, the game's own two first.
 const char* sync_element_name(size_t index);
 
+// Whether the host sent state hashes and this machine has none: it has just loaded the game (its own are
+// appended after the first DayTick of the hourly update), or runs without state_checksum.
+constexpr bool lacks_state_hashes(size_t n_local, size_t n_host) {
+    return n_local <= kGameSyncElements && n_host > kGameSyncElements;
+}
+
 // Index of a named element in the sync vector, or (size_t)-1.
 size_t sync_element_index(const char* name);
 

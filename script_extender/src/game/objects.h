@@ -52,6 +52,15 @@ inline uintptr_t world() { return read<uintptr_t>(hooks::exe_va(kWorld)); }
 // The local player's country index. Differs between machines: display and orders only, never the simulation.
 inline int player_index() { return read<int>(world() + kWorldPlayerIndex); }
 
+// Whether the running game has more than one player.
+inline bool multiplayer() {
+    int players = 0;
+    for (uintptr_t p = world() ? read<uintptr_t>(world() + kWorldPlayers) : 0; p; p = read<uintptr_t>(p + 0x3C)) {
+        players += read<int>(p + 0x1C) != -1;
+    }
+    return players > 1;
+}
+
 // The countries' indices are 1 to country_count() - 1; 0 before the game data is loaded.
 inline int country_count() {
     uintptr_t manager = read<uintptr_t>(hooks::exe_va(kCountryManager));

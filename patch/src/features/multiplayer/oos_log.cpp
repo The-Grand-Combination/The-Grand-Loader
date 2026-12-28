@@ -22,6 +22,7 @@ bool g_enabled = false;
 int g_mismatches = 0;
 int32_t g_last_logged_day = -1000000;
 bool g_fpu_logged = false;
+bool g_lacked_hashes = false;  // said for this load
 
 void log_fpu_once() {
     if (g_fpu_logged) {
@@ -42,6 +43,9 @@ void report_sync_vectors(const uint32_t* a, size_t n_local, const uint32_t* b, s
         return;
     }
     log_fpu_once();
+    if (!lacks_state_hashes(n_local, n_host)) {
+        g_lacked_hashes = false;
+    }
     bool differ = n_local != n_host;
     for (size_t i = 0; !differ && i < n_local; i++) {
         differ = a[i] != b[i];
@@ -50,6 +54,12 @@ void report_sync_vectors(const uint32_t* a, size_t n_local, const uint32_t* b, s
         return;
     }
     int32_t day = game::day(game::world());
+    if (lacks_state_hashes(n_local, n_host) && !g_lacked_hashes) {
+        g_lacked_hashes = true;
+        logf("oos_log: day %d: this machine has no state hashes yet (it has just loaded); the comparison starts "
+             "the next day", day);
+        return;
+    }
     g_mismatches++;
     bool full = g_mismatches <= kFullLogs;
     if (!full && day - g_last_logged_day < kThenEveryDays) {
@@ -59,7 +69,7 @@ void report_sync_vectors(const uint32_t* a, size_t n_local, const uint32_t* b, s
     if (n_local != n_host) {
         logf("oos_log: day %d: sync vector sizes differ, local %u elements, host %u: the host and this "
              "client do "
-             "not run the same patch settings (state_checksum must be the same for everyone)",
+             "not run the same patch settings or version (state_checksum must be the same for everyone)",
              day, static_cast<unsigned>(n_local), static_cast<unsigned>(n_host));
         return;
     }

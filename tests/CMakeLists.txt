@@ -1,5 +1,5 @@
 # Unit tests of the code that does not need the game: the ini reader, the shared settings of the lobby
-# checksum, the list of them the host sends, the script tokenizer, the Direct Immigration window put into a .gui, the .mod files of the command line, what the AI loops read while they
+# checksum, the list of them the host sends, when an out-of-sync is announced, the script tokenizer, the Direct Immigration window put into a .gui, the .mod files of the command line, what the AI loops read while they
 # nest, the goods pool loops, the lender order, the worker pool, and the call hooks (on a buffer of our own). build.cmd runs them.
 add_executable(tgl_tests
     main.cpp
@@ -12,12 +12,14 @@ add_executable(tgl_tests
     test_ini.cpp
     test_lender_order.cpp
     test_mod_files.cpp
+    test_oos_episode.cpp
     test_script_text.cpp
     test_worker_pool.cpp
     ${CMAKE_SOURCE_DIR}/launcher/src/log.cpp
     ${CMAKE_SOURCE_DIR}/launcher/src/modlist.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/build_manifest.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/build_settings.cpp
+    ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/oos_episode.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/performance/goods_pool_loops.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/performance/lender_order.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/parallel/worker_pool.cpp

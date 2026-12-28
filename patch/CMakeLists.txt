@@ -37,6 +37,7 @@ add_library(performance_patch SHARED
     src/features/multiplayer/build_manifest.cpp
     src/features/multiplayer/build_report.cpp
     src/features/multiplayer/build_settings.cpp
+    src/features/multiplayer/oos_episode.cpp
     src/features/multiplayer/build_checksum.cpp
     src/features/multiplayer/oos_log.cpp
     src/features/multiplayer/fpu_pin.cpp

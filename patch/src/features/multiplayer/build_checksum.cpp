@@ -35,6 +35,8 @@ constexpr uint32_t kChecksumSum = 0x30;   // int: the sum of the files' checksum
 constexpr uint32_t kChecksumBase = 0x2C;  // int: added to it when the letters are made
 
 uintptr_t g_original_init = 0;
+uintptr_t g_context = 0;    // the checksum context, once the data is loaded
+int32_t g_sum_loaded = 0;  // its sum then, with the fingerprint
 
 int32_t& at(uintptr_t context, uint32_t offset) { return *reinterpret_cast<int32_t*>(context + offset); }
 
@@ -56,11 +58,19 @@ void __stdcall history_init(uintptr_t context) {
     at(context, kChecksumSum) =
         static_cast<int32_t>(static_cast<uint32_t>(at(context, kChecksumSum)) + fingerprint);
     letters(at(context, kChecksumBase) + at(context, kChecksumSum), after);
+    g_context = context;
+    g_sum_loaded = at(context, kChecksumSum);
     logf("build_checksum: checksum %s (game files) -> %s (with the plugin files and settings)", before,
          after);
 }
 
 }  // namespace
+
+int32_t checksum_drift() {
+    return g_context ? static_cast<int32_t>(static_cast<uint32_t>(at(g_context, kChecksumSum)) -
+                                            static_cast<uint32_t>(g_sum_loaded))
+                     : 0;
+}
 
 void install_build_checksum(const Config& config) {
     if (!config.build_checksum) {

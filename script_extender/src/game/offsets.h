@@ -25,6 +25,7 @@ constexpr uint32_t kCountryManager = 0x012587E4;  // g_countryManager: +0 countr
 constexpr uint32_t kLexerReady = 0x01258A64;  // u8: the lexer's keyword table is built
 
 // World (g_world)
+constexpr uint32_t kWorldPlayers = 0x18;  // list of the players: id +0x1C (-1 = unused), next +0x3C
 constexpr uint32_t kWorldMilitary = 0xAB4;
 constexpr uint32_t kWorldProvinces = 0xACC;  // CProvince** indexed by province id
 constexpr uint32_t kWorldHumans = 0xAEC;  // vector<int>: 0 = AI

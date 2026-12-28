@@ -61,8 +61,13 @@ counter in the checksum context on every load:
 005F8269  MOV [ECX+0x30],EAX
 ```
 
-Every transition that reloads that screen (resign, results, back to the menu) bumps the value. The
-minimal fix is `40 -> 90` at `0x005F8268` (patch site `checksum_backend_counter`, original byte
+The constructor is `CBackEndIdler_Ctor` (`0x005F8110`), called by `CInGameIdler_Update` when a game is left; the
+context is the application object whose version the join menu compares. **[C]**
+
+Every transition that reloads that screen (resign, results, back to the menu) bumps the value, so a player who
+left a game is refused as "Other Version" until the game is restarted. This may be on purpose (what a game leaves
+in memory could desynchronise the next one **[?]**), so the patch keeps it and `build_checksum` tells the players
+who must restart. The byte that would remove it is `40 -> 90` at `0x005F8268` (patch site `checksum_backend_counter`, original byte
 verified). Its **file offset is `0x1F7668`** (`.text` is VA − `0x400C00` in this exe); the source gave
 `0x1F8268` (VA − `0x400000`), which would patch the wrong byte.
 
@@ -75,4 +80,4 @@ fact.
 1. Whether the checksum is fully stable with the patch, or other fields also change on transitions.
 2. The concrete target of the `RESIGN` command (`ResignCommand_Handle` `0x00676500` calls
    `[this+8]->vt[0x114/4]`).
-3. Address of the `CBackEndIdler` constructor (contains `0x005F8262`).
+3. Whether the bump is there to force a restart, and what state survives leaving a game.

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "features/multiplayer/oos_episode.h"
 #include "features/multiplayer/state_checksum.h"
 #include "game/string.h"
 #include "game/world.h"
@@ -19,8 +20,13 @@
 //   continues as one. The game's dialog and pause are skipped (the caller sets world+0xBA8 for that
 //   comparison) and a chat line says so.
 // - draws differ, state differs: the game reacts as usual; the chat line says what differs.
-// - draws equal, state differs: nothing in the game reacts (a silent divergence); a chat line says so,
-//   once per episode.
+// - draws equal, state differs: nothing in the game reacts (a silent divergence); a chat line says so.
+// - this machine has just loaded: the load runs DayTick from elsewhere, so its vector has the game's two
+//   elements only, and a joiner's draw count starts at 0. The generator is realigned, and the dialog and pause
+//   wait for the next day, when there are hashes to compare.
+//
+// Each episode gets one chat line (oos_episode.h): the line goes to everybody, and every client that differs
+// would send it every day.
 //
 // The chat line goes the way of the host's "X is lagging behind" warning (CClientPingCommand execute
 // 0x0072F1E0 at 0x0072F883..0x0072F909), so it shows in the same list on every player's screen:
@@ -51,11 +57,9 @@ constexpr uint32_t kQueueSlot = 0x18;
 constexpr size_t kMessageSize = 0x74;
 constexpr size_t kCommandSize = 0x68;
 
-enum class SyncResult { kInSync, kRecovered, kDiverged, kSilentDivergence };
-
 bool g_enabled = false;
 size_t g_draws_end_index = static_cast<size_t>(-1);  // "rng_calls_end": a draw count, not state
-bool g_diverged = false;                              // the last comparison found the state different
+OosEpisodes g_episodes;
 
 // Sends `text` as a chat line to every player, like the lag warning.
 bool send_chat_line(const char* text) {
@@ -131,13 +135,6 @@ size_t differing_state(const uint32_t* local, const uint32_t* host, size_t n, ch
     return compared;
 }
 
-SyncResult classify(bool draws_differ, bool state_differs, size_t state_elements) {
-    if (draws_differ) {
-        return !state_differs && state_elements > 0 ? SyncResult::kRecovered : SyncResult::kDiverged;
-    }
-    return state_differs && !g_diverged ? SyncResult::kSilentDivergence : SyncResult::kInSync;
-}
-
 void announce(SyncResult result, const char* date, const char* differing) {
     char text[256];
     switch (result) {
@@ -158,6 +155,7 @@ void announce(SyncResult result, const char* date, const char* differing) {
                           differing);
             break;
         case SyncResult::kInSync:
+        case SyncResult::kNotCompared:
             return;
     }
     bool sent = send_chat_line(text);
@@ -182,22 +180,27 @@ void install_oos_notice(const Config& config) {
 }
 
 bool oos_notice_on_compare(const uint32_t* local, size_t n_local, const uint32_t* host, size_t n_host) {
-    if (!g_enabled || n_local < kGameSyncElements || n_host < kGameSyncElements) {
+    if (!g_enabled || n_host < kGameSyncElements) {
         return false;
     }
-    bool draws_differ = local[0] != host[0] || local[1] != host[1];
-    char differing[96];
-    size_t state_elements = differing_state(local, host, n_local < n_host ? n_local : n_host, differing,
-                                            sizeof(differing));
-    bool state_differs = differing[0] != '\0';
-    SyncResult result = classify(draws_differ, state_differs, state_elements);
-    if (result != SyncResult::kInSync) {
-        char date[24];
-        game::format_date(game::day(game::world()), date, sizeof(date));
-        announce(result, date, differing);
+    SyncDay today;
+    today.day = game::day(game::world());
+    today.just_loaded = lacks_state_hashes(n_local, n_host);
+    if (n_local < kGameSyncElements && !today.just_loaded) {
+        return false;
     }
-    g_diverged = state_differs;
-    return result == SyncResult::kRecovered;
+    today.draws_differ = n_local < kGameSyncElements || local[0] != host[0] || local[1] != host[1];
+    char differing[128];
+    today.state_compared =
+        differing_state(local, host, n_local < n_host ? n_local : n_host, differing, sizeof(differing));
+    today.state_differs = differing[0] != '\0';
+    OosEpisodes::Verdict verdict = g_episodes.step(today);
+    if (verdict.announce) {
+        char date[24];
+        game::format_date(today.day, date, sizeof(date));
+        announce(verdict.result, date, differing);
+    }
+    return verdict.result == SyncResult::kRecovered || verdict.result == SyncResult::kNotCompared;
 }
 
 }  // namespace cp::features
