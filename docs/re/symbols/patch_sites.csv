@@ -76,7 +76,7 @@ cp_prefetch_pops_distribution,0x00481860,E8 9B D2 4D 00,call redirect,shipped,cp
 cp_prepass_reset,0x0050861B,E8 F0 76 01 00,call redirect,shipped,cp,"country_prepass: CALL FUN_0051FD10 in Country_PrePass (dead-tag relation prefetch; pop prefetch)"
 cp_prefetch_pops_daily,0x00685ED1,E8 CA 32 E8 FF,call redirect,shipped,cp,"prefetch_pops: CALL Country_DailyUpdate in DayTick (country pop walk); shared with tick_profiler; (chained with cp_tick_country)"
 cp_mp_day_tick,0x00683AB1,E8 0A 1F 00 00,call redirect,shipped,cp,"state_checksum: CALL DayTick in Update_World_and_Advance_Time; thunk swaps the return address and appends the state hashes to world+0xB74 after DayTick; (chained with cp_tick_day)"
-cp_mp_pump_frame,0x00685727,E8 84 9B 35 00,call redirect,built,cp,sync_world_rng: CALL App_ProcessMessagePumpAndUpdate in UpdateTimeThrottle (ESI = application; RET 4): draws of the frame run inside a tick stay private
+cp_mp_ai_daily_roll,0x0085CFBF,E8 4C A6 15 00,call redirect,built,cp,"sync_world_rng: CALL Rng_Next in AI_DailyRoll (EAX = world+0xB4); draws from g_mtState and counts it"
 cp_mp_vector_equals,0x00683036,E8 05 C3 00 00,call redirect,shipped,cp,oos_log: CALL Vector_Equals in Update_World_and_Advance_Time (EAX = world+0xB74 ECX = command vector); logs differing elements then runs the original
 cp_mp_hourly_tick_fpu,0x00E1242C,F0 EC 72 00,slot replace,shipped,cp,"pin_fpu: through the shared CHourlyTickCommand::Execute slot hook (hourly_tick.cpp); sets CW and MXCSR before every tick; (chained with cp_hourly_tick_slot)"
 cp_supply_guard,0x004D15EB,8B 83 28 01 00 00,jump hook,shipped,cp,"fix_supply_crash: MOV EAX,[EBX+0x128] in FUN_004D1560; guard skips to 0x004D1665 when the local-supply source (EBX) is null"
@@ -205,3 +205,8 @@ cp_ai_scan_start,0x0084B25B,B8 01 00 00 00 89 44 24 10,jump,built,cp,"fast_ai_ta
 cp_ai_scan_war,0x0084B290,8B 93 E8 0B 00 00 8B 14 BA 83 7A 34 00,bytes,built,cp,"fast_ai_target_scan: relation+0x34 test -> CMP byte [EDI+marks],0; the JNE at 0x0084B29D stays"
 cp_region_scope,0x00E30608,A0 5D 8C 00,vtable slot,built,cp,"fast_region_scopes: CRegionScopeTrigger::vftable slot 6, Evaluate 0x008C5DA0"
 se_direct_immigration_gui,0x00636717,E8 A4 98 35 00,call redirect,built,cp,"Script Extender direct_immigration: CALL FileReader_ctor in the .gui loop of EU3App_LoadResources: province_interface.gui is read from a copy with the button and the window"
+se_loaded_flag_write,0x0043C4C4,E8 B7 38 56 00,call redirect,built,cp,"Script Extender loaded_flag: CALL FlagWriter_WriteYes in CFlags_WriteSet, chained -> the flag script_extender_loaded is not written to saves"
+cp_build_report_send,0x00A61C90,E8 1B 82 02 00,call redirect,built,cp,"build_checksum: CALL enet_packet_create for message 0x15 in NetSession_Service -> the same bytes and a comment line with the plugin files and settings"
+cp_build_report_receive_first,0x00A642AE,E8 4D 5A 02 00,call redirect,built,cp,"build_checksum: CALL enet_host_service in NetSession_JoinCheckVersion -> takes that line off message 0x15 before the game parses it"
+cp_build_report_receive_next,0x00A650C9,E8 32 4C 02 00,call redirect,built,cp,"build_checksum: the same call in the loop's second half"
+cp_build_report_menu,0x007663FB,8B 10 8B 52 10,jump hook,built,cp,"build_checksum: MOV EDX,[EAX]; MOV EDX,[EDX+0x10] before the append of BAD_VERSION in MultiplayerMenu_Join -> EDX = our function, which also appends one item per difference"

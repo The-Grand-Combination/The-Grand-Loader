@@ -23,6 +23,7 @@ add_library(script_extender SHARED
     src/features/immigration/simulation.cpp
     src/features/immigration/window.cpp
     src/features/income_modifiers.cpp
+    src/features/loaded_flag.cpp
     src/features/province_flags.cpp
     src/features/total_and_vassal_ports.cpp
     src/features/treaty.cpp

@@ -24,6 +24,20 @@ its folder. Their source is `submods/`. Both load the plugin themselves.
 | Direct Immigration | the same line | copy `interface/`, `gfx/` and `localisation/` of `mod/se_direct_immigration/` into your mod |
 | the Treaty System | the same line and `script_extender = "treaty"` | none; your own `common/se_partitions.txt` and `common/ai_interests.txt` if you want |
 
+### Warning players who do not have it
+
+The plugin sets the global flag `script_extender_loaded` in every game it runs in, new or loaded, before the first day. It
+has no setting and is never written to a save, so a save made with the plugin still warns when loaded without it. In your mod:
+
+```
+trigger = {
+	ai = no
+	NOT = { has_global_flag = script_extender_loaded }
+}
+```
+
+A Script Extender older than this flag does not set it, so the warning also shows with an outdated one.
+
 Details: [Direct Immigration](submods/se_direct_immigration/README.md), [Treaty System](submods/se_treaty/README.md).
 
 ## Features

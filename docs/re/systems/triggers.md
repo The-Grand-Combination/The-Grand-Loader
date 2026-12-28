@@ -135,6 +135,9 @@ Names and addresses in `symbols/` (`CFlags_*`, `CHasCountryFlagTrigger_*`, struc
   **[C]**
 - **Save.** The country and the province write `flags = { name = yes ... }` (token 0x40D), set entries
   only, and read it back on load; a province writes the block only when its count is not 0. **[C]**
+- **One write per flag.** All three go through `CFlags_WriteSet`, which writes each set entry with one call
+  (`0x0043C4C4` -> `FlagWriter_WriteYes`). **[C]** that it is its only caller, **[I]** for the global flags: the
+  world reads its `flags` through the same interface (`world+0x88`), but its writer was not read. The Script Extender skips its own flag `script_extender_loaded` there (site `se_loaded_flag_write`).
 - **Province effects.** `set_province_flag` / `clr_province_flag` act on the scope's province
   (`CEventScope+0x10`) and set `g_mapView+0x3A28`, the map's dirty flag: the map draws a sprite for
   some province flags. **[C]** effects, **[I]** purpose.

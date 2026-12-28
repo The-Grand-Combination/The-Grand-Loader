@@ -34,6 +34,8 @@ add_library(performance_patch SHARED
     src/features/performance/country_prepass.cpp
     src/features/multiplayer/state_checksum.cpp
     src/features/multiplayer/build_check.cpp
+    src/features/multiplayer/build_manifest.cpp
+    src/features/multiplayer/build_report.cpp
     src/features/multiplayer/build_settings.cpp
     src/features/multiplayer/build_checksum.cpp
     src/features/multiplayer/oos_log.cpp

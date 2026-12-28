@@ -25,12 +25,29 @@ There are two unrelated checksums.
   `v = [ctx+0x2C] + [ctx+0x30]`: `'A' + |v % 26|`, then the same of `v >> 4`, `v >> 8` and `v >> 12`.
   Only the low 16 bits matter, in overlapping groups. **[C]**
 - The letters are made when needed, never stored: at the end of `HistoryDb_Init` ("Checksum is "), by
-  the menu and save screens (`FUN_007599E0`, `FUN_0076B4B0`, `FUN_00778D40`), and by `server.cpp`
-  (`Server_CheckPeerChecksum` `0x00A64130`), which logs "Other Version" for a peer with other letters.
-  **[C]** for the calls, **[I]** that this is what refuses the peer.
+  the menu and save screens (`FUN_007599E0`, `FUN_0076B4B0`, `FUN_00778D40`), and by
+  `NetSession_JoinCheckVersion` (`0x00A64130`) for its "Other Version" log line. The refusal itself compares
+  the sums, not the letters (next section). **[C]**
 - The `CBackEndIdler` counter above increments the same `context+0x30`.
 - Patch `build_checksum`: after the `CALL HistoryDb_Init`, it adds a fingerprint of the plugin DLLs and
   their settings to `context+0x30`. Plugin files then count like game files.
+
+## The version message (2026-12-27)
+
+The joining client refuses itself; the host only states its version. **[C]**
+
+1. `MultiplayerMenu_Join` (`0x00765870`) creates the session manager, copies the app's `CVersion` to
+   `+0x1C0` and calls `NetSession_JoinCheckVersion` with a limit of 5 seconds, on the same thread.
+2. The client connects and sends message `0xD`. `NetSession_Service` answers on the host with message `0x15`
+   (case `0xD`; packet made at `0x00A61C90`), then `0x11`.
+3. Message `0x15` is the type as a 64-bit number, then the host's `CVersion` as script text (exe sum, file sum,
+   version string). The text ends where the packet ends (`length - 8` bytes, `0x00A6441E`).
+4. The client parses it and compares all three fields. A difference sets the session state to `0xE`, and the
+   menu appends the text `BAD_VERSION` to its log list.
+
+The script lexer skips `#` comments, so a line after the `CVersion` is harmless to a client that does not know
+it. **[I]** `build_checksum` uses that: the host's packet carries one comment line, `#TGL1`, with its plugin files
+and settings; the client cuts it off the packet, and the menu names the differences.
 
 ## Resign -> results -> EXIT changes the checksum
 

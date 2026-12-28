@@ -88,14 +88,29 @@ Several MT19937 instances, all with the same `Rng_Next` (`0x009B7610`, state in 
 | instance | seeded by | counted in `g_rngCalls`? | used by |
 |---|---|---|---|
 | global `g_mtState` `0x00F0ECF0` | `CSetRandomSeed` (clock at Play, `FUN_0072CB40`), `Rng_Resync` | yes: the wrappers `FUN_009B7950/7AC0/7D30/7D80` and the inlined loops in `DayTick` (1000 draws), `EconomyManager_PrepareUpdate`, `EventManager_DailyScan` all `INC [0x00F20C14]` | the simulation |
-| world `world+0xB4` (index `+0xA74`) | clock in the world constructor (`FUN_0067F790`), or save key token `0x7A4` on load (`FUN_006817F0`); index reset to 0 both times | no | twenty call sites in the AI code (list in `world_rng.cpp`), among them `FUN_0085CF10`, the daily "does this AI country think today" roll, on every machine; the Lua binding `GetAIRand` (`0x008687E0`, unused) |
-| event manager (`DAT_01319B80`, `+0x58`) | `__time64` at creation (`FUN_008A76A0`) | no | `Event_Fire`'s AI option choice (host only) |
+| world `world+0xB4` (index `+0xA74`) | clock in the world constructor (`FUN_0067F790`), or save key token `0x7A4` on load (`FUN_006817F0`); index reset to 0 both times | no | twenty call sites in the AI code (below); only `AI_DailyRoll` runs on every machine; the Lua binding `GetAIRand` (`0x008687E0`, unused) |
+| event manager (`DAT_01319B80`, `+0x40`) | `__time64` at creation (`FUN_008A76A0`) | no | `Event_Fire`'s AI option choice (host only) |
 | AI / unit objects (`FUN_007EC640`, `FUN_008108E0`, `FUN_007810A0`) | various | no | AI (host only) and effects |
 | second global `0x00F0E040` (index `0x00F0EA00`) | the constant 1234, reset at every `EconomyManager_PrepareUpdate` (`0x0068DAE5`) | no | `FUN_009599A0` from the economy update and `Pop_MonthlyUpdate`: deterministic on every machine |
 
 Because every global-MT draw is counted, `(seed, calls)` fully describes its position and the
 built-in resync does restore it. The world MT is the one to watch: seeded from the save but with
 the index reset, and read in lockstep code.
+
+Who reads the world MT, by following every caller up to a vtable or a root. **[C]** for the direct calls and
+the vtables; **[I]** that no other code calls those slots in lockstep.
+
+| sites | reached from | machine |
+|---|---|---|
+| `0x0085CFBF` | `AI_DailyRoll` <- `Country_DailyUpdate` <- `DayTick`: the hourly tick, and twice in `Game_FinalizeLoadAndEnterGameplay` | every one |
+| `0x00820D18` | `AI_CountryFrameJob` | host |
+| `0x00821ECF`, `0x00821F32`, `0x008387C2`, `0x00838955`, `0x0083B4B3`, `0x0083B4C4`, `0x0083B5CD`, `0x0083C722`, `0x0083DE11`, `0x0084D856`, `0x0085599E`, `0x008569CF` | slot 10 (update) of `CAIAdmiral`, `CAIForeignMinister`, `CAIKing`, `CAIPoliticsMinister`, `CAIProductionMinister` | host |
+| `0x0083381E`, `0x00853F74`, `0x00856971`, `0x008595C4` | slot 51 (init: a countdown of 1 to 3) of the ministers, from `CAIKing_Init` <- `AiObject_ctor` | host, **also inside a command** |
+| `0x0084401D`, `0x00846408` | acceptance roll: the host's AI jobs, and the tooltip and the war goal, peace and crisis dialogs | one |
+
+`AiObject_ctor` runs behind the is-host check in `CStartAICommand` (the AI takes over a country),
+`CClearAllControllersCommand` and `CChangeTagEffect`. So "a command is executing" does not mean "every machine
+runs this": a counted draw in there moves the host's generator alone. **[C]**
 
 `random.log`: the console toggle `FUN_0041E9D0` ("Random Logging started/stopped", flag
 `DAT_01258A65`) logs every wrapper draw with its caller (`random.cpp` lines 0xF6/0x10D) and every
@@ -133,7 +148,7 @@ intended way to find where they diverge. **[C]**
    state has drifted for days.
 2. **Uncounted RNGs read in lockstep code.** The world MT (`world+0xB4`) is the confirmed case: its
    seed comes from the save but its index restarts at 0 on every load, so a joiner or a reload runs
-   `FUN_0085CF10`'s roll from a different position than the host.
+   `AI_DailyRoll` from a different position than the host. `sync_world_rng` takes that draw from the global MT.
 3. **The in-game RNG realign after OOS** fixes the MT and nothing else, so the first OOS is usually
    followed by more as the diverged state produces different counts.
 4. **Timing-dependent paths.** Every machine runs `DayTick` deterministically, but anything keyed on

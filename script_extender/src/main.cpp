@@ -13,6 +13,7 @@
 #include "features/empty_non_sea_adjacent.h"
 #include "features/event_background.h"
 #include "features/income_modifiers.h"
+#include "features/loaded_flag.h"
 #include "features/province_flags.h"
 #include "features/total_and_vassal_ports.h"
 #include "features/treaty.h"
@@ -47,6 +48,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     se::features::install_empty_non_sea_adjacent(config);
     se::features::install_event_background(config);
     se::features::install_income_modifiers(config);
+    se::features::install_loaded_flag();  // no ini key: always on
     se::features::install_province_flags(config);
     se::features::install_treaty(config);
     se::features::install_vassal_map_color(config);

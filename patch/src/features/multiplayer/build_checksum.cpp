@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "features/multiplayer/build_check.h"
+#include "features/multiplayer/build_report.h"
 #include "hooks/memory.h"
 #include "log.h"
 
@@ -15,8 +16,8 @@
 //   context+0x30 (`[ctx+0x30] += File_Checksum(...)`), then logs "Checksum is " + Checksum_ToString.
 //   Checksum_ToString (0x009DA9A0, (context+0x20, std::string* out)) makes the four letters from
 //   v = [ctx+0x2C] + [ctx+0x30]: 'A' + |v % 26|, then the same of v >> 4, v >> 8 and v >> 12. It is
-//   called when the letters are needed: the main menu, the save screens, and server.cpp
-//   (0x00A64130), which refuses a peer with other letters ("Other Version").
+//   called when the letters are needed: the main menu, the save screens, and the "Other Version" log line
+//   of a client the host does not match (0x00A64130, which compares the two sums, not the letters).
 //
 // The CALL is redirected to a function that runs HistoryDb_Init and then adds build_fingerprint() (the
 // plugin DLLs and their result-affecting settings, build_check.cpp) to context+0x30. Every machine with
@@ -71,6 +72,7 @@ void install_build_checksum(const Config& config) {
         return;
     }
     logf("build_checksum: active, the game's checksum also covers the plugin files and their settings");
+    install_build_report();
 }
 
 }  // namespace cp::features

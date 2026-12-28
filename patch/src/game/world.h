@@ -53,8 +53,7 @@ constexpr uint32_t kWarDefenders = 0x3C;  // begin; end at +0x40
 constexpr uint32_t kIdlerSessionManagerSlot = 0x44;  // vt[17]() -> session manager
 
 // Session manager
-constexpr uint32_t kSessionManagerIsServer = 0x34;    // 1 in single player and for the host
-constexpr uint32_t kSessionManagerExecuting = 0x234;  // 1 while a command (the hourly tick included) runs
+constexpr uint32_t kSessionManagerIsServer = 0x34;  // 1 in single player and for the host
 
 // CProvince
 constexpr uint32_t kProvinceOwner = 0x12C;       // country index

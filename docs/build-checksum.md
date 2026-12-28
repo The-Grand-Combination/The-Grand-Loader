@@ -3,15 +3,17 @@
 ## Source
 
 `patch/src/features/multiplayer/build_checksum.cpp` (the hook) and `build_check.cpp` (the fingerprint;
-`build_settings.cpp`: which settings count);
-reverse engineering in [re/systems/checksum.md](re/systems/checksum.md) ("The letters and the lobby").
+`build_settings.cpp`: which settings count; `build_manifest.cpp`: the list and its comparison;
+`build_report.cpp`: the list on the network and in the join menu);
+reverse engineering in [re/systems/checksum.md](re/systems/checksum.md) ("The letters and the lobby", "The version message").
 
 ## Why
 
 A multiplayer game stays in sync only if every player runs the same plugin DLLs with the same
 settings. The game's checksum (the four letters in the main menu and the lobby) covers only the game
 data files. Two players with the same mod but different Performance Patch or Script Extender builds
-could join each other, and went out of sync later with no cause named.
+could join each other, and went out of sync later with no cause named. "The host has another version of the
+game!" alone does not say what to change, so the refused player is also told which options differ.
 
 ## How
 
@@ -35,6 +37,14 @@ could join each other, and went out of sync later with no cause named.
   `build_check: fingerprint XXXXXXXX over ...` and
   `build_checksum: checksum ABCD (game files) -> EFGH (with the plugin files and settings)`.
   The game's own "Checksum is" line still shows the letters of the game files alone.
+- The host sends its list of plugin files and settings along with its version. A refused player reads, under the
+  game's message, one line per difference: `treaty_infamy: host 1, you 0`, `performance_patch.dll: another version`.
+  At most 12 are shown; `the_grand_loader.log` has them all.
+  - When nothing in the list differs, the line says so: the game files or the ticked mods are different.
+  - When the host sends no list, its Performance Patch is missing, older, or has the option off.
+  - Who may join does not change, and nothing is applied: the player edits their own ini and restarts the game.
+  - Only the names and values above are sent, to players who connect to the host. File hashes are sent, never
+    paths outside the game folder.
 - Every player must have the option on, or all off: a player with it off gets the vanilla letters.
 - Four letters can collide: two different builds give the same letters about once in tens of
   thousands (the letters come from 16 bits of the sum).

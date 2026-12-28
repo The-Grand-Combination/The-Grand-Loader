@@ -519,8 +519,8 @@ they would build any building given to them. **[C]**
   - **Never the global MT** (`g_mtState`, counted in `g_rngCalls`). A host-only draw there moves the host's
     count and the daily check reports OOS.
   - **The world MT** is per machine anyway: clock seed, never saved. The roll and the naval-base picker
-    read it inline (tempering code, not `Rng_Next`), so `sync_world_rng` does not see them. Only the
-    countdown's `Rng_Next` (`0x008569CF`) is one of its 20 sites. A new builder gains nothing from it.
+    read it inline (tempering code, not `Rng_Next`); the countdown calls `Rng_Next` (`0x008569CF`). `sync_world_rng` leaves both
+    alone.
   - A private RNG is right for host-only code. It would **not** be right for code that runs on every
     machine (`AI_DailyUpdate`, the tick): there a draw must come from the counted global MT, and the
     result must change state directly, not through a command that every machine would post.

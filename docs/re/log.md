@@ -1176,3 +1176,33 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   ~2.8 ms a batch with 3 workers, ~2.0 ms with 7, 11-13 ms serial.
 - **Added:** the Performance Patch logs the processor's name, cores and L3 at startup.
 - **Not measured in game.**
+
+## 2026-12-27 — A global flag that says the Script Extender is running
+
+- **Question:** can a mod warn a player who starts it without the plugin, also on a save made with it?
+- **Answer:** the plugin sets a global flag at the end of every load and keeps it out of saves: each set flag is written by
+  one call. -> [systems/triggers.md](systems/triggers.md), "Flags"
+- **Built:** Script Extender `loaded_flag`. **Untested in game.**
+
+## 2026-12-27 — `sync_world_rng` moved the shared generator on the host alone
+
+- **Question:** which of the twenty world-MT draws really run on every machine? Prompted by V2DLL's
+  `world_rng_private_sites`, a list of host-only sites (idea only, no code taken).
+- **Answer:** one, `AI_DailyRoll`. -> [systems/multiplayer.md](systems/multiplayer.md), "Random number generators"
+- **Explains** the four sites that drew inside a command in the log of 2026-11-08: they are the init of the
+  AI ministers, run when an AI object is created, on the host only.
+- **Fixed:** `sync_world_rng` redirects only that call. The rule "inside a command = lockstep", its private
+  generator and the hook on the frame drawn inside a tick (2026-12-24) are gone.
+- **Not confirmed:** V2DLL also lists `AI_DailyRoll` as drawing on the host only; the listing says every machine.
+- **Correction:** the event manager's MT is at `+0x40`, not `+0x58`.
+- **Open:** untested in game. Test: two machines, one player leaves, the AI takes over, no out-of-sync next day.
+
+## 2026-12-27 — What the lobby compares, and naming the options that differ
+
+- **Question:** can a refused player be told which plugin option differs from the host's?
+- **Answer:** yes. The host sends its `CVersion` in message `0x15` and the client compares it.
+  -> [systems/checksum.md](systems/checksum.md), "The version message"
+- **Correction:** `0x00A64130` was named `Server_CheckPeerChecksum`; it runs on the client and compares the sums, not the letters.
+- **Built:** part of `build_checksum`: the host's plugin files and settings travel behind its version, and the join menu lists the
+  differences. **Untested in game.** To check: two machines with one option different, and the look of the extra lines in the list.
+- **Open:** applying the host's options for the session.
