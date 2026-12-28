@@ -1,8 +1,8 @@
 @echo off
 setlocal
 rem Builds the release configuration and writes one zip per release unit into out\release\:
-rem   the-grand-loader-<version>.zip (everything; build.cmd makes it alone), performance-patch-<version>.zip,
-rem   script-extender-<version>.zip, the-grand-loader-sdk-<version>.zip
+rem   the-grand-loader-<version>.zip and the-grand-loader-other-mods-<version>.zip (the two of a release; build.cmd
+rem   makes only them), performance-patch-<version>.zip, script-extender-<version>.zip, the-grand-loader-sdk-<version>.zip
 rem Usage: package.cmd [version]   ("dev" when not given)
 call "%~dp0build.cmd" %* x86-release || exit /b 1
 cd /d "%~dp0"

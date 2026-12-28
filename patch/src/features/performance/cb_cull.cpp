@@ -101,8 +101,10 @@ struct TypeInfo {
     bool real = false;    // IsRealType(): CNullCasusBelliType is skipped by the original loop
     bool always = false;  // `always = yes`: usable without holding it
     std::vector<uintptr_t> attacker_only;  // direct children of can_use that never look at THIS/FROM
+    uintptr_t attacker_block = 0;  // the same as one AND block, when condition_profiler measures it
 };
 std::vector<TypeInfo> g_types;
+bool g_active = false;  // the AI scans go through is_any_cb_usable_hook
 
 // The attacker of the current run: which types the pre-pass killed, and the live `always` types.
 struct AttackerState {
@@ -261,10 +263,14 @@ const AttackerState& state_for(void* attacker_ref) {
             state.dead[i] = 1;  // the original loop skips these too
             continue;
         }
-        for (uintptr_t child : info.attacker_only) {
-            if (!game::evaluate(child, scope)) {
-                state.dead[i] = 1;
-                break;
+        if (info.attacker_block) {
+            state.dead[i] = game::evaluate(info.attacker_block, scope) ? 0 : 1;
+        } else {
+            for (uintptr_t child : info.attacker_only) {
+                if (!game::evaluate(child, scope)) {
+                    state.dead[i] = 1;
+                    break;
+                }
             }
         }
         if (!state.dead[i] && info.always) {
@@ -424,6 +430,20 @@ __declspec(naked) void run_thunk() {
 
 }  // namespace
 
+std::vector<CbPrepass> classify_cb_types() {
+    std::vector<CbPrepass> list;
+    if (!g_active) {
+        return list;
+    }
+    refresh_types();
+    for (TypeInfo& info : g_types) {
+        if (info.real) {
+            list.push_back({info.type, &info.attacker_only, &info.attacker_block});
+        }
+    }
+    return list;
+}
+
 void install_cb_cull(const Config& config) {
     if (!config.cull_cb_checks) {
         logf("cb_cull: disabled");
@@ -474,6 +494,7 @@ void install_cb_cull(const Config& config) {
             return;  // an already redirected site still behaves correctly
         }
     }
+    g_active = true;
     logf("cb_cull: active (one scope pair per target, can_use only for live `always` and held types; %zu "
          "attacker-only "
          "trigger classes), profiling %s",

@@ -118,8 +118,10 @@ Event_ComputeMTTHProbability(block, scope, mode):
 average delay is ~2 × MTTH; province events are also scanned every second day but with mode 2, so
 ~1 × MTTH. Whether that asymmetry is intended is unknown.
 
-Who fills the candidate vectors (and drops `is_triggered_only` events, which would otherwise fire as
-soon as their trigger is true because they have no MTTH) is not known yet.
+The country vectors are refilled once a month and when a new game starts: `0x008A78D0`, from `0x00687E30`,
+empties them and appends each event whose trigger holds that day. **[C]** What drops
+`is_triggered_only` events, which would otherwise fire as soon as their trigger is true because they have
+no MTTH, is not known yet.
 
 ## Firing
 

@@ -271,3 +271,4 @@ va,name,kind,conf,src,note
 0x00E35134,CMessageDialog_CWar_vftable,vtable,C,cp,"RTTI CMessageDialog<CWar>; message popup, slots 1.. of CEU3Dialog"
 0x00E302E0,CNumOfPortsTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008BFB50
 0x00E30318,CTotalNumOfPortsTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008C00C0
+0x00E2CEE8,CAdditiveMTTH_vftable,vtable,C,cp,"weights that add up (0x30 bytes): groups +0x08, base +0x18, factor +0x1C, modifiers +0x20; slot 4 0x008AF210, slot 6 0x008AEC00"

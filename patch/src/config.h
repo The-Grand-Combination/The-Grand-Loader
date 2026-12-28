@@ -14,6 +14,8 @@ struct Config {
     bool cull_decision_checks = false;
     // per-decision cost table in performance_patch_decisions.log every 30 game days
     bool decision_profiling = false;
+    // 0 off, N = which condition ends each decision, event, pop and CB block, one report per N game years
+    int condition_profiler = 0;
     int sample_profiler = 0;            // 0 off, N = sample the game thread every N ms
                                         // into performance_patch_samples.tsv
     bool skip_network_wait = false;     // poll the network every frame without blocking (vanilla blocks)
@@ -29,6 +31,8 @@ struct Config {
     bool fast_region_scopes = false;
     // create, cache and load the flag atlases as DXT1 instead of uncompressed
     bool compress_flag_cache = false;
+    // give v2game.exe the Large Address Aware flag if it lacks it, for the next start
+    bool large_address_aware = false;
     bool share_flag_atlases = false;    // governments with the same flagType share one flag atlas
     bool fast_ai_queue = false;         // at max speed, finish the AI job queue in the frame it started in
     int parallel_decisions = 0; // 0 off, 1 AI decision checks on worker threads, 2 shadow mode (compare only)

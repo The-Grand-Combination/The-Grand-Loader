@@ -13,4 +13,7 @@ void install_crash_log();
 // Adds a function the crash handler calls after its own lines. At most four.
 void add_crash_context(CrashContextFn context);
 
+// While true, faults on this thread are caught by the caller and are not logged.
+void set_faults_expected(bool expected);
+
 }  // namespace cp

@@ -14,6 +14,7 @@ World,0xB64,firedOnceEvents,HashTable,C,re,fire_only_once table; insert has no d
 World,0xB94,flagB94,u8,?,re,changes the GP vassal branch of AI_GetOpinionScore
 World,0xBB8,timeBarrier,u8,C,re,"CMP at 0x00682D05; JZ 0x00682D0C skips temporal processing"
 World,0xBD0,marketCountries,vector,C,cp,"+0xBD0/+0xBD4 country list used by the world market"
+World,0xD10,fromSave,u8,C,cp,"1 when the game was read from a save (Game_ReadSave 0x0067F61C), 0 for a new one (0x0063EF98); Game_FinalizeLoadAndEnterGameplay branches on it"
 World,0xD11,tutorialMode,u8,C,cp,"set to 1 by Tutorial_Start (0x0077B800); gates the AI bucket fill, the event scan and spatial registration; not a client flag"
 CountryManager,0x0,count,u32,C,cp,all defined tags
 CountryManager,0x4,countries,CCountry**,C,cp,
@@ -565,3 +566,13 @@ SessionManager,0x2C,state,i32,C,cp,"0xE = refused, another version"
 SessionManager,0x1C0,ownVersion,CVersion,C,cp,"copied from the app when a session starts"
 SessionManager,0x1F0,hostVersion,CVersion,I,cp,"filled from +0x1F4 when the join is refused"
 World,0x18,players,list,C,cp,"player entries: id +0x1C (-1 = unused), date +0x34, next +0x3C"
+ScriptParser,0x1C,reader,ptr,C,cp,"+0x04 the open file: line +0x08 (i32), name +0x14 (std::string)"
+CAdditiveMTTH,0x08,groups,vector,C,cp,"16-byte entries, each a vector<CMTTHModifier*>"
+CAdditiveMTTH,0x18,base,i32,C,cp,x1000
+CAdditiveMTTH,0x1C,factor,i32,I,cp,"x1000: what the sum of the factors starts from"
+CAdditiveMTTH,0x20,modifiers,vector,C,cp,vector<CMTTHModifier*>
+CPopType,0x70,issues,vector,C,cp,"CMeanTimeToHappen by value (0x1C bytes), by issue index"
+CPopType,0x80,ideologies,vector,C,cp,"CMeanTimeToHappen by value, by ideology index"
+CPopType,0x90,countryMigrationTarget,CMeanTimeToHappen,C,cp,
+CPopType,0xAC,migrationTargetWeights,CMeanTimeToHappen,C,cp,"its base is +0xB4"
+CPopType,0xC8,promoteTo,vector,C,cp,"CAdditiveMTTH by value (0x30 bytes), by pop type index"

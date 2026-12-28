@@ -67,10 +67,12 @@ if(TGL_BUILD_TESTS)
 endif()
 
 # Release packages: `cpack --preset x86-release` writes one zip per component into out/release/:
-#   the-grand-loader-<version>.zip       dinput8.dll + readme + both plugins below: the whole game drop-in
-#   performance-patch-<version>.zip      mod/performance_patch.mod + mod/performance_patch/ (DLL, ini)
-#   script-extender-<version>.zip        mod/script_extender.mod + mod/script_extender/ + the submods (se_*.mod, se_*/)
-#   the-grand-loader-sdk-<version>.zip   include/tgl/plugin_api.h + PLUGINS.md
+#   the-grand-loader-<version>.zip             dinput8.dll + readme + both plugins below
+#   the-grand-loader-other-mods-<version>.zip  the submods (mod/se_*.mod, mod/se_*/), which need the zip above
+#   performance-patch-<version>.zip            mod/performance_patch.mod + mod/performance_patch/ (DLL, ini)
+#   script-extender-<version>.zip              mod/script_extender.mod + mod/script_extender/
+#   the-grand-loader-sdk-<version>.zip         include/tgl/plugin_api.h + PLUGINS.md
+# A release has the first two; build.cmd makes only those.
 set(CPACK_GENERATOR ZIP)
 set(CPACK_PACKAGE_NAME "the-grand-loader")
 set(CPACK_PACKAGE_VERSION "${TGL_RELEASE_VERSION}")
@@ -88,7 +90,8 @@ if(BUILD_PERFORMANCE_PATCH)
     set(CPACK_ARCHIVE_PERFORMANCE_PATCH_FILE_NAME "performance-patch-${TGL_RELEASE_VERSION}")
 endif()
 if(BUILD_SCRIPT_EXTENDER)
-    list(APPEND CPACK_COMPONENTS_ALL script_extender)
+    list(APPEND CPACK_COMPONENTS_ALL script_extender other_mods)
     set(CPACK_ARCHIVE_SCRIPT_EXTENDER_FILE_NAME "script-extender-${TGL_RELEASE_VERSION}")
+    set(CPACK_ARCHIVE_OTHER_MODS_FILE_NAME "the-grand-loader-other-mods-${TGL_RELEASE_VERSION}")
 endif()
 include(CPack)

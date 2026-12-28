@@ -114,7 +114,7 @@ va,name,conf,area,src,note
 0x004D04B0,ProductionType_CanUse,I,factories,re,
 0x004DA720,Factory_CheckCost,I,factories,re,
 0x004F50C0,Factory_DecayWithoutInputs,I,factories,re,
-0x0068BF00,EconomyManager_UpdateFull,C,economy,re,"full economy rebuild; only caller Game_FinalizeLoadAndEnterGameplay (0x0066321D), i.e. once after loading; calls Economy_Update itself at 0x0068BF71"
+0x0068BF00,EconomyManager_UpdateFull,C,economy,re,"full economy rebuild; only caller Game_FinalizeLoadAndEnterGameplay (0x0066321D), new games only (world+0xD10 = 0); calls Economy_Update itself at 0x0068BF71"
 0x00489990,Economy_Update,C,economy,cp,"world market daily update (""worldmarket.cpp""); ~37 ms/day"
 0x00484060,WorldMarketUpdate,C,economy,cp,"countries -> states -> factories; ~21.6 ms/day"
 0x004808D0,ProcessMarketAndGoodsDistribution,C,economy,cp,~8.7 ms/day
@@ -225,6 +225,7 @@ va,name,conf,area,src,note
 0x00697510,IngameLobby_Update,C,ui,cp,"per frame from CInGameIdler_Update (0x00655332); calls SessionManager_FinishSync in one branch"
 0x00697FB0,IngameLobby_OnSessionEvent,C,ui,cp,"5 = new players (CPlayerConnected + CStartAICommand per player, LOST_PLAYER), 3 = SERVER_LOST, 9 = kicked"
 0x0077B800,Tutorial_Start,C,ui,cp,"tutorial_button_N: world+0xD14 = chapter, world+0xD11 = 1 (tutorial mode), +0xD18"
+0x0067F5B0,Game_ReadSave,I,loading,cp,"stdcall (world, reader), 3 callers: resets the world (0x0067E1C0), sets world+0xD10 = 1, reads through the world's slot 3, then rebuilds distribution and economy lists"
 0x0067F790,World_ctor,I,tick,cp,"seeds the world MT (world+0xB4) from the clock (DAT_01258A8C vt+0x14), index +0xA74 = 0"
 0x006817F0,World_ParseKey,C,parser,cp,"save/history keys by token id; 0x7A4 = atol(value) seeds world+0xB4 (name of the key unknown)"
 0x0085CF10,AI_DailyRoll,C,ai,cp,"(EDI = country+0x364): draws from the world MT (0x0085CFBF), decides whether AI_DailyUpdate runs today; runs on every machine for every non-rebel country"
@@ -1004,3 +1005,8 @@ va,name,conf,area,src,note
 0x009DABC0,CVersion_Write,C,checksum,cp,"vt[2] of CVersion (0x00E0A14C)"
 0x009DAC90,CVersion_OnToken,C,checksum,cp,"vt[4] of CVersion: 0x116 -> exe sum +0xC, 0x117 -> file sum +0x10, 0x1A -> string +0x14"
 0x005F8110,CBackEndIdler_Ctor,I,loading,cp,"called by CInGameIdler_Update when a game is left for the main menu; loads interface/backend.gui; INC of checksum context+0x30 at 0x005F8268"
+0x008AE290,CMtthModifier_OnToken,C,triggers,cp,"slot 4 of CMTTHModifier: factor (0x3BE) goes to +0x20, any other token to TriggerBlock_AddChild (CALL at 0x008AE2A2)"
+0x008AEC00,CAdditiveMTTH_Evaluate,C,pops,cp,"slot 6: thiscall (out, scope) RET 8; sums the factors of the modifiers that hold, groups included, x base / 1000; the conditions are evaluated in an inlined loop"
+0x008AF210,CAdditiveMTTH_OnToken,C,pops,cp,"slot 4: modifier 0x3B8, group 0x3E, factor 0x3BE, base 0x56A"
+0x0096C680,CPopType_OnToken,C,pops,cp,"slot 4: the keywords of poptypes/*.txt; the weights are at +0x70 issues, +0x80 ideologies, +0x90 country_migration_target, +0xAC migration_target, +0xC8 promote_to"
+0x0096DC40,PopTypeDb_ReadChances,C,pops,cp,"(db, parser): the seven chances of pop_types.txt"

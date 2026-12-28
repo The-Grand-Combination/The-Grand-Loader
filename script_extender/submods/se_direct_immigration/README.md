@@ -3,6 +3,8 @@
 A "Direct Immigration" button in the province view: per province, attract cultures and pop types or encourage
 their emigration. Tick **Script Extender - Direct Immigration** in the launcher, next to any mod.
 
+It needs the Script Extender: extract `the-grand-loader-<version>.zip` of the same release into the game folder too.
+
 It works on the mod's own province screen. When the game reads `interface/province_interface.gui`, the Script
 Extender adds the button left of the national focus and the window after the national focus one. No file of the
 mod is changed or replaced.

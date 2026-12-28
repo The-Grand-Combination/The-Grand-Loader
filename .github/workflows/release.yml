@@ -1,6 +1,6 @@
 name: release
 
-# A pushed version tag builds, tests and publishes the release with its zip. The same can be started by hand
+# A pushed version tag builds, tests and publishes the release with its two zips. The same can be started by hand
 # (Actions > release > Run workflow); the tag is then created with the release. That tag does not start this
 # workflow again: GitHub ignores events made with the workflow's own token.
 on:
@@ -49,35 +49,42 @@ jobs:
             echo "::error::Release $VERSION already exists (maybe as a draft)."
             exit 1
           fi
-      # Builds, runs the unit tests and writes the all-in-one zip into out/release/.
+      # Builds, runs the unit tests and writes the two zips into out/release/.
       - name: Build
         shell: cmd
         run: .\build.cmd "%VERSION%" x86-release
-      # Everything below works on the DLLs as they are in the zip, not on a second copy.
+      # Everything below works on the DLLs as they are in the main zip, not on a second copy.
       - name: Unpack the zip
         shell: pwsh  # the runner's bash has no unzip
-        run: Expand-Archive -Path out/release/the-grand-loader-*.zip -DestinationPath out/release/files
+        run: Expand-Archive -Path "out/release/the-grand-loader-$env:VERSION.zip" -DestinationPath out/release/files
       # A record signed by GitHub: these files came out of this workflow, from this commit. Anyone can check a
       # download, or an installed DLL, against it with `gh attestation verify` (docs/Contributing.md).
       - name: Sign the files
         uses: actions/attest@v4
         with:
           subject-path: |
-            out/release/the-grand-loader-*.zip
+            out/release/the-grand-loader-${{ env.VERSION }}.zip
+            out/release/the-grand-loader-other-mods-${{ env.VERSION }}.zip
             out/release/files/dinput8.dll
             out/release/files/mod/performance_patch/performance_patch.dll
             out/release/files/mod/script_extender/script_extender.dll
       - name: Publish the release
         run: |
           commit=$(git rev-parse HEAD)
-          zip=$(basename out/release/the-grand-loader-*.zip)
+          zip="the-grand-loader-$VERSION.zip"
+          mods="the-grand-loader-other-mods-$VERSION.zip"
+          # After "#": the name the release page shows. The TGC release workflow downloads the first by its file name.
+          assets=(
+            "out/release/$zip#TGL + Performance Patch and Script Extender ($VERSION)"
+            "out/release/$mods#Other Mods: Direct Immigration, Treaty System ($VERSION)"
+          )
           {
             echo "<!-- build -->"
             echo "*(Release generated and signed on commit [${commit:0:7}](https://github.com/$GITHUB_REPOSITORY/tree/$commit))*"
             echo
             echo "| file | SHA-256 |"
             echo "|---|---|"
-            for f in "$zip" files/dinput8.dll files/mod/{performance_patch/performance_patch,script_extender/script_extender}.dll; do
+            for f in "$zip" "$mods" files/dinput8.dll files/mod/{performance_patch/performance_patch,script_extender/script_extender}.dll; do
               echo "| $(basename "$f") | \`$(sha256sum < "out/release/$f" | cut -d ' ' -f 1)\` |"
             done
             echo
@@ -86,12 +93,12 @@ jobs:
             echo "\`gh attestation verify $zip --repo $GITHUB_REPOSITORY\`"
             echo "<!-- /build -->"
           } > notes.md
-          # Release written by hand on GitHub together with its tag, or a second run: add the zip and the notes above,
+          # Release written by hand on GitHub together with its tag, or a second run: add the zips and the notes above,
           # in place of those of an earlier run.
           if gh release view "$VERSION" >/dev/null 2>&1; then
             gh release view "$VERSION" --json body --jq .body | tr -d '\r' \
               | sed '/^<!-- build -->$/,/^<!-- \/build -->$/d' >> notes.md
-            gh release upload "$VERSION" "out/release/$zip" --clobber
+            gh release upload "$VERSION" "${assets[@]}" --clobber
             gh release edit "$VERSION" --notes-file notes.md
             exit 0
           fi
@@ -99,4 +106,4 @@ jobs:
           if [[ "$VERSION" =~ [A-Za-z-] ]]; then
             flags+=(--prerelease)
           fi
-          gh release create "$VERSION" "out/release/$zip" "${flags[@]}"
+          gh release create "$VERSION" "${assets[@]}" "${flags[@]}"

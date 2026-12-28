@@ -93,7 +93,8 @@ char __fastcall locked_evaluate(void* self, void*, void* scope) {
 }  // namespace
 
 void install_trigger_locks(const Config& config) {
-    if (config.parallel_decisions == 0 && config.parallel_events == 0) {
+    // condition_profiler asks conditions the game would not have reached, in the pop blocks on its workers.
+    if (config.parallel_decisions == 0 && config.parallel_events == 0 && config.condition_profiler <= 0) {
         logf("trigger_locks: off (no parallel feature on)");
         return;
     }

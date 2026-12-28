@@ -16,6 +16,10 @@ add_library(performance_patch SHARED
     src/features/performance/decision_parallel.cpp
     src/features/performance/decision_profiling.cpp
     src/features/profilers/sample_profiler.cpp
+    src/features/profilers/condition_order.cpp
+    src/features/profilers/condition_probes.cpp
+    src/features/profilers/condition_profiler.cpp
+    src/features/profilers/condition_report.cpp
     src/features/performance/network_wait.cpp
     src/features/performance/relations_prefetch.cpp
     src/features/performance/pops_prefetch.cpp
@@ -27,6 +31,8 @@ add_library(performance_patch SHARED
     src/features/performance/enemy_list.cpp
     src/features/performance/ai_target_scan.cpp
     src/features/performance/region_scopes.cpp
+    src/features/memory/exe_header.cpp
+    src/features/memory/large_address.cpp
     src/features/memory/flag_cache.cpp
     src/features/memory/flag_atlas_share.cpp
     src/features/performance/ai_queue.cpp
@@ -74,7 +80,7 @@ target_link_options(performance_patch PRIVATE "/MAP:$<TARGET_FILE_DIR:performanc
 set_source_files_properties(src/main.cpp PROPERTIES COMPILE_DEFINITIONS "PERFORMANCE_PATCH_VERSION=\"${TGL_VERSION_LABEL}\"")
 set_target_properties(performance_patch PROPERTIES PREFIX "" OUTPUT_NAME "performance_patch")
 
-# Also in the loader's zip, so the-grand-loader-<version>.zip is the whole game drop-in (EXCLUDE_FROM_ALL:
+# Also in the loader's zip, so the-grand-loader-<version>.zip has the loader and both plugins (EXCLUDE_FROM_ALL:
 # build/ gets the files once, from the performance_patch rules).
 foreach(component IN ITEMS performance_patch loader)
     set(exclude)

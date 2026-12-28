@@ -14,7 +14,7 @@ mod/script_extender/localisation/*.csv     its texts, in the game's CSV format (
 ```
 
 The submods are two more entries in the launcher: `mod/se_direct_immigration.mod` and `mod/se_treaty.mod`, each with
-its folder. Their source is `submods/`. Both load the plugin themselves.
+its folder. Their source is `submods/`, and they come in the release's Other Mods zip. Both load the plugin themselves.
 
 ## In your own mod
 

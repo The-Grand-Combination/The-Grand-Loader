@@ -67,7 +67,7 @@ target_link_libraries(script_extender PRIVATE tgl::support)
 set_source_files_properties(src/main.cpp PROPERTIES COMPILE_DEFINITIONS "SCRIPT_EXTENDER_VERSION=\"${TGL_VERSION_LABEL}\"")
 set_target_properties(script_extender PROPERTIES PREFIX "" OUTPUT_NAME "script_extender")
 
-# Also in the loader's zip, so the-grand-loader-<version>.zip is the whole game drop-in (EXCLUDE_FROM_ALL:
+# Also in the loader's zip, so the-grand-loader-<version>.zip has the loader and both plugins (EXCLUDE_FROM_ALL:
 # build/ gets the files once, from the script_extender rules).
 foreach(component IN ITEMS script_extender loader)
     set(exclude)
@@ -82,6 +82,6 @@ foreach(component IN ITEMS script_extender loader)
                       mod/script_extender/common
             DESTINATION mod/script_extender
             COMPONENT ${component} ${exclude})
-    # The submods the player ticks in the launcher: <name>.mod and <name>/, laid out as in mod/.
-    install(DIRECTORY submods/ DESTINATION mod COMPONENT ${component} ${exclude})
 endforeach()
+# The submods the player ticks in the launcher: <name>.mod and <name>/, laid out as in mod/. They have their own zip.
+install(DIRECTORY submods/ DESTINATION mod COMPONENT other_mods)

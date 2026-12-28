@@ -72,6 +72,7 @@ Guards for crashes of the unpatched game; a game that would not have crashed is 
 |---|---|
 | [`compress_flag_cache`](compress-flag-cache.md) | keeps the flag atlases compressed (DXT1): ~8× less memory each |
 | [`share_flag_atlases`](share-flag-atlases.md) | governments with the same flag type share one flag atlas instead of a copy each |
+| [`large_address_aware`](large-address-aware.md) | adds the 4 GB flag to a `v2game.exe` that lacks it, for the next start; the Steam one has it |
 
 ## Diagnostics
 
@@ -82,6 +83,7 @@ All off by default. Profilers and the yearly timing line: [profilers/](profilers
 | [`tick_profiler`](profilers/tick-profiler.md) | daily tick timing table in the log every 30 days; 1–5 = level of detail |
 | [`sample_profiler`](profilers/sample-profiler.md) | samples the game thread every N ms into `performance_patch_samples.tsv` |
 | [`decision_profiling`](profilers/decision-profiling.md) | cost of each decision in `performance_patch_decisions.log` every 30 days; turns `parallel_decisions` off |
+| [`condition_profiler`](profilers/condition-profiler.md) | which condition ends each decision, event, pop and CB block, and the best order; one `.tsv` per N game years; turns `parallel_decisions` and `parallel_events` off |
 | [`cull_cb_profiling`](profilers/cull-cb-profiling.md) | casus belli check counts and times every 30 days (needs `cull_cb_checks = 1`) |
 | [`oos_test_button`](profilers/oos-test-button.md) | a "Force OOS" button and Ctrl+Shift+O, to test what happens on an out-of-sync |
 | [`network_log`](profilers/network-log.md) | logs connections, disconnections and silences over two seconds |

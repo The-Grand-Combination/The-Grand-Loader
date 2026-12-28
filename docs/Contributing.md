@@ -22,7 +22,7 @@ You need Windows, Visual Studio Build Tools (x86 C++), CMake ≥ 3.25, Ninja, an
 Victoria II 3.04 (Steam). The patches support that exact exe only; its SHA-256 is in [re/README.md](re/README.md).
 
 ```
-build.cmd     build into build/ (the game layout), run the unit tests, zip it into out/release/
+build.cmd     build into build/ (the game layout), run the unit tests, write the two release zips into out/release/
 deploy.cmd    build and copy into the game folder
 ```
 
@@ -64,18 +64,27 @@ git tag 3.2.0
 git push origin 3.2.0
 ```
 
-It builds the tagged commit, runs the tests, and **publishes** the release with `the-grand-loader-<version>.zip` and notes listing the merged
+It builds the tagged commit, runs the tests, and **publishes** the release with two zips and notes listing the merged
 pull requests. If the build or a test fails, nothing is published. A version with letters, such as `3.2.0b`, is marked as a
-pre-release. Two other ways, same result:
+pre-release.
+
+| on the release page | file | contents |
+|---|---|---|
+| TGL + Performance Patch and Script Extender | `the-grand-loader-<version>.zip` | `dinput8.dll` and both plugins |
+| Other Mods | `the-grand-loader-other-mods-<version>.zip` | the submods of `script_extender/submods/` |
+
+TGC's release workflow downloads the first by its file name: change that name there too.
+
+Two other ways to start it, same result:
 
 - **Actions → release → Run workflow**, and type the version: the tag is created with the release.
-- Write the release on GitHub with a new tag: the workflow adds the zip to it.
+- Write the release on GitHub with a new tag: the workflow adds the zips to it.
 
 The workflow does not run the game: test the commit in game before tagging it.
 
 ### Checking a release against the source
 
-The workflow has GitHub sign the zip and the three DLLs inside it: the record says which commit and which workflow
+The workflow has GitHub sign both zips and the three DLLs in the first: the record says which commit and which workflow
 made each file. The release page shows the commit and the SHA-256 of each. With the [GitHub CLI](https://cli.github.com),
 signed in (`gh auth login`), anyone can check a download or an installed DLL:
 
@@ -86,14 +95,14 @@ gh attestation verify dinput8.dll --repo The-Grand-Combination/The-Grand-Loader
 
 It fails for a file that was changed or built elsewhere, and for releases up to 3.1.1, made before this. Add
 `--source-digest <full commit>` to also require one commit. TGC's release workflow does this check before it packs our
-zip. The record says where a file came from, not that the code is safe.
+plugins. The record says where a file came from, not that the code is safe.
 
 The log names the commit too (`The Grand Loader 3.2.0 (4b85e83)`; `modified` after it means uncommitted changes). That
 is for bug reports: unlike the signature, it proves nothing.
 
 A build of the same commit on your machine has other hashes: the compiler writes the time into the files.
 
-`build.cmd 3.2.0` makes the same layout on your machine; `package.cmd 3.2.0` also makes one per plugin and the SDK.
+`build.cmd 3.2.0` makes the same layout on your machine; `package.cmd 3.2.0` also makes a zip per plugin and the SDK.
 
 ## Rules
 

@@ -50,6 +50,7 @@ void set_flag() {
     auto execute =
         game::read<ExecuteFn>(hooks::exe_va(kSetGlobalFlagVtable) + game::kEffectSlotExecute * 4);
     execute(reinterpret_cast<uintptr_t>(effect), nullptr, 0, 0);
+    logf("loaded_flag: %s set in this game", kFlagName);
 }
 
 // No allocation: it runs for every flag of a save.
@@ -86,7 +87,7 @@ void install_loaded_flag() {
         return;
     }
     if (!game::on_game_loaded("loaded_flag", &set_flag)) {
-        return;
+        log_off("loaded_flag: not set in every game; a mod's warning may show although the plugin runs");
     }
     bool unsaved = hooks::chain_call_logged("loaded_flag", kWriteFlagCall, kWriteFlag,
                                             reinterpret_cast<uintptr_t>(&write_flag_thunk), g_write_flag);

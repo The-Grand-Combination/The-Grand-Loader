@@ -4,29 +4,30 @@ Runtime patches for Victoria II 3.04.
 
 - **The Grand Loader**: a plugin loader (`dinput8.dll`).
 - **Victoria II Performance Patch**: a plugin that makes the game faster without changing its results.
-- **Script Extender**: a plugin with new script keywords, map modes and two submods, Direct Immigration and the
-  Treaty System.
+- **Script Extender**: a plugin with new script keywords and map modes.
+- **Other Mods**: Direct Immigration and the Treaty System, two mods that use the Script Extender.
 
 Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 
 ## Install
 
-1. Download the release zip, `the-grand-loader-<version>.zip`.
-2. Extract it into the game folder, next to `v2game.exe`. It already has the right layout (`dinput8.dll` and `mod/`).
-   To check that it was built from this repository's code: [docs/Contributing.md](docs/Contributing.md#checking-a-release-against-the-source).
+1. From the release, download **TGL + Performance Patch and Script Extender** (`the-grand-loader-<version>.zip`) and, if
+   you want them, the **Other Mods** (`the-grand-loader-other-mods-<version>.zip`). The second needs the first.
+2. Extract them into the game folder, next to `v2game.exe`. They already have the right layout (`dinput8.dll` and `mod/`).
+   To check that they were built from this repository's code: [docs/Contributing.md](docs/Contributing.md#checking-a-release-against-the-source).
 3. In the launcher, tick what you want, next to any mod:
 
-| in the launcher | what it does |
-|---|---|
-| Performance Patch | speed, multiplayer sync, crash guards |
-| Script Extender | the new script keywords and map modes |
-| Script Extender - Direct Immigration | the Direct Immigration window in the province view |
-| Script Extender - Treaty System | peacetime treaties in the diplomacy view |
+| in the launcher | zip | what it does |
+|---|---|---|
+| Performance Patch | TGL | speed, multiplayer sync, crash guards |
+| Script Extender | TGL | the new script keywords and map modes |
+| Script Extender - Direct Immigration | Other Mods | the Direct Immigration window in the province view |
+| Script Extender - Treaty System | Other Mods | peacetime treaties in the diplomacy view |
 
-**Playing TGC?** You do not need to tick Performance Patch, Script Extender or Treaty System: TGC loads both plugins and
-turns the Treaty System on by itself. Those entries are for other mods.
+**Playing TGC?** You do not need the Other Mods, nor to tick any of these: TGC loads both plugins, turns the
+Treaty System on by itself and comes with its own Direct Immigration entry. Those above are for other mods.
 
-The two submods load the Script Extender themselves.
+The two in Other Mods load the Script Extender themselves.
 To put any of this inside your own mod, see [script_extender/README.md](script_extender/README.md#in-your-own-mod).
 
 To uninstall, delete `dinput8.dll` and, in `mod/`, `performance_patch*`, `script_extender*`, `se_direct_immigration*`
@@ -38,7 +39,7 @@ Settings are in `mod/performance_patch/performance_patch.ini`, with one line exp
 ## Development
 
 ```
-build.cmd     build into build/ (the game layout), run the tests, zip it all into out/release/the-grand-loader-<version>.zip
+build.cmd     build into build/ (the game layout), run the tests, write the two release zips into out/release/
 deploy.cmd    build and copy into the game folder (set V2_GAME_DIR in deploy.local.cmd)
 package.cmd   build, plus one zip per plugin and the SDK
 ```

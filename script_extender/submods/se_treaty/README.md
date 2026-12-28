@@ -3,6 +3,8 @@
 Peacetime treaties: a "Propose Treaty" button in the diplomacy view, an AI that weighs the terms, and the script
 effects `dismantle` and `dismantled_by`. Tick **Script Extender - Treaty System** in the launcher, next to any mod.
 
+It needs the Script Extender: extract `the-grand-loader-<version>.zip` of the same release into the game folder too.
+
 The submod only turns the feature on; its files are in `mod/script_extender/`.
 
 ## Putting it inside your mod

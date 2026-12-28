@@ -37,6 +37,7 @@ LONG g_reports = 0;  // fatal reports written so far (interlocked)
 LONG g_throws_logged = 0;
 DWORD g_main_thread = 0;  // the thread that installed the handler: the game's main thread (plugin init)
 thread_local int t_depth = 0;
+thread_local bool t_faults_expected = false;
 
 const char* code_name(DWORD code) {
     switch (code) {
@@ -209,7 +210,7 @@ void handle(const EXCEPTION_POINTERS* info) {
 }
 
 LONG CALLBACK handler(EXCEPTION_POINTERS* info) {
-    if (t_depth == 0) {
+    if (t_depth == 0 && !t_faults_expected) {
         t_depth++;
         handle(info);
         t_depth--;
@@ -229,5 +230,7 @@ void add_crash_context(CrashContextFn context) {
         g_contexts[g_context_count++] = context;
     }
 }
+
+void set_faults_expected(bool expected) { t_faults_expected = expected; }
 
 }  // namespace cp

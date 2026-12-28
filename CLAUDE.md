@@ -21,9 +21,9 @@ Coding rules with rationale and sources: [docs/CODING.md](docs/CODING.md). Plugi
 ## Build and check
 
 ```
-build.cmd [version] [x86-release|x86-debug]   configure + build + install into build/ (the drop-in game layout) + unit tests + the all-in-one zip in out/release/
+build.cmd [version] [x86-release|x86-debug]   configure + build + install into build/ (the drop-in game layout) + unit tests + the two release zips (plugins; other mods) in out/release/
 deploy.cmd                          build.cmd then xcopy build/ into V2_GAME_DIR (set in deploy.local.cmd, git-ignored)
-package.cmd [version]               release zips into out/release/ (cpack, one zip per component); version is "dev" when not given
+package.cmd [version]               those two plus one zip per plugin and the SDK (cpack, one zip per component); version is "dev" when not given
 docs/tools/scripts/check_patch_sites.sh "<game dir>/v2game.exe"    original bytes of every patch_sites.csv row
 docs/tools/scripts/ghidra_sync.cmd check|export|import             CSV names vs the shared Ghidra server
 ```

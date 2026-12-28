@@ -24,7 +24,16 @@ Sources: this repo's sessions (2026-10-01..04). Raw material: [raw/trigger-class
 | `COrTrigger` | `0x00E2FB70` | `0x008B88A0` | true at the first true child | false |
 | `CNotTrigger` | `0x00E2FBA8` | `0x008B9240` | `NOT (a OR b ...)`: false at the first true child | true |
 
-`CContextTrigger` (`0x00E2FBE0`) is a scope change (`any_*`, `FROM = { }`, `owner`, ...).
+`CContextTrigger` (`0x00E2FBE0`) is a scope change (`FROM = { }`, `owner`, ...).
+
+- **Every trigger has the children vector.** `CTrigger` holds it at `+0x08`, and slot 4 adds to it. 17 classes evaluate it:
+  the three above, `CMTTHModifier`, `CContextTrigger`, `CRegionScopeTrigger`, nine `CAny*` classes, `CAllCoreTrigger` and
+  `CWarCountriesTrigger`. All but `OR` and `NOT` ask each scope they try for every child, and stop at the first false. **[C]**
+- **Not every block goes through `Evaluate`.** The pop code runs the children of a modifier in a loop of its own
+  (`Pop_DailyChances`, `CAdditiveMTTH_Evaluate`, the settling loop in `Country_DailyUpdate`). A hook on `CAndTrigger_Evaluate`
+  misses them; `condition_profiler` puts a block of its own into the vector instead. **[C]**
+- **The parser when slot 4 is called** still holds the key and the value of the condition; its file name and line are
+  in the object at `[ScriptParser+0x1C]+0x04`. **[C]**
 
 ## Scope (`CEventScope`, ctor `0x008A8650`) **[C]**
 

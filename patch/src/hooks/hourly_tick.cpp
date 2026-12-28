@@ -14,7 +14,7 @@ namespace {
 // v2game.exe 3.04: CHourlyTickCommand::vftable 0x00E12414, slot 6 (+0x18) = Execute 0x0072ECF0.
 constexpr uint32_t kSlotRva = 0xA12414 + 0x18;
 constexpr uint32_t kExecuteRva = 0x32ECF0;
-constexpr size_t kMaxCallbacks = 8;
+constexpr size_t kMaxCallbacks = 12;
 
 void (*g_callbacks[kMaxCallbacks])() = {};
 size_t g_count = 0;

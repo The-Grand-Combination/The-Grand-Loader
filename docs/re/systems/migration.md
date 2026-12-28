@@ -33,6 +33,10 @@ Source: this repo's session of 2026-12-24.
    | colonial | `+0x10C` `colonialmigration_chance` | countries with colonies | `pop+0x1A4` |
    | abroad | `+0x13C` `emigration_chance` | civilized countries, non-colonial states, overseas cultures | `pop+0x1A8` |
 
+   The other tables are `+0x4C` `promotion_chance`, `+0x7C` `demotion_chance`, `+0xAC` `conversion_chance` and `+0xDC`
+   `assimilation_chance`. Each is a `CAdditiveMTTH` (0x30 bytes): it adds up the factors of the modifiers that hold, and
+   those inside its groups, and multiplies by the base. No early exit but the one inside each modifier. **[C]**
+
    Each function calls the table's slot 6, loads the result (thousandths) with `MOV EAX,[ESP+n]; CDQ`, and
    returns `size x chance x (1 + immigrant_push) x IMMIGRATION_SCALE`, or 0 when the chance is negative.
    A pop under 100 without a job for its type leaves whole when the chance is not negative. **[C]**

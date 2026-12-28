@@ -1222,3 +1222,30 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   that writes cannot be serialised.
 - **Built, untested in game.** To check with two machines: a join during a game, a second game without a restart, no
   false `politics`, `units` or `wars` difference on the first days.
+
+## 2026-12-28 — `condition_profiler`: which condition ends a block
+
+- **Question:** which condition fails first in each decision, event and pop chance, early and late in a game?
+- **Found:** the pop chances do not go through `CAndTrigger_Evaluate`; the loop over the children is inlined there.
+  The layout of the pop weights and of `CAdditiveMTTH`. -> [systems/triggers.md](systems/triggers.md), "Containers";
+  [systems/migration.md](systems/migration.md)
+- **Correction:** `CContextTrigger` does not cover `any_*`: each of those is a class of its own.
+- **Built:** `condition_profiler`, CBs included. Its probes ran outside the game against the code of the exe: 1.2 million evaluations of random AND / OR / NOT
+  trees, the same results with and without them, nothing left allocated. Ran in game (1836 to 1846).
+
+## 2026-12-28 — `loaded_flag` was never set in a loaded save
+
+- **Reported:** a game loaded from a save ended by itself: a mod's "Script Extender not found" event had fired.
+- **Found:** `0x0066321D`, the site behind `on_game_loaded`, runs for new games only; a save skips it on `world+0xD10`.
+  -> [systems/loading.md](systems/loading.md), "New game or save"
+- **Correction:** it was documented as running once per load.
+- **Fixed:** a second site for saves, `0x006636E4`. It also makes `change_flag` and `change_country_name` forget the game before.
+- **Untested in game.** The log gets a line each time the flag is set.
+
+## 2026-12-28 — `v2game.exe` is Large Address Aware already
+
+- **Question:** should the patch include the "4 GB patch"?
+- **Found:** the Steam 3.04 exe has the flag (`Characteristics` `0x0122`), its header checksum matches, and its SHA-1 is the
+  one in Steam's manifest of depot 215001: it ships that way. No other release was checked.
+- **Built:** `large_address_aware`, for an exe without it. It changes the file for the next start, since Windows reads the
+  flag when it creates the process.

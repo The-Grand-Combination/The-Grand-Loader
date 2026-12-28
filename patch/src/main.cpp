@@ -12,6 +12,7 @@
 #include "features/interface/notice_popups.h"
 #include "features/memory/flag_atlas_share.h"
 #include "features/memory/flag_cache.h"
+#include "features/memory/large_address.h"
 #include "features/multiplayer/fpu_pin.h"
 #include "features/multiplayer/host_wait.h"
 #include "features/multiplayer/net_log.h"
@@ -37,6 +38,7 @@
 #include "features/performance/region_scopes.h"
 #include "features/performance/relations_prefetch.h"
 #include "features/performance/worker_threads.h"
+#include "features/profilers/condition_profiler.h"
 #include "features/profilers/sample_profiler.h"
 #include "features/profilers/tick_profiler.h"
 #include "features/profilers/year_timer.h"
@@ -56,6 +58,8 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
         return 1;
     }
     tgl::set_host(host);
+    cp::Config config = cp::load_config(host->config_file);
+    cp::features::install_large_address(config);  // needs no address of the game: any exe
     if (host->exe_size < cp::hooks::kListingImageSize) {
         cp::logf("v2game.exe is not the 3.04 one (image of 0x%X bytes); nothing is patched", host->exe_size);
         return 1;
@@ -68,7 +72,10 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
              cpu.l3_count, static_cast<unsigned>(cpu.l3_bytes / 1024));
 
     cp::install_crash_log();
-    cp::Config config = cp::load_config(host->config_file);
+    if (config.condition_profiler > 0) {
+        // Each condition is asked once, where the game asks it.
+        config.parallel_decisions = config.parallel_events = 0;
+    }
 
     // The order matters where two features hook the same call site: tick_profiler after cb_cull and
     // before ai_queue, decision_cull, events_parallel and state_checksum, which chain to (or refuse)
@@ -82,6 +89,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_ai_queue(config);
     cp::parallel::install_trigger_locks(config);  // before the two features that evaluate triggers on workers
     cp::features::install_decision_cull(config);
+    cp::features::install_condition_profiler(config);  // its hourly tick after decision_cull's (see the header)
     cp::features::install_year_timer();
     cp::features::install_sample_profiler(config);
     cp::features::install_network_wait(config);
