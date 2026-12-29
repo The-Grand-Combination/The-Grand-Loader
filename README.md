@@ -3,8 +3,8 @@
 Runtime patches for Victoria II 3.04.
 
 - **The Grand Loader**: a plugin loader (`dinput8.dll`).
-- **Victoria II Performance Patch**: a plugin that makes the game faster without changing its results.
-- **Script Extender**: a plugin with new script keywords and map modes.
+- **Victoria II Performance Patch**: a plugin that makes the game faster without changing behavior.
+- **Script Extender**: a plugin with new script keywords and other new features.
 - **Other Mods**: Direct Immigration and the Treaty System, two mods that use the Script Extender.
 
 Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
