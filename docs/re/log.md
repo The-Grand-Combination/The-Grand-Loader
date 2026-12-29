@@ -1255,7 +1255,7 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Question:** how does the game keep protectorate, colony and state apart, and can a level be added?
 - **Found:** one int per province and state (0 state, 1 protectorate, 2 colony), read from saves with no upper limit. Most code asks
   only "above 0"; about a dozen places compare with 1 or 2. -> [systems/colonisation.md](systems/colonisation.md), "Colonial levels"
-- **Built:** `claimed_land`, level 3 as a step below the protectorate, and `colonial_map_color`. Both are off by default.
+- **Built:** `claimed_land`, level 3 as a step below the protectorate, and `colonial_map_color`. The first is off by default, the second on (since 2026-12-29).
 - **Found while building:** a changed level redraws nothing by itself, and the map shader ignores alpha, so the paler shades
   are blends with white. -> [systems/map-modes.md](systems/map-modes.md), "Political colours"
 - **Ran once in game:** every hook installed, the sprite file was read and the game loaded, with no error in the log.

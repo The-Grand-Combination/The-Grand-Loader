@@ -246,7 +246,7 @@ Not tested in game yet.
 colour of land without an owner. The shader ignores alpha, so a real transparency is not possible at this point. A level
 changed in game redraws nothing by itself: `CCreateColonyCommand_Execute` and `CCreateStateCommand_Execute` now set the
 political mode's flag in `[idler+0x24]`, which `CInGameIdler_ProcessMapDirty` reads on the next frame.
-Off by default. A game with it on loads; the colours are not confirmed yet.
+On by default. A game with it on loads; the colours are not confirmed yet.
 
 ### Upload and redraw
 

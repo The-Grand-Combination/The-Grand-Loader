@@ -11,41 +11,6 @@ Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 
 ## Features
 
-### Performance Patch
-
-The main options; each links to its page. Full list: [docs/README.md](docs/README.md).
-
-#### Optimizations
-
-| what | details |
-|---|---|
-| No waiting on the network every frame | [`skip_network_wait`](docs/skip-network-wait.md) |
-| AI decisions and events on several CPU cores | [`parallel_decisions`](docs/parallel-decisions.md), [`parallel_events`](docs/parallel-events.md) |
-| AI skips decisions and CBs that cannot pass | [`cull_decision_checks`](docs/cull-decision-checks.md), [`cull_cb_checks`](docs/cull-cb-checks.md) |
-| Faster AI turns | [`fast_ai_target_scan`](docs/fast-ai-target-scan.md), [`fast_ai_queue`](docs/fast-ai-queue.md) |
-| Faster goods and loans | [`fast_goods_pools`](docs/fast-goods-pools.md), [`fast_lender_sort`](docs/fast-lender-sort.md), [`fast_lender_search`](docs/fast-lender-search.md) |
-| Faster region conditions | [`fast_region_scopes`](docs/fast-region-scopes.md) |
-| Better use of the CPU cache | [`prefetch_pops`](docs/prefetch-pops.md), [`prefetch_relations`](docs/prefetch-relations.md), [`prefetch_ai_relations`](docs/prefetch-ai-relations.md) |
-| Thread count of the game's scheduler | [`engine_worker_threads`](docs/engine-worker-threads.md) |
-| Less memory for flags | [`compress_flag_cache`](docs/compress-flag-cache.md), [`share_flag_atlases`](docs/share-flag-atlases.md) |
-| Up to 4 GB of memory | [`large_address_aware`](docs/large-address-aware.md) |
-
-#### Stability
-
-| what | details |
-|---|---|
-| Production view crash | [`fix_supply_crash`](docs/fix-supply-crash.md) |
-| Technology window crash | [`fix_tech_window_crash`](docs/fix-tech-window-crash.md) |
-| AI unit scan crash | [`fix_missing_state_crash`](docs/fix-missing-state-crash.md) |
-| Effects with a missing modifier | [`fix_missing_modifier`](docs/fix-missing-modifier.md) |
-| Ghost armies and fleets removed \* | [`fix_ghost_units`](docs/fix-ghost-units.md) |
-| Migrants keep their culture \* | [`fix_migrant_culture`](docs/fix-migrant-culture.md) |
-| Fewer multiplayer desyncs | [`sync_world_rng`](docs/sync-world-rng.md), [`pin_fpu`](docs/pin-fpu.md) |
-| Desyncs detected, realigned and explained | [`state_checksum`](docs/state-checksum.md), [`fix_rng_resync`](docs/fix-rng-resync.md), [`oos_log`](docs/oos-log.md), [`oos_notice`](docs/oos-notice.md) |
-| Players with other files or settings refused | [`build_checksum`](docs/build-checksum.md) |
-
-\* Changes the results of the game. In multiplayer, every player needs the same settings.
-
 ### Script Extender
 
 How to use each one: [script_extender/README.md](script_extender/README.md#features).
@@ -92,9 +57,44 @@ How to use each one: [script_extender/README.md](script_extender/README.md#featu
 | Building map mode | New | shows every province building, one at a time |
 | Upgrade everywhere | New | Ctrl+Shift+click on Expand builds across the country |
 | Vassal colours | New | subjects drawn as a shade of their overlord |
-| Colonial colours | New | colonies paler than states, off by default |
+| Colonial colours | New | colonies paler than states |
 | [Direct Immigration](script_extender/submods/se_direct_immigration/README.md) | New | attract or send away pops by province (Other Mods) |
 | [Treaty System](script_extender/submods/se_treaty/README.md) | New | peacetime treaties (Other Mods) |
+
+### Performance Patch
+
+The main options; each links to its page. Full list: [docs/README.md](docs/README.md).
+
+#### Optimizations
+
+| what | details |
+|---|---|
+| No waiting on the network every frame | [`skip_network_wait`](docs/skip-network-wait.md) |
+| AI decisions and events on several CPU cores | [`parallel_decisions`](docs/parallel-decisions.md), [`parallel_events`](docs/parallel-events.md) |
+| AI skips decisions and CBs that cannot pass | [`cull_decision_checks`](docs/cull-decision-checks.md), [`cull_cb_checks`](docs/cull-cb-checks.md) |
+| Faster AI turns | [`fast_ai_target_scan`](docs/fast-ai-target-scan.md), [`fast_ai_queue`](docs/fast-ai-queue.md) |
+| Faster goods and loans | [`fast_goods_pools`](docs/fast-goods-pools.md), [`fast_lender_sort`](docs/fast-lender-sort.md), [`fast_lender_search`](docs/fast-lender-search.md) |
+| Faster region conditions | [`fast_region_scopes`](docs/fast-region-scopes.md) |
+| Better use of the CPU cache | [`prefetch_pops`](docs/prefetch-pops.md), [`prefetch_relations`](docs/prefetch-relations.md), [`prefetch_ai_relations`](docs/prefetch-ai-relations.md) |
+| Thread count of the game's scheduler | [`engine_worker_threads`](docs/engine-worker-threads.md) |
+| Less memory for flags | [`compress_flag_cache`](docs/compress-flag-cache.md), [`share_flag_atlases`](docs/share-flag-atlases.md) |
+| Up to 4 GB of memory | [`large_address_aware`](docs/large-address-aware.md) |
+
+#### Stability
+
+| what | details |
+|---|---|
+| Production view crash | [`fix_supply_crash`](docs/fix-supply-crash.md) |
+| Technology window crash | [`fix_tech_window_crash`](docs/fix-tech-window-crash.md) |
+| AI unit scan crash | [`fix_missing_state_crash`](docs/fix-missing-state-crash.md) |
+| Effects with a missing modifier | [`fix_missing_modifier`](docs/fix-missing-modifier.md) |
+| Ghost armies and fleets removed \* | [`fix_ghost_units`](docs/fix-ghost-units.md) |
+| Migrants keep their culture \* | [`fix_migrant_culture`](docs/fix-migrant-culture.md) |
+| Fewer multiplayer desyncs | [`sync_world_rng`](docs/sync-world-rng.md), [`pin_fpu`](docs/pin-fpu.md) |
+| Desyncs detected, realigned and explained | [`state_checksum`](docs/state-checksum.md), [`fix_rng_resync`](docs/fix-rng-resync.md), [`oos_log`](docs/oos-log.md), [`oos_notice`](docs/oos-notice.md) |
+| Players with other files or settings refused | [`build_checksum`](docs/build-checksum.md) |
+
+\* Changes the results of the game. In multiplayer, every player needs the same settings.
 
 ## Install
 
