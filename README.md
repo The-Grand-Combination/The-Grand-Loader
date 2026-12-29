@@ -11,56 +11,90 @@ Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 
 ## Features
 
-What the Script Extender adds. Details, settings and texts of each: [script_extender/README.md](script_extender/README.md).
-For the Performance Patch, see [docs/README.md](docs/README.md).
+### Performance Patch
 
-### Triggers
+The main options; each links to its page. Full list: [docs/README.md](docs/README.md).
+
+#### Optimizations
+
+| what | details |
+|---|---|
+| No waiting on the network every frame | [`skip_network_wait`](docs/skip-network-wait.md) |
+| AI decisions and events on several CPU cores | [`parallel_decisions`](docs/parallel-decisions.md), [`parallel_events`](docs/parallel-events.md) |
+| AI skips decisions and CBs that cannot pass | [`cull_decision_checks`](docs/cull-decision-checks.md), [`cull_cb_checks`](docs/cull-cb-checks.md) |
+| Faster AI turns | [`fast_ai_target_scan`](docs/fast-ai-target-scan.md), [`fast_ai_queue`](docs/fast-ai-queue.md) |
+| Faster goods and loans | [`fast_goods_pools`](docs/fast-goods-pools.md), [`fast_lender_sort`](docs/fast-lender-sort.md), [`fast_lender_search`](docs/fast-lender-search.md) |
+| Faster region conditions | [`fast_region_scopes`](docs/fast-region-scopes.md) |
+| Better use of the CPU cache | [`prefetch_pops`](docs/prefetch-pops.md), [`prefetch_relations`](docs/prefetch-relations.md), [`prefetch_ai_relations`](docs/prefetch-ai-relations.md) |
+| Thread count of the game's scheduler | [`engine_worker_threads`](docs/engine-worker-threads.md) |
+| Less memory for flags | [`compress_flag_cache`](docs/compress-flag-cache.md), [`share_flag_atlases`](docs/share-flag-atlases.md) |
+| Up to 4 GB of memory | [`large_address_aware`](docs/large-address-aware.md) |
+
+#### Stability
+
+| what | details |
+|---|---|
+| Production view crash | [`fix_supply_crash`](docs/fix-supply-crash.md) |
+| Technology window crash | [`fix_tech_window_crash`](docs/fix-tech-window-crash.md) |
+| AI unit scan crash | [`fix_missing_state_crash`](docs/fix-missing-state-crash.md) |
+| Effects with a missing modifier | [`fix_missing_modifier`](docs/fix-missing-modifier.md) |
+| Ghost armies and fleets removed \* | [`fix_ghost_units`](docs/fix-ghost-units.md) |
+| Migrants keep their culture \* | [`fix_migrant_culture`](docs/fix-migrant-culture.md) |
+| Fewer multiplayer desyncs | [`sync_world_rng`](docs/sync-world-rng.md), [`pin_fpu`](docs/pin-fpu.md) |
+| Desyncs detected, realigned and explained | [`state_checksum`](docs/state-checksum.md), [`fix_rng_resync`](docs/fix-rng-resync.md), [`oos_log`](docs/oos-log.md), [`oos_notice`](docs/oos-notice.md) |
+| Players with other files or settings refused | [`build_checksum`](docs/build-checksum.md) |
+
+\* Changes the results of the game. In multiplayer, every player needs the same settings.
+
+### Script Extender
+
+How to use each one: [script_extender/README.md](script_extender/README.md#features).
+
+#### Triggers
 
 | trigger | type | scope | true when |
 |---|---|---|---|
-| `has_province_flag = name` | Broken in base game | province | the province has the flag; the base game ignores the condition |
-| `has_empty_non_sea_adjacent_province = yes` | New | province | a neighbour is land without an owner; the game's `has_empty_adjacent_province` also counts sea |
-| `total_and_vassal_num_of_ports = 5` | New | country | the country and its vassals, puppets and substates have at least 5 ports |
-| `has_global_flag = script_extender_loaded` | New | any | the Script Extender is running, so a mod can [warn players who lack it](script_extender/README.md#warning-players-who-do-not-have-it) |
+| `has_province_flag` | Broken in base game | province | the province has the flag |
+| `has_empty_non_sea_adjacent_province` | New | province | a neighbour is unowned land |
+| `total_and_vassal_num_of_ports` | New | country | the country and its subjects have that many ports |
+| `has_global_flag = script_extender_loaded` | New | any | [the Script Extender is running](script_extender/README.md#warning-players-who-do-not-have-it) |
 
-### Effects
+#### Effects
 
 | effect | type | what it does |
 |---|---|---|
-| `change_flag = "USA/USA_51"` | New | gives the country the flag `gfx/flags/extra/USA/USA_51.tga`, whatever its government; `default` undoes it |
-| `change_country_name = USA_empire` | New | names the country with the localisation keys `USA_empire` and `USA_empire_ADJ`; `default` undoes it |
-| `dismantle = TAG`, `dismantled_by = TAG` | New | the winner imposes a forced treaty on the loser after the peace; `dismantle_gw` and `dismantled_by_gw` are the Great War forms. Needs the Treaty System |
+| `change_flag` | New | changes the country's flag |
+| `change_country_name` | New | changes the country's name and adjective |
+| `dismantle`, `dismantled_by` (and `_gw`) | New | forced treaty on the loser of a war (Treaty System) |
 
-### Modifiers
-
-For country and province modifiers: technologies, inventions, reforms, national values, events and so on.
+#### Modifiers
 
 | modifier | type | what it does |
 |---|---|---|
-| `rich_income_modifier` | Broken in base game | scales what rich pops earn |
-| `middle_income_modifier` | Broken in base game | scales what middle pops earn |
-| `poor_income_modifier` | Broken in base game | scales what poor pops earn |
+| `rich_income_modifier` | Broken in base game | scales the income of rich pops |
+| `middle_income_modifier` | Broken in base game | scales the income of middle pops |
+| `poor_income_modifier` | Broken in base game | scales the income of poor pops |
 
-The base game reads them only from province modifiers, and applies them to the money artisans spend on inputs.
+#### Other script and mod files
 
-### Other script and mod files
-
-| where | what | type | what it does |
+| what | type | where | what it does |
 |---|---|---|---|
-| `common/cb_types.txt` | `po_demand_province = yes` | New | a war goal for one province instead of a state |
-| `common/cb_types.txt` | `is_treaty_cb = yes`, `po_partition = yes` | New | the CB can be a treaty term; its land can become new countries. Needs the Treaty System |
-| an event | `background = "war"` | New | gives the event's window its own background image |
-| `common/buildings_ai.txt` | one block per building | New | the AI builds the mod's own province buildings |
-| `history/provinces` | `colonial = 3` | New | [claimed land](script_extender/README.md#claimed-land), a colonial level below the protectorate. Off by default |
+| `po_demand_province` | New | `common/cb_types.txt` | war goal for one province |
+| `is_treaty_cb`, `po_partition` | New | `common/cb_types.txt` | treaty terms (Treaty System) |
+| `background` | New | events | background image of the event window |
+| `buildings_ai.txt` | New | `common/` | the AI builds the mod's province buildings |
+| `colonial = 3` | New | `history/provinces` | [claimed land](script_extender/README.md#claimed-land), off by default |
 
-### In game
+#### In game
 
-- **Building map mode:** click the infrastructure map mode again to go through every province building.
-- **Upgrade everywhere:** Ctrl+Shift+click on a building's Expand button expands it across the whole country.
-- **Vassal colours:** substates and puppets are drawn as a shade of their overlord.
-- **Colonial colours:** colonial provinces are paler than states, by level. Off by default.
-- **Direct Immigration** (Other Mods): choose, per province, which cultures and professions to attract or send away.
-- **Treaty System** (Other Mods): propose treaties in peacetime, trading land, subjects and money.
+| what | type | what it does |
+|---|---|---|
+| Building map mode | New | shows every province building, one at a time |
+| Upgrade everywhere | New | Ctrl+Shift+click on Expand builds across the country |
+| Vassal colours | New | subjects drawn as a shade of their overlord |
+| Colonial colours | New | colonies paler than states, off by default |
+| [Direct Immigration](script_extender/submods/se_direct_immigration/README.md) | New | attract or send away pops by province (Other Mods) |
+| [Treaty System](script_extender/submods/se_treaty/README.md) | New | peacetime treaties (Other Mods) |
 
 ## Install
 
