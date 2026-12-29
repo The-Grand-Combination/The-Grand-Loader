@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "game/gui.h"
 #include "game/objects.h"
 #include "game/physfs.h"
 #include "hooks/memory.h"
@@ -39,13 +40,11 @@ constexpr uint32_t kWindowCtorCalls[] = {
     0x008A8476,  // Event_Fire
     0x0041F54E,  // Console_Event
 };
-constexpr uint32_t kSpriteTypesFind = 0x005C2AD0;     // EAX = table, (const std::string* name), RET 4
 constexpr uint32_t kTexturedSpriteCtor = 0x009C4B50; // stdcall (this, size, path, template, device), RET 0x14
 constexpr uint32_t kTexturedSpriteSize = 0x1AC;
 constexpr uint32_t kRenderDevice = 0x01258A74;  // g_renderDevice
 
-// g_renderDevice: the sprite-type table, and the two values the picture code packs as the sprite size
-constexpr uint32_t kSpriteTypes = 0xA0;
+// g_renderDevice: the two values the picture code packs as the sprite size
 constexpr uint32_t kDeviceSizeLow = 0x6B9BC;
 constexpr uint32_t kDeviceSizeHigh = 0x6B9C0;
 // g_searchPaths: folder i of the game at +0x84 + i * 0x1C, of the mod at +0x244 + i * 0x1C (std::string);
@@ -102,19 +101,6 @@ uintptr_t find_child(uintptr_t window, const GameString* name) {
     return child;
 }
 
-uintptr_t find_sprite_type(uintptr_t device, const GameString* name) {
-    uintptr_t table = device + kSpriteTypes;
-    uintptr_t fn = hooks::exe_va(kSpriteTypesFind);
-    uintptr_t found;  // `type` is reserved in inline asm
-    __asm {
-        push name
-        mov eax, table
-        call fn
-        mov found, eax
-    }
-    return found;
-}
-
 // A TexturedSprite of the file at `path`, as the picture code makes it; 0 on failure.
 uintptr_t make_sprite(const std::string& path) {
     uintptr_t device = read<uintptr_t>(hooks::exe_va(kRenderDevice));
@@ -123,9 +109,7 @@ uintptr_t make_sprite(const std::string& path) {
     }
     uintptr_t tmpl = 0;
     for (const char* name : kTemplates) {
-        const std::string text = name;
-        GameString game_name(text);
-        tmpl = find_sprite_type(device, &game_name);
+        tmpl = game::find_sprite_type(name);
         if (tmpl) {
             break;
         }

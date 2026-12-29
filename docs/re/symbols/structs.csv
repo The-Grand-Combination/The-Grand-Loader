@@ -62,7 +62,7 @@ CMapProvince,0x384,delayedEvents,vector,C,re,"+0x384/+0x388"
 CState,0x48,provinceIds,vector<int>,C,re,"province ids; passed to TransferProvinces by po_demand_state"
 CState,0x60,buildings,ptr,I,re,
 CState,0x68,factoryCount,u32,C,re,< 8 to build
-CState,0x84,colonyStatus,u32,C,cp,"> 0 = colonial (is_colonial: CIsColonialTrigger_Evaluate 0x008FACB0 reads it through province+0x188; was src=re)"
+CState,0x84,colonyStatus,u32,C,cp,"0 full state, 1 protectorate, 2 colony, 3 claimed land (Script Extender claimed_land only); > 0 = colonial (is_colonial: CIsColonialTrigger_Evaluate 0x008FACB0 reads it through province+0x188; was src=re)"
 CStateBuilding,0x20,level,u32,I,re,
 CStateBuilding,0x188,closed,u8,I,re,
 CStateBuilding,0x224,nextInState,ptr,I,re,
@@ -576,3 +576,9 @@ CPopType,0x80,ideologies,vector,C,cp,"CMeanTimeToHappen by value, by ideology in
 CPopType,0x90,countryMigrationTarget,CMeanTimeToHappen,C,cp,
 CPopType,0xAC,migrationTargetWeights,CMeanTimeToHappen,C,cp,"its base is +0xB4"
 CPopType,0xC8,promoteTo,vector,C,cp,"CAdditiveMTTH by value (0x30 bytes), by pop type index"
+CProvince,0x190,colonialLevel,i32,C,cp,"0 full state, 1 protectorate, 2 colony, 3 claimed land (Script Extender claimed_land only); saved as colonial"
+CState,0xB8,bureaucratRatio,i64,I,cp,compared with STATE_CREATION_ADMIN_LIMIT (x32768)
+CState,0xC8,population,i32,I,cp,0 stops a colony from becoming a state
+CCountry,0x15C0,colonialPointsUsed,i32,C,cp,Country_UpdateColonialPoints
+CCountry,0x15C4,colonialPointsTotal,i32,C,cp,
+CCountry,0x15C8,colonialPointsBonus,i32,I,cp,added to the total; written near 0x005EC43E

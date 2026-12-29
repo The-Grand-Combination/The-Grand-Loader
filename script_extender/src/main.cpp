@@ -7,6 +7,8 @@
 #include "features/buildings_ai.h"
 #include "features/change_country_name.h"
 #include "features/change_flag.h"
+#include "features/claimed_land.h"
+#include "features/colonial_map_color.h"
 #include "features/country_upgrade.h"
 #include "features/demand_province.h"
 #include "features/direct_immigration.h"
@@ -52,6 +54,9 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     se::features::install_province_flags(config);
     se::features::install_treaty(config);
     se::features::install_vassal_map_color(config);
+    se::features::install_claimed_land(config);
+    // chains onto two of the calls vassal_map_color redirects: after it, to shade the vassal's colour
+    se::features::install_colonial_map_color(config);
     tgl::log_off_summary();
     return 0;
 }

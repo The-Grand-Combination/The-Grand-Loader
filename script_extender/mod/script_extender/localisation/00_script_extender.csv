@@ -208,3 +208,6 @@ SE_HAVE_EMPTY_NON_SEA_ADJACENT_PROVINCE;Has an adjacent land province without an
 SE_HAVE_NO_EMPTY_NON_SEA_ADJACENT_PROVINCE;Has no adjacent land province without an owner;;;;;;;;;;;;;x
 SE_TOTAL_AND_VASSAL_NUM_OF_PORTS_AT_LEAST;Total number of ports, puppets and substates included, at least $VALUE$;;;;;;;;;;;;;x
 SE_TOTAL_AND_VASSAL_NUM_OF_PORTS_LESS_THAN;Total number of ports, puppets and substates included, less than $VALUE$;;;;;;;;;;;;;x
+SE_CLAIMED_LAND;Claimed Land;;;;;;;;;;;;;x
+SE_UPGRADE_TO_PROTECTORATE;Click to upgrade to protectorate. You need §Y$VALUE$§W colonial power points free to do this.;;;;;;;;;;;;;x
+SE_CANT_UPGRADE_TO_PROTECTORATE;Upgrading to protectorate costs §R$VALUE$§W colonial power points.;;;;;;;;;;;;;x

@@ -1,0 +1,10 @@
+# Script Extender: colony_button of the province view with claimed land (claimed_land). Paths are from the game folder.
+
+spriteTypes = {
+	# One 28 x 28 frame per colonial level: claimed land, protectorate, colony.
+	spriteType = {
+		name = "GFX_se_colony_icon"
+		texturefile = "mod\\script_extender\\gfx\\interface\\se_colony_icon.dds"
+		noOfFrames = 3
+	}
+}

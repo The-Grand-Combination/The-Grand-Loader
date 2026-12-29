@@ -241,6 +241,13 @@ Because the overlord's colour comes from the same function, a per-government col
 Occupation stripes take the same shade. The sphere mode, the file rewrite and the UI keep the real colour.
 Not tested in game yet.
 
+**Built (2026-12-28).** `colonial_map_color` chains onto the two owner calls (`se_colonial_color_*`), after `vassal_map_color`.
+`EDI` is the province there; its level (`CProvince+0x190`) picks the share of the owner's colour, and the rest is white, the
+colour of land without an owner. The shader ignores alpha, so a real transparency is not possible at this point. A level
+changed in game redraws nothing by itself: `CCreateColonyCommand_Execute` and `CCreateStateCommand_Execute` now set the
+political mode's flag in `[idler+0x24]`, which `CInGameIdler_ProcessMapDirty` reads on the next frame.
+Off by default. A game with it on loads; the colours are not confirmed yet.
+
 ### Upload and redraw
 
 `MapRenderer_UploadProvinceColors` (`0x00819830`, ECX = renderer, EAX = map view `+0x20D8`) calls

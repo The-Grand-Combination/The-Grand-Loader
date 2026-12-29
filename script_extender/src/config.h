@@ -30,6 +30,11 @@ struct Config {
     bool direct_immigration_log = false;  // direct_immigration: log what opens, every option clicked and every order
     bool vassal_map_color = false;   // political map: substates and puppets in a shade of their overlord
     int vassal_map_color_own = 30;   // percent of the vassal's own colour in that shade (0-100)
+    bool claimed_land = false;       // `colonial = 3` in history: a level below the protectorate
+    bool colonial_map_color = false;  // political map: colonial provinces in a paler shade, by level
+    int colonial_map_color_colony = 75;        // percent of the owner's colour, the rest is white (0-100)
+    int colonial_map_color_protectorate = 50;  // ... of a protectorate
+    int colonial_map_color_claimed = 25;       // ... of claimed land
     // only when a ticked mod asks for it (tgl::treaty_requested)
     bool treaty = false;             // peacetime treaties: CBs with `is_treaty_cb = yes` as terms, plus money
     bool treaty_infamy = true;  // a treaty term costs the gaining side the CB's infamy, as a war goal does

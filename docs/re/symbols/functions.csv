@@ -1010,3 +1010,27 @@ va,name,conf,area,src,note
 0x008AF210,CAdditiveMTTH_OnToken,C,pops,cp,"slot 4: modifier 0x3B8, group 0x3E, factor 0x3BE, base 0x56A"
 0x0096C680,CPopType_OnToken,C,pops,cp,"slot 4: the keywords of poptypes/*.txt; the weights are at +0x70 issues, +0x80 ideologies, +0x90 country_migration_target, +0xAC migration_target, +0xC8 promote_to"
 0x0096DC40,PopTypeDb_ReadChances,C,pops,cp,"(db, parser): the seven chances of pop_types.txt"
+0x004D1E40,State_CanBecomeState,C,colonisation,cp,"EAX = CState*, AL: level +0x84 == 2, owner not at war, +0xC8 != 0, ratio +0xB8 above STATE_CREATION_ADMIN_LIMIT; true with g_alwaysUpgradeColony"
+0x004D1ED0,State_CanBecomeColony,C,colonisation,cp,"stack (CState*), AL: level +0x84 == 1; true with g_alwaysUpgradeColony"
+0x004D1FA0,State_MakeFull,C,colonisation,cp,"ECX = CState*: level 0 on the state and its provinces, timed modifiers cleared, prestige, Country_MergeFullStates, on_colony_to_state and on_colony_to_state_free_slaves"
+0x004D2260,State_SetColonialLevel,C,colonisation,cp,"ECX = CState*, EDX = level: writes state+0x84 and +0x190 of its provinces"
+0x004CEAE0,State_AddProvince,C,colonisation,cp,"ESI = CProvince*, stack (CState*): sets province+0x188 and levels the two colonial levels, the higher number wins over a non-zero province"
+0x004D5D10,State_StatehoodCost,C,colonisation,cp,"EAX = CState*: CREATE_STATE_COST x provinces x min(1, distance / COLONY_STATE_DISTANCE); 0 in the area of the owner's capital (I)"
+0x004D5E90,State_ColonyCost,C,colonisation,cp,"EAX = CState*: CREATE_COLONY_COST x provinces"
+0x00520ED0,Country_MergeFullStates,I,colonisation,cp,stdcall (CCountry*): joins the states of one region that are both at level 0
+0x00545BE0,Country_UpdateColonialPoints,C,colonisation,cp,"(CCountry*): total +0x15C4 and used +0x15C0; both 0 below COLONIAL_RANK"
+0x005370F0,Country_TakeRegion,C,colonisation,cp,"(CCountry*, region, level): owns the free provinces of the region at that level; CCreateProtectorate passes 1"
+0x0058A150,CCreateProtectorate_Execute,C,colonisation,cp,
+0x00584F40,CCreateStateCommand_Execute,C,colonisation,cp,
+0x00585210,CCreateStateCommand_IsValid,I,colonisation,cp,State_StatehoodCost within the free colonial points
+0x00585490,CCreateColonyCommand_Execute,C,colonisation,cp,level 1 -> 2
+0x00585870,CCreateColonyCommand_IsValid,I,colonisation,cp,State_ColonyCost within the free colonial points
+0x005F5640,CColonialChange_Apply,C,colonisation,cp,history change of token colonial (0x760): State_SetColonialLevel
+0x00748820,CProvinceView_OnColonyButton,I,ui,cp,confirm window for a state or CCreateColonyCommand
+0x0084D1D0,AI_ColonialUpdate,I,ai,cp,"protectorates, states, colonies (as soon as the points allow), then investments"
+0x00965870,Pop_MaxRegiments,I,pops,cp,"(pop, bool ignoreMultiplier): size / regiment size + 1; the size is multiplied by the protectorate, colony or non-core define after province+0x190"
+0x008D3960,CCivilizationProgressTrigger_Evaluate,C,triggers,cp,"country+0xA60 -> +0x378 >= trigger+0x1C, both x1000"
+0x008D39A0,CCivilizationProgressTrigger_Describe,C,triggers,cp,"vtable 0x00E30C10 slot 10: writes +0x1C without decimals, so 0 below 1.0"
+0x008D3750,CbProgressTrigger_Describe,C,triggers,cp,"tooltip with TRIGGER_CB_PROGRESS_LESS / _ATLEAST (in a NOT)"
+0x0042C180,LocalizeWithValue,C,ui,cp,"ECX = variable name, EDX = key (const char*), stack (std::string* out, const std::string* value), caller cleans: Localize with one $VAR$ replaced; returns out"
+0x00988A50,Fixed_ToString,C,util,cp,"stdcall (std::string* out, int x1000, int decimals), RET 0xC"

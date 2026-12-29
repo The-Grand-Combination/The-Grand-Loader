@@ -122,9 +122,9 @@ se_set_mapmode_buttons,0x0066C180,55 8B EC 64 A1 00 00 00 00,jump hook,shipped,c
 se_event_ontoken,0x00E2C844,80 62 8A 00,vtable slot,shipped,cp,"Script Extender event_background: CEvent vt slot 4 (Event_OnToken, relocated) -> keeps background (token 0x99) values, the rest goes to the original"
 se_event_window_fire,0x008A8476,E8 B5 0A 00 00,call redirect,shipped,cp,Script Extender event_background: CALL EventWindow_ctor in Event_Fire -> wrapper that sets the Background sprite after the original
 se_event_window_console,0x0041F54E,E8 DD 99 48 00,call redirect,shipped,cp,Script Extender event_background: CALL EventWindow_ctor in Console_Event
-se_vassal_color_political_owner,0x007FCAD7,E8 E4 EA CF FF,call redirect,shipped,cp,"Script Extender vassal_map_color: CALL Country_GetMapColor (owner) in MapColor_Political -> original, then a substate/puppet gets a blend with its overlord colour; XMM1 kept"
+se_vassal_color_political_owner,0x007FCAD7,E8 E4 EA CF FF,call redirect,shipped,cp,"Script Extender vassal_map_color: CALL Country_GetMapColor (owner) in MapColor_Political -> original, then a substate/puppet gets a blend with its overlord colour; XMM1 kept; (chained with se_colonial_color_political)"
 se_vassal_color_political_controller,0x007FCB22,E8 99 EA CF FF,call redirect,shipped,cp,Script Extender vassal_map_color: controller in MapColor_Political
-se_vassal_color_plain_owner,0x007FCC36,E8 85 E9 CF FF,call redirect,shipped,cp,Script Extender vassal_map_color: owner in MapColor_PoliticalPlain
+se_vassal_color_plain_owner,0x007FCC36,E8 85 E9 CF FF,call redirect,shipped,cp,"Script Extender vassal_map_color: owner in MapColor_PoliticalPlain; (chained with se_colonial_color_plain)"
 se_vassal_color_plain_controller,0x007FCC76,E8 45 E9 CF FF,call redirect,shipped,cp,Script Extender vassal_map_color: controller in MapColor_PoliticalPlain
 se_demand_province_load,0x0063DCD2,E8 E9 F0 2C 00,call redirect,shipped,cp,"Script Extender demand_province: CALL CBManager_Load -> registers po_demand_province (Token_AddDynamic) first; (chained with se_treaty_load)"
 se_demand_province_keyword,0x00E33734,E0 A1 90 00,vtable slot,shipped,cp,"Script Extender demand_province: CCasusBelliType vt slot 4 (OnKeyword, relocated) -> po_demand_province = yes adds po_demand_state once and marks the CB; (chained with se_treaty_keyword)"
@@ -136,7 +136,7 @@ se_treaty_create,0x0090E850,55 8B EC 83 E4 F8,JMP hook + trampoline,shipped,cp,"
 se_treaty_ai_switch,0x00820EBB,8B 06 8B 50 20 8B CE,JMP thunk,shipped,cp,"Script Extender treaty: type switch of AI_ProcessPendingProposals -> our vtable: chance 0 / 100, then JMP 0x0082102B (CMP EAX,0x32)"
 se_treaty_keyword,0x00E33734,E0 A1 90 00,vtable slot,shipped,cp,"Script Extender treaty: CCasusBelliType vt slot 4 (OnKeyword), chained after demand_province -> is_treaty_cb = yes marks the CB; (chained with se_demand_province_keyword)"
 se_treaty_load,0x0063DCD2,E8 E9 F0 2C 00,call redirect,shipped,cp,"Script Extender treaty: CALL CBManager_Load, chained -> registers is_treaty_cb, treaty_action, se_treaty_money (Token_AddDynamic) and passes the block of common/se_cb_types.generated.txt (cb_types.txt + the plugin's treaty CBs); (chained with se_demand_province_load)"
-se_treaty_gfx,0x00635D89,8B 55 C0 8B 8A 28 01 00 00,JMP thunk,shipped,cp,"Script Extender treaty: end of the .gfx loop of EU3App_LoadResources -> parses the plugin's interface/*.gfx there (later, sprites get no texture)"
+se_treaty_gfx,0x00635D89,8B 55 C0 8B 8A 28 01 00 00,JMP thunk,shipped,cp,"Script Extender treaty and claimed_land: end of the .gfx loop of EU3App_LoadResources -> parses the plugin's interface/*.gfx there (later, sprites get no texture)"
 se_treaty_gui,0x0063690D,E8 7E D8 36 00,call redirect,shipped,cp,Script Extender treaty: CALL Gui_Finalize -> parses the plugin's interface/*.gui first
 se_treaty_messagetypes,0x0063C4AA,E8 F1 8A 06 00,call redirect,shipped,cp,Script Extender treaty: CALL MessageTypes_Read (interface/messagetypes.txt) -> then the plugin's interface/se_messagetypes.txt
 se_treaty_button_ctor,0x0061BE1B,E8 50 64 00 00,call redirect,built,cp,"Script Extender treaty: CALL CDiplomacyView_Setup in CDiplomacyView_ctor -> the vanilla setup, then an 18th diplomacy_option (Propose Treaty) in the first free cell of the action grid, its action_option bound to a glue that opens the treaty editor"
@@ -216,3 +216,26 @@ se_di_set_country_flag,0x008829E0,55 8B EC 83 EC 08,jump hook,built,cp,Script Ex
 se_di_clr_country_flag,0x00882A40,55 8B EC 8D 51 20,jump hook,built,cp,Script Extender direct_immigration: entry of CClrCountryFlagEffect_Execute: same
 cp_condition_text_modifier,0x008AE2A2,E8 39 51 00 00,call redirect,diagnostic,cp,"condition_profiler: CALL TriggerBlock_AddChild in CMtthModifier_OnToken -> the text, file and line of each condition are kept. The same hook goes into slot 4 (+0x10) of the other 16 classes that evaluate children, which all hold 0x008B33E0"
 cp_condition_text_and,0x00DF99A4,E0 33 8B 00,slot replace,diagnostic,cp,"condition_profiler: CAndTrigger slot 4, one of the 16"
+se_claimed_add_province,0x004CEB67,8B 86 90 01 00 00 85 C0,JMP hook + trampoline,built,cp,"Script Extender claimed_land: State_AddProvince -> claimed land takes the level of the protectorate or colony it joins"
+se_claimed_cost,0x004D5E90,8B 48 4C 2B 48 48,JMP hook + trampoline,built,cp,"Script Extender claimed_land: entry of State_ColonyCost -> level 3 costs one CREATE_PROTECTORATE_COST"
+se_claimed_click,0x007488BC,8B 87 84 00 00 00,JMP thunk,built,cp,"Script Extender claimed_land: level 3 counts as 1 in the click on colony_button"
+se_claimed_execute,0x005854E5,8B 80 84 00 00 00,JMP thunk,built,cp,"Script Extender claimed_land: level 3 counts as 1 in CCreateColonyCommand_Execute"
+se_claimed_check,0x0058591E,8B 80 84 00 00 00,JMP thunk,built,cp,"Script Extender claimed_land: level 3 counts as 1 in the check of CCreateColonyCommand"
+se_claimed_pop_view_level,0x007BF400,8B 86 84 00 00 00,JMP thunk,built,cp,"Script Extender claimed_land: level 3 counts as 1 in the population view tooltip"
+se_claimed_regiments,0x009658C7,8B 81 90 01 00 00,JMP thunk,built,cp,"Script Extender claimed_land: level 3 counts as 1 in Pop_MaxRegiments"
+se_claimed_new_level,0x00585555,BA 02 00 00 00,JMP thunk,built,cp,"Script Extender claimed_land: the level CCreateColonyCommand_Execute gives -> 1 from level 3"
+se_claimed_frame,0x0073F4A2,33 C0 83 F9 01 8B 4C 24 48 0F 95 C0 40,JMP thunk,built,cp,"Script Extender claimed_land: frame of colony_button -> a 3-frame sprite on claimed land"
+se_claimed_view_name,0x00745C37,BA 6C 31 E1 00,JMP thunk,built,cp,"Script Extender claimed_land: tooltip key -> ours at level 3; PW_PROTECTORATE (operand relocated)"
+se_claimed_view_upgrade,0x00745D95,BA 7C 31 E1 00,JMP thunk,built,cp,"Script Extender claimed_land: tooltip key -> ours at level 3; PW_UPGRADE_TO_COLONY (operand relocated)"
+se_claimed_view_cannot,0x00745DD2,BA 94 31 E1 00,JMP thunk,built,cp,"Script Extender claimed_land: tooltip key -> ours at level 3; PW_CANT_UPGRADE_TO_COLONY (operand relocated)"
+se_claimed_pop_view_name,0x007BF28E,68 6C 31 E1 00,JMP thunk,built,cp,"Script Extender claimed_land: tooltip key -> ours at level 3; PW_PROTECTORATE in the population view (operand relocated)"
+se_claimed_pop_view_upgrade,0x007BF459,BA 7C 31 E1 00,JMP thunk,built,cp,"Script Extender claimed_land: tooltip key -> ours at level 3; PW_UPGRADE_TO_COLONY in the population view (operand relocated)"
+se_claimed_pop_view_cannot,0x007BF47F,BA 94 31 E1 00,JMP thunk,built,cp,"Script Extender claimed_land: tooltip key -> ours at level 3; PW_CANT_UPGRADE_TO_COLONY in the population view (operand relocated)"
+se_claimed_can_upgrade_view,0x0073F652,E8 79 28 D9 FF,call redirect,built,cp,"Script Extender claimed_land: CALL State_CanBecomeColony in CProvinceView_FrameUpdate -> true for level 3; EDX kept"
+se_claimed_can_upgrade_tooltip,0x00745D40,E8 8B C1 D8 FF,call redirect,built,cp,"Script Extender claimed_land: CALL State_CanBecomeColony in CProvinceView_OnTooltip -> true for level 3"
+se_colonial_color_political,0x007FCAD7,E8 E4 EA CF FF,call redirect,built,cp,"Script Extender colonial_map_color: owner colour in MapColor_Political -> blended with white by colonial level; (chained with se_vassal_color_political_owner)"
+se_colonial_color_plain,0x007FCC36,E8 85 E9 CF FF,call redirect,built,cp,"Script Extender colonial_map_color: owner colour in MapColor_PoliticalPlain; (chained with se_vassal_color_plain_owner)"
+se_colonial_redraw_colony,0x00585665,E8 76 05 FC FF,call redirect,built,cp,"Script Extender colonial_map_color: CALL Country_UpdateColonialPoints in CCreateColonyCommand_Execute -> political map mode marked dirty"
+se_colonial_redraw_state,0x00585040,E8 5B CF F4 FF,call redirect,built,cp,"Script Extender colonial_map_color: CALL State_MakeFull in CCreateStateCommand_Execute -> political map mode marked dirty"
+cp_civ_progress_negated,0x008D3A2D,E8 4E 87 B5 FF,call redirect,built,cp,"fix_civilization_progress_text: CALL LocalizeWithValue in CCivilizationProgressTrigger_Describe, in a NOT (ESI = trigger) -> the real percentage"
+cp_civ_progress_plain,0x008D3B04,E8 77 86 B5 FF,call redirect,built,cp,"fix_civilization_progress_text: the same for the plain condition"

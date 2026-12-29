@@ -6,6 +6,7 @@
 #include "config.h"
 #include "crash_log.h"
 #include "features/interface/chat_lines.h"
+#include "features/interface/civ_progress_text.h"
 #include "features/interface/clipboard_paste.h"
 #include "features/interface/join_port.h"
 #include "features/interface/last_ip.h"
@@ -136,6 +137,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_join_port(config);
     cp::features::install_chat_lines(config);
     cp::features::install_notice_popups(config);
+    cp::features::install_civ_progress_text(config);
     tgl::log_off_summary();
     return 0;
 }

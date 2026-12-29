@@ -66,6 +66,7 @@ add_library(performance_patch SHARED
     src/features/interface/clipboard_paste.cpp
     src/features/interface/last_ip.cpp
     src/features/interface/notice_popups.cpp
+    src/features/interface/civ_progress_text.cpp
     src/features/interface/join_port.cpp
     src/parallel/worker_pool.cpp
     src/parallel/trigger_locks.cpp

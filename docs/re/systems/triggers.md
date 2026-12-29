@@ -117,6 +117,14 @@ As for an effect ([effects.md](effects.md), "Recipe: a new effect"), with these 
 4. **Tooltip** (slot 10): thiscall `(std::string* out, scope, bool negated, int depth)`, RET 0x10. `out` is
    uninitialised; the text ends in a newline, and the parent adds the indent and the yes/no mark. **[C]**
 
+### Tooltip of `civilization_progress` **[C]**
+
+`CCivilizationProgressTrigger_Describe` (`0x008D39A0`) is a copy of the one of the casus belli progress condition
+(`0x008D3750`). Both write trigger `+0x1C` (x1000) with `Fixed_ToString` and no decimals, but a CB's progress runs to 100
+and this one to 1, so `$PERCENTAGE$` is 0. The key is `TRIGGER_CIV_PROGRESS_LESS` for the plain condition and
+`TRIGGER_CIV_PROGRESS_ATLEAST` in a `NOT` (slot 10's `negated`), the opposite of what the names say; the game's
+localisation has neither. Fixed by `fix_civilization_progress_text` (`cp_civ_progress_*` in `patch_sites.csv`).
+
 ## Effects
 
 `CEffect` blocks execute through slot `0x2C` (block) / slot 11 (`+0x2C`) per effect:

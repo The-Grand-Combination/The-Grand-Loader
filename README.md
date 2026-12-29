@@ -9,6 +9,48 @@ Runtime patches for Victoria II 3.04.
 
 Don't forget to join our [discord server](https://discord.gg/xuDjNrmpFR).
 
+## Features
+
+What the Script Extender adds. Details, settings and texts of each: [script_extender/README.md](script_extender/README.md).
+For the Performance Patch, see [docs/README.md](docs/README.md).
+
+### Triggers
+
+| trigger | scope | true when |
+|---|---|---|
+| `has_province_flag = name` | province | the province has the flag; the game has the keyword but never made it work |
+| `has_empty_non_sea_adjacent_province = yes` | province | a neighbour is land without an owner; the game's `has_empty_adjacent_province` also counts sea |
+| `total_and_vassal_num_of_ports = 5` | country | the country and its vassals, puppets and substates have at least 5 ports |
+| `has_global_flag = script_extender_loaded` | any | the Script Extender is running, so a mod can [warn players who lack it](script_extender/README.md#warning-players-who-do-not-have-it) |
+
+### Effects
+
+| effect | what it does |
+|---|---|
+| `change_flag = "USA/USA_51"` | gives the country the flag `gfx/flags/extra/USA/USA_51.tga`, whatever its government; `default` undoes it |
+| `change_country_name = USA_empire` | names the country with the localisation keys `USA_empire` and `USA_empire_ADJ`; `default` undoes it |
+| `dismantle = TAG`, `dismantled_by = TAG` | the winner imposes a forced treaty on the loser after the peace; `dismantle_gw` and `dismantled_by_gw` are the Great War forms. Needs the Treaty System |
+
+### Other script and mod files
+
+| where | what | what it does |
+|---|---|---|
+| `common/cb_types.txt` | `po_demand_province = yes` | a war goal for one province instead of a state |
+| `common/cb_types.txt` | `is_treaty_cb = yes`, `po_partition = yes` | the CB can be a treaty term; its land can become new countries. Needs the Treaty System |
+| an event | `background = "war"` | gives the event's window its own background image |
+| a modifier | `rich_income_modifier`, `middle_income_modifier`, `poor_income_modifier` | scale what the pops of that strata earn, from country modifiers too; in the game they barely do anything |
+| `common/buildings_ai.txt` | one block per building | the AI builds the mod's own province buildings |
+| `history/provinces` | `colonial = 3` | [claimed land](script_extender/README.md#claimed-land), a colonial level below the protectorate. Off by default |
+
+### In game
+
+- **Building map mode:** click the infrastructure map mode again to go through every province building.
+- **Upgrade everywhere:** Ctrl+Shift+click on a building's Expand button expands it across the whole country.
+- **Vassal colours:** substates and puppets are drawn as a shade of their overlord.
+- **Colonial colours:** colonial provinces are paler than states, by level. Off by default.
+- **Direct Immigration** (Other Mods): choose, per province, which cultures and professions to attract or send away.
+- **Treaty System** (Other Mods): propose treaties in peacetime, trading land, subjects and money.
+
 ## Install
 
 1. From the release, download **TGL + Performance Patch and Script Extender** (`the-grand-loader-<version>.zip`) and, if
@@ -36,21 +78,12 @@ and `se_treaty*`.
 Settings are in `mod/performance_patch/performance_patch.ini`, with one line explaining each option. Each launch writes
 `the_grand_loader.log` next to `v2game.exe` (a second instance running from the same folder writes `the_grand_loader.<pid>.log`).
 
-## Development
+## Contributing
 
-```
-build.cmd     build into build/ (the game layout), run the tests, write the two release zips into out/release/
-deploy.cmd    build and copy into the game folder (set V2_GAME_DIR in deploy.local.cmd)
-package.cmd   build, plus one zip per plugin and the SDK
-```
+Building, code layout, rules and releases: [docs/Contributing.md](docs/Contributing.md).
 
-All three take a version, e.g. `build.cmd 3.2.0`; without one the build calls itself `dev`. How to publish a release:
-[docs/Contributing.md](docs/Contributing.md#releases).
+## License
 
-Requires Visual Studio Build Tools (x86 C++), CMake ≥ 3.25 and Ninja.
-
-- Contributing (setup, rules, pull request checklist): [docs/Contributing.md](docs/Contributing.md)
-- Writing another plugin: [launcher/PLUGINS.md](launcher/PLUGINS.md)
-- Coding rules and why: [docs/CODING.md](docs/CODING.md)
-- How each optimisation works, with timings: [docs/README.md](docs/README.md)
-- Reverse engineering of `v2game.exe`: [docs/re/README.md](docs/re/README.md)
+[MIT](LICENSE): use, change and redistribute it, in your own mod too, as long as you keep the copyright notice and
+the license text with it. It covers this project's own work, not Victoria II: the game, and anything here taken from
+it (such as the decompiled excerpts in `docs/re/raw/`), belongs to its owners.

@@ -77,6 +77,7 @@ constexpr uint32_t kProvinceController = 0x134;
 constexpr uint32_t kProvinceCores = 0x148;  // vector<CountryRef> {tag, index}
 constexpr uint32_t kProvinceCoastal = 0x158;  // CPort*; null = no port
 constexpr uint32_t kProvinceState = 0x188;  // CState*
+constexpr uint32_t kProvinceColonialLevel = 0x190;  // as kStateColonyStatus; `colonial` in saves and history
 constexpr uint32_t kProvinceFlags = 0x328;  // CFlags
 constexpr uint32_t kProvincePopLists = 0x194;  // vector of 16-byte entries, one per pop type: +0 first pop
 
@@ -98,6 +99,9 @@ constexpr uint32_t kCultureText = 0x34;  // std::string: its localised name
 constexpr uint32_t kStateProvinceIds = 0x48;  // vector<int>
 constexpr uint32_t kStateOwnerIndex = 0x5C;
 constexpr uint32_t kStateColonyStatus = 0x84;  // > 0: colonial (CIsColonialTrigger_Evaluate)
+constexpr int kLevelProtectorate = 1;
+constexpr int kLevelColony = 2;
+constexpr int kLevelClaimed = 3;  // of claimed_land, below a protectorate; the game knows 0 (state), 1 and 2
 
 // CBuilding, CProvinceBuilding, constructions, the technology levels
 constexpr uint32_t kTechMaxLevels = 0x08;  // int[] indexed by CBuilding+0x58 (max_<building>)

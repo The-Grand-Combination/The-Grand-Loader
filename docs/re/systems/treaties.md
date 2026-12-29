@@ -343,6 +343,7 @@ Per file, as `EU3App_LoadResources` does: `FileReader_ctor` `0x0098FFC0`, vtable
   (at `Gui_Finalize`), the sprite's texture at `+0xD0` stays null and drawing it crashes (`Sprite_Draw`
   `0x00A28990` at `0x00A28A6B`).
 - `.gui` before `Gui_Finalize` works.
+- The `.gfx` hook is shared: `game/plugin_interface.cpp` installs it once, for `treaty` and `claimed_land`.
 - Texture paths: `TextureManager_LoadFile` replaces `\\` with `/` (`String_ReplaceAll` `0x00989720`) and
   tries `.dds` before `.tga`. Paths are from the game folder (PhysFS root):
   `mod\\script_extender\\gfx\\interface\\x.tga`.

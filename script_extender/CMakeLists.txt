@@ -9,6 +9,8 @@ add_library(script_extender SHARED
     src/features/change_country_name.cpp
     src/features/change_flag.cpp
     src/features/buildings_ai.cpp
+    src/features/claimed_land.cpp
+    src/features/colonial_map_color.cpp
     src/features/country_upgrade.cpp
     src/features/demand_province.cpp
     src/features/direct_immigration.cpp
@@ -58,6 +60,7 @@ add_library(script_extender SHARED
     src/game/script_text.cpp
     src/game/map.cpp
     src/game/physfs.cpp
+    src/game/plugin_interface.cpp
     src/game/triggers.cpp
 )
 

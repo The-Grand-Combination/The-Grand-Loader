@@ -58,6 +58,36 @@ Details: [Direct Immigration](submods/se_direct_immigration/README.md), [Treaty 
 | `treaty` | Peacetime treaties, when a ticked mod asks for them (the Treaty System submod; `script_extender = "treaty"` in a `.mod`; or a mod with `common/se_partitions.txt` or `common/ai_interests.txt`). A "Propose Treaty" button in the diplomacy view (an 18th action, right of "Command Units"; "Justify war" is untouched) opens an editor where the player demands and offers terms (CBs with `is_treaty_cb = yes`: the plugin's `common/se_treaty_cbs.txt` adds 11, such as ceding a state or province, tributes, joining a sphere, becoming a puppet, releasing a puppet, freeing peoples; a mod may mark its own) and money. The other country answers in the vanilla box; the AI weighs what it gains against what it gives, relations and power (`treaty_ai_*` keys; `yesmen` makes it accept). `treaty_infamy = 1`: a term costs its CB's infamy. The script effects `dismantle = TAG`, `dismantled_by = TAG` and their `_gw` forms (Great War) make the winner impose a forced treaty on the loser after the peace, with a budget of points by the loser's rank (`treaty_dismantle_*` keys); a human dismantler picks the terms in a forced editor, an AI dismantler picks them itself; one forced treaty per loser per peace, however many goals carry the effect. `po_partition = yes` in a treaty CB lets the land become countries listed in the mod's `common/se_partitions.txt`. Every player in a multiplayer game needs the plugin. |
 | `direct_immigration` | Needs the Direct Immigration submod, or a mod with its files. A "Direct Immigration" button left of the national focus in the province view. It opens a window like the national focus one, with four groups of options: attract immigrants by culture, encourage emigration by culture, attract by profession, encourage emigration by profession. The culture groups offer accepted, unaccepted and one option per culture living in the player's country, with arrows and a search box (by name, ignoring case and accents) when they do not fit. The profession groups offer one option per pop type the game loaded, whatever the mod: its localised name, and its icon from the mod's own `GFX_pops_mini` strip. Several options can be chosen per province, up to two per national focus the country has; the focuses are not used up. A chosen option has a gold frame, a click removes it, and "Remove Direction" clears the province; with Ctrl held it clears the whole country. The button in the province view is yellow while the province has a choice in force. Arrows on the map show the largest transfers of the last month that the choices caused, always, at the zoom levels that show unit arrows (type `seMigrantArrow` of the mod's `interface/*.gfx`, else the game's `moveArrow`). Migrants of an attracted group settle only in the provinces that attract it (pop types with `state_capital_only`: in the capital of that province's state); a group told to emigrate leaves its province much faster, while the same group in other provinces and everybody else in that province stay. Each choice in force adds `direct_immigration_admin` percent to the country's administration spending (default 20; 0 = free), paid from the treasury every day at the administration slider's setting and shown in the budget; bureaucrats do not earn more from it. The choices work in proportion to the administration spending actually paid: full effect with the slider at 100%, none at 0%; attraction holds up better in between (87% of its effect at 50%, 57% at 25%). The choices are kept in saves as country flags (`se_di_*`). **Changes results**: in multiplayer every player needs the same settings. The AI does not use it. It needs a mod whose `province_interface.gui` has the `direct_immigration` button and the `direct_immigration_window` window; without them nothing changes. `direct_immigration_log = 1` logs each opening and click. |
 | `vassal_map_color` | On the political map a substate or puppet is drawn in a blend of its overlord's colour and its own: `vassal_map_color_own` percent of its own (default 30; 0 = the overlord's colour, 100 = vanilla). Each vassal stays distinct while reading as a shade of its overlord; occupation stripes use the same shades. Uses the current colour of both countries, per-government colours included. Display only: the country's colour and saves are untouched. |
+| `claimed_land` | Off by default. A colonial level below the protectorate: `colonial = 3` in a province's history file, for all the provinces its owner has in the region. Nothing in game creates it: colonising still makes a protectorate. It behaves as a colonial state (no factories, `is_colonial` is true), needs the pop size of a protectorate for regiments and costs no colonial points to keep. Its owner can make it a protectorate with the button of the province view, for `COLONIZATION_CREATE_PROTECTORATE_COST`; the AI never does. Where it joins a protectorate or a colony of the same owner in the region, all of it takes that level. The button gets an icon of its own on claimed land. Multiplayer: every player needs the same value. How to use it in a mod: [Claimed land](#claimed-land). |
+| `colonial_map_color` | Off by default. On the political map colonial provinces are paler than states: `colonial_map_color_colony`, `_protectorate` and `_claimed` percent of the owner's colour, the rest white. The stripes of an occupation keep the occupier's full colour. Display only. |
+
+## Claimed land
+
+For a mod that wants land a country claims but does not control yet.
+
+1. Set `claimed_land = 1` in `mod/script_extender/script_extender.ini`, and `colonial_map_color = 1` for the map colours.
+2. In `history/provinces`, write `colonial = 3` in every province the country owns in the region:
+
+   ```
+   owner = ENG
+   controller = ENG
+   colonial = 3
+   ```
+3. Start a new game: a save keeps the levels it was made with.
+
+| `colonial` | level | share of the owner's colour on the map |
+|---|---|---|
+| 3 | claimed land | 25% |
+| 1 | protectorate | 50% |
+| 2 | colony | 75% |
+| 0, or no key | state | 100% |
+
+The numbers are not in order because the game's own 1 and 2 keep their meaning. With `claimed_land = 0` the game still
+accepts a 3, but shows it as a protectorate that can never be upgraded, so a mod that uses the level should ship the
+option on. The icon is `gfx/interface/se_colony_icon.dds`, three frames of 28 x 28: claimed land, protectorate, colony.
+
+The three texts are `SE_CLAIMED_LAND`, `SE_UPGRADE_TO_PROTECTORATE` and `SE_CANT_UPGRADE_TO_PROTECTORATE`; a mod can
+define them in its own localisation.
 
 ## Tuning keys
 
@@ -69,6 +99,9 @@ the AI accepts when it is at least 0. Details: `docs/re/systems/treaties.md` ("A
 | ini key | default | meaning |
 |---|---|---|
 | `vassal_map_color_own` | 30 | percent of a vassal's own colour in its map colour (0 = the overlord's, 100 = vanilla) |
+| `colonial_map_color_colony` | 75 | percent of the owner's colour in a colony, 0 to 100 (100 = vanilla) |
+| `colonial_map_color_protectorate` | 50 | ... in a protectorate |
+| `colonial_map_color_claimed` | 25 | ... on claimed land |
 | `direct_immigration_admin` | 20 | percent each choice in force adds to the country's administration spending, 0 to 1000 (0 = no cost) |
 | `treaty_infamy` | 1 | a term costs its CB's infamy, as a war goal |
 | `treaty_ai_reluctance` | 10 | points the AI wants on top of a fair deal |

@@ -13,10 +13,13 @@ const char* const kLocalKeys[] = {
     // Performance Patch
     "skip_network_wait", "engine_worker_threads", "background_sleep_ms", "mp_host_wait_days", "oos_notice",
     "borderless_fullscreen", "fix_edge_scroll", "edge_scroll_lock", "clipboard_paste", "save_last_ip",
-    "join_port", "chat_line_seconds", "notice_popup_seconds", "compress_flag_cache", "share_flag_atlases",
+    "join_port", "chat_line_seconds", "notice_popup_seconds", "fix_civilization_progress_text",
+    "compress_flag_cache", "share_flag_atlases",
     "large_address_aware", "oos_test_button",
     // Script Extender
     "building_map_mode", "vassal_map_color", "vassal_map_color_own", "event_background",
+    "colonial_map_color", "colonial_map_color_colony", "colonial_map_color_protectorate",
+    "colonial_map_color_claimed",
 };
 const char* const kLocalSuffixes[] = {"_log", "_profiler", "_profiling"};
 

@@ -16,6 +16,15 @@ constexpr uint32_t kButtonDisable = 0xBC;
 constexpr uint32_t kButtonSetText = 0xCC;   // (const std::string*, font 0)
 constexpr uint32_t kButtonObservers = 0x54; // vt[4] add, vt[8] remove
 
+constexpr uint32_t kButtonSetSprite = 0xE0; // Button_SetSprite 0x009EF5B0: keeps position and frame
+constexpr uint32_t kButtonSprite = 0xA0;
+
+// Sprite types: the table in g_renderDevice, and the method that makes a sprite of one
+constexpr uint32_t kRenderDevice = 0x01258A74;
+constexpr uint32_t kSpriteTypes = 0xA0;
+constexpr uint32_t kSpriteTypesFind = 0x005C2AD0; // EAX = table, (const std::string* name), RET 4
+constexpr uint32_t kSpriteTypeMake = 0x48;
+
 // Text boxes: the string shown, and the text sprite that draws it
 constexpr uint32_t kTextBoxString = 0xDC;
 constexpr uint32_t kTextBoxSprite = 0xA0;
@@ -100,6 +109,41 @@ void enable(uintptr_t button, bool on) {
 void set_frame(uintptr_t button, int frame) {
     if (button) {
         vt<void(__fastcall*)(uintptr_t, void*, int)>(button, kButtonSetFrame)(button, nullptr, frame);
+    }
+}
+
+uintptr_t find_sprite_type(const std::string& name) {
+    uintptr_t device = read<uintptr_t>(hooks::exe_va(kRenderDevice));
+    if (!device) {
+        return 0;
+    }
+    GameString game_name(name);
+    const GameString* name_ptr = &game_name;
+    uintptr_t table = device + kSpriteTypes;
+    uintptr_t find_type = hooks::exe_va(kSpriteTypesFind);
+    uintptr_t found; // `type` is reserved in inline asm
+    __asm {
+        push name_ptr
+        mov eax, table
+        call find_type
+        mov found, eax
+    }
+    return found;
+}
+
+uintptr_t new_sprite(const std::string& type_name) {
+    uintptr_t sprite_type = find_sprite_type(type_name);
+    using MakeFn = uintptr_t(__fastcall*)(uintptr_t, void*);
+    return sprite_type ? vt<MakeFn>(sprite_type, kSpriteTypeMake)(sprite_type, nullptr) : 0;
+}
+
+uintptr_t button_sprite(uintptr_t button) {
+    return button ? read<uintptr_t>(button + kButtonSprite) : 0;
+}
+
+void set_button_sprite(uintptr_t button, uintptr_t sprite) {
+    if (button && sprite) {
+        vt<void(__fastcall*)(uintptr_t, void*, uintptr_t)>(button, kButtonSetSprite)(button, nullptr, sprite);
     }
 }
 

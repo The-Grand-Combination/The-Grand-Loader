@@ -1249,3 +1249,21 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   one in Steam's manifest of depot 215001: it ships that way. No other release was checked.
 - **Built:** `large_address_aware`, for an exe without it. It changes the file for the next start, since Windows reads the
   flag when it creates the process.
+
+## 2026-12-28 — Colonial levels: what an extra one would need
+
+- **Question:** how does the game keep protectorate, colony and state apart, and can a level be added?
+- **Found:** one int per province and state (0 state, 1 protectorate, 2 colony), read from saves with no upper limit. Most code asks
+  only "above 0"; about a dozen places compare with 1 or 2. -> [systems/colonisation.md](systems/colonisation.md), "Colonial levels"
+- **Built:** `claimed_land`, level 3 as a step below the protectorate, and `colonial_map_color`. Both are off by default.
+- **Found while building:** a changed level redraws nothing by itself, and the map shader ignores alpha, so the paler shades
+  are blends with white. -> [systems/map-modes.md](systems/map-modes.md), "Political colours"
+- **Ran once in game:** every hook installed, the sprite file was read and the game loaded, with no error in the log.
+- **Open:** the colours, the icon and the upgrade are not confirmed on screen. The effect of a level 3 on the rest of the
+  engine is read from the listing.
+
+## 2026-12-29 — The tooltip of `civilization_progress` always asks for 50%
+
+- **Found:** the engine writes the fraction without decimals, so `$PERCENTAGE$` is 0; it ships no text for the condition, and
+  mods filled the gap with a fixed "50%". -> [systems/triggers.md](systems/triggers.md), "Tooltip of `civilization_progress`"
+- **Built:** `fix_civilization_progress_text`. The evaluation was right and is untouched. Not seen in game yet.

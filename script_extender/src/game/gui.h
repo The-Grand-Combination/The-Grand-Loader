@@ -28,6 +28,13 @@ void enable(uintptr_t button, bool on);
 void set_frame(uintptr_t button, int frame);               // 1-based
 void set_text(uintptr_t textbox, const std::string& text); // of an instantTextBoxType, never of a button
 
+// The sprite type of a .gfx file by name, or 0; a new sprite of it, or 0; and the sprite a button draws,
+// which the button owns: setting one deletes the one before.
+uintptr_t find_sprite_type(const std::string& name);
+uintptr_t new_sprite(const std::string& type_name);
+uintptr_t button_sprite(uintptr_t button);
+void set_button_sprite(uintptr_t button, uintptr_t sprite);
+
 // Edit boxes; show() works on them as on buttons. A click gives one the keyboard: the GUI hands it every key
 // before the shortcuts of the buttons, while it is visible (CGui_ProcessEvents).
 std::string edit_text(uintptr_t edit);

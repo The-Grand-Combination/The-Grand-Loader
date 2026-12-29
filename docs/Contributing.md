@@ -24,13 +24,23 @@ Victoria II 3.04 (Steam). The patches support that exact exe only; its SHA-256 i
 ```
 build.cmd     build into build/ (the game layout), run the unit tests, write the two release zips into out/release/
 deploy.cmd    build and copy into the game folder
+package.cmd   build, plus one zip per plugin and the SDK
 ```
+
+All three take a version, e.g. `build.cmd 3.2.0`; without one the build calls itself `dev`.
 
 `deploy.cmd` reads the game folder from `deploy.local.cmd`, which you create in the repository root (git-ignored):
 
 ```
 set "V2_GAME_DIR=C:\Program Files (x86)\Steam\steamapps\common\Victoria 2"
 ```
+
+## Further reading
+
+- Coding rules and why: [CODING.md](CODING.md)
+- How each optimisation works, with timings: [README.md](README.md)
+- Writing another plugin: [PLUGINS.md](../launcher/PLUGINS.md)
+- Reverse engineering of `v2game.exe`: [re/README.md](re/README.md)
 
 ## Where a change goes
 
@@ -103,6 +113,11 @@ is for bug reports: unlike the signature, it proves nothing.
 A build of the same commit on your machine has other hashes: the compiler writes the time into the files.
 
 `build.cmd 3.2.0` makes the same layout on your machine; `package.cmd 3.2.0` also makes a zip per plugin and the SDK.
+
+## License
+
+The project is under the [MIT license](../LICENSE). By opening a pull request you agree that your change is released
+under it too. Only send work you have the right to license this way.
 
 ## Rules
 

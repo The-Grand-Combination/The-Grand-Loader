@@ -1,5 +1,3 @@
-#include <windows.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
@@ -11,6 +9,7 @@
 #include "features/treaty_ui/internal.h"
 #include "game/localisation.h"
 #include "game/objects.h"
+#include "game/plugin_interface.h"
 #include "game/script.h"
 #include "game/script_text.h"
 #include "hooks/memory.h"
@@ -19,15 +18,13 @@
 
 // Treaty screens: docs/re/systems/treaties.md ("Screens").
 //
-// - Loading, with the game's per-file sequence (FileReader, ParserBlock, (target+4)->vt[0xC]): the
-//   plugin's interface/*.gfx at the end of the game's .gfx loop (0x00635D89), so the sprites get the same
-//   later setup as the game's (parsed after it, a sprite has no texture at +0xD0 and drawing it
-//   crashes); its interface/*.gui before the CALL Gui_Finalize at 0x0063690D.
+// - Loading: the plugin's interface/*.gfx after the game's (game/plugin_interface.h), its interface/*.gui
+//   before the CALL Gui_Finalize at 0x0063690D.
 // - Answers: the accepted / declined messages are keyed SE_TREATY_<THEY|WE|OTHER>_<ACCEPT|DECLINE> (the
 //   action's name + the suffix CDiplomaticActionCommand_Execute adds). interface/se_messagetypes.txt adds
-//   those types (copies of the PEACE_* ones) right after interface/messagetypes.txt is read, and their
-//   texts (<type>_1.._6, _HEADER, _LOG, ...) go from our CSV into the game's localisation table, as
-//   Localize does for a missing key (Localisation_GetOrInsert, then Localisation_AddVariant).
+//   those types (copies of the PEACE_* ones) right after interface/messagetypes.txt is read, and their texts
+//   (<type>_1.._6, _HEADER, _LOG, ...) go from our CSV into the game's localisation table, as Localize does
+//   for a missing key (Localisation_GetOrInsert, then Localisation_AddVariant).
 // - Treaty CBs: common/se_treaty_cbs.txt of the plugin is appended to the cb_types.txt the game would read
 //   (the -mod= folder's, else the game's; game::game_file), into common/se_cb_types.generated.txt, which
 //   CBManager_Load then parses (it clears the CB list first, so a second call cannot add to it). Their names
@@ -42,59 +39,15 @@ using game::GameString;
 using game::read;
 using game::vt;
 
-constexpr uint32_t kGfxLoopEnd = 0x00635D89; // after the last .gfx: MOV EDX,[EBP-0x40]; MOV ECX,[EDX+0x128]
-constexpr uint8_t kGfxLoopEndBytes[] = {0x8B, 0x55, 0xC0, 0x8B, 0x8A, 0x28, 0x01, 0x00, 0x00};
 constexpr uint32_t kGuiFinalizeCall = 0x0063690D;  // CALL Gui_Finalize; EDI = the application
 constexpr uint32_t kMessageTypesCall = 0x0063C4AA; // CALL MessageTypes_Read for interface/messagetypes.txt
 constexpr uint32_t kMessageTypesRead = 0x006A4FA0; // stdcall (manager, block); deletes the block when done
 constexpr uint32_t kMessageManager = 0x006A4F40;   // () -> the message-type manager
 constexpr uint32_t kGuiFinalize = 0x009A4190;
-constexpr uint32_t kAppGfx = 0x11C;
 constexpr uint32_t kAppGui = 0x120;
-constexpr uint32_t kReadBlock = 0x0C; // (target+4)->vt[0xC](block)
 
 uintptr_t g_gui_finalize = 0;
-uintptr_t g_gfx_back = 0; // kGfxLoopEnd + 9
 uintptr_t g_message_types_read = 0;
-
-// The plugin folder as a PhysFS path (the game folder is the PhysFS root), e.g. "mod/script_extender".
-std::string plugin_physfs_dir() {
-    std::string relative = game::game_relative(host().plugin_dir);
-    return relative.empty() ? "mod/script_extender" : relative;
-}
-
-std::vector<std::string> files(const wchar_t* pattern) {
-    std::vector<std::string> out;
-    WIN32_FIND_DATAW data;
-    HANDLE h = FindFirstFileW((std::wstring(host().plugin_dir) + L"\\interface\\" + pattern).c_str(), &data);
-    if (h == INVALID_HANDLE_VALUE) {
-        return out;
-    }
-    do {
-        std::string name;
-        for (const wchar_t* c = data.cFileName; *c; ++c) {
-            name += static_cast<char>(*c);
-        }
-        out.push_back(name);
-    } while (FindNextFileW(h, &data));
-    FindClose(h);
-    std::sort(out.begin(), out.end());
-    return out;
-}
-
-// One file into `target` (the sprite database or the GUI), as EU3App_LoadResources does.
-void parse_file(uintptr_t target, const std::string& path) {
-    uintptr_t block = game::parser_block(path);
-    if (!block) {
-        return;
-    }
-    uintptr_t reader_iface = target + 4;
-    using ReadFn = void(__fastcall*)(uintptr_t, void*, uintptr_t);
-    vt<ReadFn>(reader_iface, kReadBlock)(reader_iface, nullptr, block);
-    using DeleteFn = void(__fastcall*)(uintptr_t, void*, int);
-    vt<DeleteFn>(block, 0)(block, nullptr, 1);
-    logf("treaty: loaded %s", path.c_str());
-}
 
 // --- Treaty answer messages ----------------------------------------------------------------------
 
@@ -108,7 +61,7 @@ const char* const kMessageSuffixes[] = {"_HEADER", "_1",    "_2",    "_3",    "_
 int __stdcall read_message_types(uintptr_t manager, uintptr_t block) {
     using ReadFn = int(__stdcall*)(uintptr_t, uintptr_t);
     int result = reinterpret_cast<ReadFn>(g_message_types_read)(manager, block);
-    std::string path = plugin_physfs_dir() + "/interface/se_messagetypes.txt";
+    std::string path = game::plugin_physfs_dir() + "/interface/se_messagetypes.txt";
     if (uintptr_t ours = game::parser_block(path)) {
         uintptr_t mgr = fn<uintptr_t(__cdecl*)()>(kMessageManager)();
         int r = reinterpret_cast<ReadFn>(g_message_types_read)(mgr, ours);
@@ -184,42 +137,20 @@ uintptr_t merged_cb_block() {
         logf("treaty: could not write common/se_cb_types.generated.txt; treaty CBs of the plugin not loaded");
         return 0;
     }
-    std::string merged = plugin_physfs_dir() + "/common/se_cb_types.generated.txt";
+    std::string merged = game::plugin_physfs_dir() + "/common/se_cb_types.generated.txt";
     logf("treaty: CBs from %s + common/se_treaty_cbs.txt", source.c_str());
     return game::parser_block(merged);
 }
 
 namespace {
 
-void __stdcall load_gfx(uintptr_t app) {
-    std::string dir = plugin_physfs_dir() + "/interface/";
-    if (uintptr_t gfx = read<uintptr_t>(app + kAppGfx)) {
-        for (const std::string& name : files(L"*.gfx")) {
-            parse_file(gfx, dir + name);
-        }
-    }
-}
-
-// Jumped to from kGfxLoopEnd (EBP = EU3App_LoadResources' frame, [EBP-0x40] = the application).
-__declspec(naked) void gfx_thunk() {
-    __asm {
-        SE_SAVE_ALL
-        push dword ptr [ebp - 0x40]
-        call load_gfx
-        SE_RESTORE_ALL
-        mov edx, [ebp - 0x40]
-        mov ecx, [edx + 0x128]
-        jmp g_gfx_back
-    }
-}
-
 void __stdcall load_files(uintptr_t app) {
     ensure_message_texts();
-    std::string dir = plugin_physfs_dir() + "/interface/";
+    std::string dir = game::plugin_physfs_dir() + "/interface/";
     uintptr_t gui = read<uintptr_t>(app + kAppGui);
     if (gui) {
-        for (const std::string& name : files(L"*.gui")) {
-            parse_file(gui, dir + name);
+        for (const std::string& name : game::plugin_interface_files(L"*.gui")) {
+            game::parse_interface_file(gui, dir + name);
         }
     }
 }
@@ -243,10 +174,7 @@ bool install_loading() {
         logf("treaty: the message types call at %08X is not the expected one; no answer messages",
              kMessageTypesCall);
     }
-    g_gfx_back = hooks::exe_va(kGfxLoopEnd) + sizeof(kGfxLoopEndBytes);
-    if (!hooks::jump_hook(hooks::exe_va(kGfxLoopEnd), kGfxLoopEndBytes, sizeof(kGfxLoopEndBytes),
-                          reinterpret_cast<uintptr_t>(&gfx_thunk))) {
-        logf("treaty: the end of the .gfx loop at %08X is not the expected one", kGfxLoopEnd);
+    if (!game::load_plugin_gfx()) {
         return false;
     }
     g_gui_finalize = hooks::exe_va(kGuiFinalize);
