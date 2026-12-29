@@ -16,31 +16,42 @@ For the Performance Patch, see [docs/README.md](docs/README.md).
 
 ### Triggers
 
-| trigger | scope | true when |
-|---|---|---|
-| `has_province_flag = name` | province | the province has the flag; the game has the keyword but never made it work |
-| `has_empty_non_sea_adjacent_province = yes` | province | a neighbour is land without an owner; the game's `has_empty_adjacent_province` also counts sea |
-| `total_and_vassal_num_of_ports = 5` | country | the country and its vassals, puppets and substates have at least 5 ports |
-| `has_global_flag = script_extender_loaded` | any | the Script Extender is running, so a mod can [warn players who lack it](script_extender/README.md#warning-players-who-do-not-have-it) |
+| trigger | type | scope | true when |
+|---|---|---|---|
+| `has_province_flag = name` | Broken in base game | province | the province has the flag; the base game ignores the condition |
+| `has_empty_non_sea_adjacent_province = yes` | New | province | a neighbour is land without an owner; the game's `has_empty_adjacent_province` also counts sea |
+| `total_and_vassal_num_of_ports = 5` | New | country | the country and its vassals, puppets and substates have at least 5 ports |
+| `has_global_flag = script_extender_loaded` | New | any | the Script Extender is running, so a mod can [warn players who lack it](script_extender/README.md#warning-players-who-do-not-have-it) |
 
 ### Effects
 
-| effect | what it does |
-|---|---|
-| `change_flag = "USA/USA_51"` | gives the country the flag `gfx/flags/extra/USA/USA_51.tga`, whatever its government; `default` undoes it |
-| `change_country_name = USA_empire` | names the country with the localisation keys `USA_empire` and `USA_empire_ADJ`; `default` undoes it |
-| `dismantle = TAG`, `dismantled_by = TAG` | the winner imposes a forced treaty on the loser after the peace; `dismantle_gw` and `dismantled_by_gw` are the Great War forms. Needs the Treaty System |
+| effect | type | what it does |
+|---|---|---|
+| `change_flag = "USA/USA_51"` | New | gives the country the flag `gfx/flags/extra/USA/USA_51.tga`, whatever its government; `default` undoes it |
+| `change_country_name = USA_empire` | New | names the country with the localisation keys `USA_empire` and `USA_empire_ADJ`; `default` undoes it |
+| `dismantle = TAG`, `dismantled_by = TAG` | New | the winner imposes a forced treaty on the loser after the peace; `dismantle_gw` and `dismantled_by_gw` are the Great War forms. Needs the Treaty System |
+
+### Modifiers
+
+For country and province modifiers: technologies, inventions, reforms, national values, events and so on.
+
+| modifier | type | what it does |
+|---|---|---|
+| `rich_income_modifier` | Broken in base game | scales what rich pops earn |
+| `middle_income_modifier` | Broken in base game | scales what middle pops earn |
+| `poor_income_modifier` | Broken in base game | scales what poor pops earn |
+
+The base game reads them only from province modifiers, and applies them to the money artisans spend on inputs.
 
 ### Other script and mod files
 
-| where | what | what it does |
-|---|---|---|
-| `common/cb_types.txt` | `po_demand_province = yes` | a war goal for one province instead of a state |
-| `common/cb_types.txt` | `is_treaty_cb = yes`, `po_partition = yes` | the CB can be a treaty term; its land can become new countries. Needs the Treaty System |
-| an event | `background = "war"` | gives the event's window its own background image |
-| a modifier | `rich_income_modifier`, `middle_income_modifier`, `poor_income_modifier` | scale what the pops of that strata earn, from country modifiers too; in the game they barely do anything |
-| `common/buildings_ai.txt` | one block per building | the AI builds the mod's own province buildings |
-| `history/provinces` | `colonial = 3` | [claimed land](script_extender/README.md#claimed-land), a colonial level below the protectorate. Off by default |
+| where | what | type | what it does |
+|---|---|---|---|
+| `common/cb_types.txt` | `po_demand_province = yes` | New | a war goal for one province instead of a state |
+| `common/cb_types.txt` | `is_treaty_cb = yes`, `po_partition = yes` | New | the CB can be a treaty term; its land can become new countries. Needs the Treaty System |
+| an event | `background = "war"` | New | gives the event's window its own background image |
+| `common/buildings_ai.txt` | one block per building | New | the AI builds the mod's own province buildings |
+| `history/provinces` | `colonial = 3` | New | [claimed land](script_extender/README.md#claimed-land), a colonial level below the protectorate. Off by default |
 
 ### In game
 
