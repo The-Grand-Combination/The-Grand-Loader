@@ -230,3 +230,13 @@ candidate sites of the neutrality feature, which has no rows in `patch_sites.csv
 4. A crisis loaded from a save (not traced).
 5. The console `crisis` command (`FUN_0042B470`, `0x00425610`).
 6. Who writes `state+0x280` (the tension).
+
+## Leaving a battle (2026-12-29)
+
+- **[C]** A unit in a battle (`CUnit+0x74`) asks it whether it may go: `CCombat_CanRetreat` (vt `+0x2C`, `0x00593730`)
+  is `combat+0x20 >= 12`. `RETREAT_DELAY_IRO` ("There is still X day(s) left") shows `12 - combat+0x20`
+  (`0x0078190E`). The 12 is in the code, not in `defines.lua`. Naval battles have their own function.
+- **[C]** The count belongs to the battle. An army that joins does not restart it, and has no count of its own:
+  in a battle of 12 days or more, new and old armies may leave at once; a new battle in the province starts from 0.
+- **[I]** `Unit_CanMoveTo` (`0x005D0EB0`) refuses every destination until then.
+- No patch site of either plugin is in these functions.

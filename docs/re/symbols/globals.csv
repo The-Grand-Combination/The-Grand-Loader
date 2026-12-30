@@ -276,3 +276,4 @@ va,name,kind,conf,src,note
 0x00E3ABE8,TexturedSprite_vftable,vtable,C,cp,sprite with a texture of its own; slots 0x28 draw / 0xD8 size
 0x00E3F910,SpriteType_vftable,vtable,C,cp,"the plain spriteType of .gfx files: one quad for all its sprites"
 0x00DFD2A8,CProvince_Selectable_vftable,vtable,C,cp,at CProvince+0x08 (0x004A8500)
+0x00E02354,CLandCombat_vftable,vtable,C,cp,"slot 0x2C CCombat_CanRetreat; CNavalCombat has its own (0x00E023C4)"

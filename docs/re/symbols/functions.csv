@@ -1083,3 +1083,6 @@ va,name,conf,area,src,note
 0x009F8FD0,GuiElement_Detach,C,ui,cp,slot 0x80 ()
 0x009E4450,FixedWindow_Show,C,ui,cp,"window vt[0x20](): +0x67 = 1, background shown, element +0x124 = 1"
 0x009E4030,FixedWindow_Hide,C,ui,cp,"window vt[0x24](): the reverse; the other elements keep their state"
+0x00593730,CCombat_CanRetreat,C,military,cp,"vt+0x2C (CCombat, CLandCombat), thiscall () RET 0: combat+0x20 >= 12"
+0x0059CA40,CCombat_Update,I,military,cp,"virtual, thiscall: adds 1 to combat+0x20 when both sides (+0x10, +0x14) have units"
+0x005D0EB0,Unit_CanMoveTo,I,military,cp,"ESI = unit, EDI = CProvince*: false while its battle (+0x74) says no in vt+0x2C"

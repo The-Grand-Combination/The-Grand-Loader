@@ -1307,3 +1307,10 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
   translucent, so popups on top of each other were unreadable until the older ones were hidden. A right click closes
   a popup, and answers a minor event at random (`event_minor`).
 - **Seen in game:** the corner and the one height. **Not yet:** the two places and the right click.
+
+## 2026-12-29 — Armies cannot be rotated in a battle
+
+- **Question:** a player could not swap armies during a battle (new one in, old one out). Is it ours?
+- **Found:** no patch site is in the movement or battle code. The game refuses to leave for the battle's first 12
+  days. -> [systems/wars.md](systems/wars.md), "Leaving a battle"
+- **Open:** the report has no version, mod or save, so its cause is not confirmed.

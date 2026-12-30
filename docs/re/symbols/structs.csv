@@ -501,6 +501,8 @@ CGovernmentEffect,0x20,government,CGovernment*,C,cp,CGovernmentEffect_Parse
 CSetCountryFlagEffect,0x20,name,std::string,C,cp,"0x3C bytes; CClrCountryFlagEffect has the same layout; both Execute read only +0x20 and the scope's country (+0x0C)"
 CFlagsNode,0x00,entry,CFlagEntry*,C,cp,"CFlags tree node (CFlags_WriteSet): left +0x08, next +0x0C, right +0x10"
 CPort,0x18,seaProvince,u32,C,cp,index of the sea province the port opens on (the water pixel's province)
+CUnit,0x74,combat,CCombat*,C,cp,the battle it is in; 0 = none
+CCombat,0x20,age,int,C,cp,"updates of the battle, 1 each; a land unit may leave from 12 on; belongs to the battle, not to the unit"
 CUnit,0xDC,location,CProvince*,I,cp,read by AI_UnitPortSeaZone; with +0xC4 owner index
 CProvinceView,0x20,window,ptr,C,cp,province_view
 CProvinceView,0x24,province,CMapProvince*,C,cp,
