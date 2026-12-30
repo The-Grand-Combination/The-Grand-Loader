@@ -309,8 +309,8 @@ The Script Extender redirects this call: for `MAPMODE_6` it passes `"<MAPMODE_6 
   switches on the map mode through the jump table at `0x004B1600`. The infrastructure entry
   `0x004B1610` (`46 E5 4A 00`) goes to `0x004AE546`, which appends the owner name and
   `INFRA_LEVEL_HERE` (VAL = `CProvince+0x2B8`). **[C]**
-- **Click:** `CProvince_OnClick` (`0x004B17F0`) has nothing mode-specific. It only marks the map
-  dirty with `0x200`. **[C]**
+- **Click:** `CProvince_OnClick` (`0x004B17F0`) has nothing mode-specific. It selects the province
+  ([events.md](events.md), "Go to province") and marks the map dirty with `0x200`. **[C]**
 
 ## Highlighting
 

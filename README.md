@@ -74,6 +74,8 @@ How to use each one: [script_extender/README.md](script_extender/README.md#featu
 | `po_demand_province` | New | `common/cb_types.txt` | war goal for one province |
 | `is_treaty_cb`, `po_partition` | New | `common/cb_types.txt` | treaty terms (Treaty System) |
 | `background` | New | events | background image of the event window |
+| `goto_province_button` | Broken in base game | `event_province_window.gui` | button that goes to the event's province and selects it |
+| `minor` | New | events | small notice that does not pause and answers itself after 30 seconds |
 | `buildings_ai.txt` | New | `common/` | the AI builds the mod's province buildings |
 | `colonial = 3` | New | `history/provinces` | [claimed land](script_extender/README.md#claimed-land), off by default |
 
@@ -84,7 +86,7 @@ How to use each one: [script_extender/README.md](script_extender/README.md#featu
 | Building map mode | New | shows every province building, one at a time |
 | Upgrade everywhere | New | Ctrl+Shift+click on Expand builds across the country |
 | Vassal colours | New | subjects drawn as a shade of their overlord |
-| Colonial colours | New | colonies paler than states |
+| Colonial colours | New | colonies paler than states, off by default |
 | [Direct Immigration](script_extender/submods/se_direct_immigration/README.md) | New | attract or send away pops by province (Other Mods) |
 | [Treaty System](script_extender/submods/se_treaty/README.md) | New | peacetime treaties (Other Mods) |
 
@@ -106,6 +108,16 @@ The main options; each links to its page. Full list: [docs/README.md](docs/READM
 | Thread count of the game's scheduler | [`engine_worker_threads`](docs/engine-worker-threads.md) |
 | Less memory for flags | [`compress_flag_cache`](docs/compress-flag-cache.md), [`share_flag_atlases`](docs/share-flag-atlases.md) |
 | Up to 4 GB of memory | [`large_address_aware`](docs/large-address-aware.md) |
+
+#### Interface
+
+| what | details |
+|---|---|
+| Message popups in the lower left corner, two at a time, closed by a right click | [`notice_popup_corner`](docs/notice-popup-corner.md) |
+| Message popups close by themselves after 30 seconds | [`notice_popup_seconds`](docs/notice-popup-seconds.md) |
+| Event pictures of any smaller size | [`fix_event_picture_size`](docs/fix-event-picture-size.md) |
+| Borderless fullscreen | [`borderless_fullscreen`](docs/borderless-fullscreen.md) |
+| Paste, last address and port in the join dialog | [`clipboard_paste`](docs/clipboard-paste.md), [`save_last_ip`](docs/save-last-ip.md), [`join_port`](docs/join-port.md) |
 
 #### Stability
 

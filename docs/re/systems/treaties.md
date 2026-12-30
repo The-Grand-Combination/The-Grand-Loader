@@ -340,7 +340,7 @@ Per file, as `EU3App_LoadResources` does: `FileReader_ctor` `0x0098FFC0`, vtable
 `(target+4)->vt[0xC](block)` with target `app+0x11C` (gfx) or `app+0x120` (gui).
 
 - **`.gfx` must be parsed inside the game's `.gfx` loop window** (end of loop `0x00635D89`). Parsed later
-  (at `Gui_Finalize`), the sprite's texture at `+0xD0` stays null and drawing it crashes (`Sprite_Draw`
+  (at `Gui_Finalize`), the sprite's texture at `+0xD0` stays null and drawing it crashes (`SpriteType_Draw`
   `0x00A28990` at `0x00A28A6B`).
 - `.gui` before `Gui_Finalize` works.
 - The `.gfx` hook is shared: `game/plugin_interface.cpp` installs it once, for `treaty` and `claimed_land`.

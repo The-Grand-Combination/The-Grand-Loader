@@ -154,6 +154,22 @@ under it too. Only send work you have the right to license this way.
 - **Log one line at install**: active, disabled, or why it cannot run.
 - **`main.cpp` install order matters.** Read the comments there before adding or moving a line.
 
+### Interface
+
+- **New interface uses the game's own system**: windows, buttons, icons and texts declared in `.gui` files, sprites
+  in `.gfx` files, created and driven through the game's functions. No Win32 windows or controls, no drawing of our
+  own over the game, no other UI library. This way it looks like the game, works in full screen, and a mod can change
+  its layout and art without touching code.
+- **If the game's system cannot do what you need, improve it.** Find out how the engine does it, document it in
+  `docs/re/`, and add a reusable helper next to the others in
+  [gui.h](../script_extender/src/game/gui.h), rather than working around it in one feature.
+- **Keep layout in the `.gui`**: positions, sizes and fonts belong there, not in C++. Where the code must know one
+  too, say so in a comment in both files.
+- **Our files stay in the plugin's folder** (`mod/<plugin>/interface/` and `gfx/interface/`), with names starting
+  with `se_`, so that they never replace a mod's. The minor event notice is an example:
+  [se_minor_event.gui](../script_extender/mod/script_extender/interface/se_minor_event.gui) and
+  [event_minor.cpp](../script_extender/src/features/event_minor.cpp).
+
 ### Multiplayer
 
 All machines must compute the same thing, bit for bit. In code that affects the simulation:

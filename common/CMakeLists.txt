@@ -7,6 +7,7 @@ add_library(tgl_support STATIC
     src/memory.cpp
     src/cpu_info.cpp
     src/mod_files.cpp
+    src/picture_sprite.cpp
     src/submods.cpp
 )
 target_include_directories(tgl_support PUBLIC include)

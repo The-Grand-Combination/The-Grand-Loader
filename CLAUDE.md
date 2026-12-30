@@ -79,6 +79,11 @@ src/features/<area>/<x>.{h,cpp}   one feature = one ini key = one install_<x>(co
 - Namespaces: `cp` / `se` root, `::hooks`, `::game`, `::features`, `::parallel`. File-local state in an
   anonymous namespace; globals `g_`, constants `k`, enum-like ini values as `int` with the meaning in the
   `Config` comment. `/W4 /permissive-`, no warnings tolerated. No exceptions reach game code.
+- **New UI uses the game's own `.gui`/`.gfx` system**, never Win32 windows, our own drawing or another UI library.
+  Layout, fonts and sprites go in the plugin's `interface/*.gui` and `*.gfx` (names start with `se_`); code only
+  creates, fills and moves the elements, through `script_extender/src/game/gui.h` and `plugin_interface.h`. When
+  the game's system falls short, extend it: RE the engine function, document it in `docs/re/`, add a reusable
+  helper there. Do not work around it inside a feature.
 - Multiplayer: anything on the lockstep path must be bit-identical on every machine (no `std::unordered_*`
   iteration order, no `float` fast paths, every RNG draw goes through the counted generator). A feature that
   changes results says so in its doc page and in the ini comment.

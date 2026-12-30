@@ -18,8 +18,8 @@
 
 // Treaty screens: docs/re/systems/treaties.md ("Screens").
 //
-// - Loading: the plugin's interface/*.gfx after the game's (game/plugin_interface.h), its interface/*.gui
-//   before the CALL Gui_Finalize at 0x0063690D.
+// - Loading: the plugin's interface/*.gfx and *.gui after the game's (game/plugin_interface.h), and at the
+//   same CALL Gui_Finalize (0x0063690D) as the latter the message texts.
 // - Answers: the accepted / declined messages are keyed SE_TREATY_<THEY|WE|OTHER>_<ACCEPT|DECLINE> (the
 //   action's name + the suffix CDiplomaticActionCommand_Execute adds). interface/se_messagetypes.txt adds
 //   those types (copies of the PEACE_* ones) right after interface/messagetypes.txt is read, and their texts
@@ -39,12 +39,10 @@ using game::GameString;
 using game::read;
 using game::vt;
 
-constexpr uint32_t kGuiFinalizeCall = 0x0063690D;  // CALL Gui_Finalize; EDI = the application
+constexpr uint32_t kGuiFinalizeCall = 0x0063690D;  // CALL Gui_Finalize
 constexpr uint32_t kMessageTypesCall = 0x0063C4AA; // CALL MessageTypes_Read for interface/messagetypes.txt
 constexpr uint32_t kMessageTypesRead = 0x006A4FA0; // stdcall (manager, block); deletes the block when done
 constexpr uint32_t kMessageManager = 0x006A4F40;   // () -> the message-type manager
-constexpr uint32_t kGuiFinalize = 0x009A4190;
-constexpr uint32_t kAppGui = 0x120;
 
 uintptr_t g_gui_finalize = 0;
 uintptr_t g_message_types_read = 0;
@@ -144,22 +142,10 @@ uintptr_t merged_cb_block() {
 
 namespace {
 
-void __stdcall load_files(uintptr_t app) {
-    ensure_message_texts();
-    std::string dir = game::plugin_physfs_dir() + "/interface/";
-    uintptr_t gui = read<uintptr_t>(app + kAppGui);
-    if (gui) {
-        for (const std::string& name : game::plugin_interface_files(L"*.gui")) {
-            game::parse_interface_file(gui, dir + name);
-        }
-    }
-}
-
 __declspec(naked) void finalize_thunk() {
     __asm {
         SE_SAVE_ALL
-        push edi
-        call load_files
+        call ensure_message_texts
         SE_RESTORE_ALL
         jmp g_gui_finalize
     }
@@ -174,16 +160,12 @@ bool install_loading() {
         logf("treaty: the message types call at %08X is not the expected one; no answer messages",
              kMessageTypesCall);
     }
-    if (!game::load_plugin_gfx()) {
+    if (!game::load_plugin_gfx() || !game::load_plugin_gui()) {
         return false;
     }
-    g_gui_finalize = hooks::exe_va(kGuiFinalize);
-    if (!hooks::redirect_call(hooks::exe_va(kGuiFinalizeCall), g_gui_finalize,
-                              reinterpret_cast<uintptr_t>(&finalize_thunk))) {
-        logf("treaty: the Gui_Finalize call at %08X is not the expected one", kGuiFinalizeCall);
-        return false;
-    }
-    return true;
+    // Onto the thunk load_plugin_gui has just put there.
+    return hooks::chain_call(hooks::exe_va(kGuiFinalizeCall), reinterpret_cast<uintptr_t>(&finalize_thunk),
+                             g_gui_finalize);
 }
 
 } // namespace se::features::treaty_ui

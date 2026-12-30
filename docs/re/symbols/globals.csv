@@ -273,3 +273,6 @@ va,name,kind,conf,src,note
 0x00E30318,CTotalNumOfPortsTrigger_vftable,vtable,C,cp,slot 6 = Evaluate 0x008C00C0
 0x00E2CEE8,CAdditiveMTTH_vftable,vtable,C,cp,"weights that add up (0x30 bytes): groups +0x08, base +0x18, factor +0x1C, modifiers +0x20; slot 4 0x008AF210, slot 6 0x008AEC00"
 0x012586F1,g_alwaysUpgradeColony,u8,C,cp,"console command alwaysupgradecolony, toggled at 0x00420FFA"
+0x00E3ABE8,TexturedSprite_vftable,vtable,C,cp,sprite with a texture of its own; slots 0x28 draw / 0xD8 size
+0x00E3F910,SpriteType_vftable,vtable,C,cp,"the plain spriteType of .gfx files: one quad for all its sprites"
+0x00DFD2A8,CProvince_Selectable_vftable,vtable,C,cp,at CProvince+0x08 (0x004A8500)

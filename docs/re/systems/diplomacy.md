@@ -513,7 +513,7 @@ Other helpers **[C]**:
     `(target+4)->vt[0xC](block)` and delete the block;
   - **a `.gfx` must be parsed before the end of the game's `.gfx` loop** (`0x00635D89`). Parsed later
     (for example at `Gui_Finalize`), its sprite's texture at `+0xD0` stays null and drawing it crashes
-    (`Sprite_Draw` `0x00A28990` at `0x00A28A6B`). A `.gui` parsed before `Gui_Finalize` works;
+    (`SpriteType_Draw` `0x00A28990` at `0x00A28A6B`). A `.gui` parsed before `Gui_Finalize` works;
   - a gui type is looked up with `owner->vt[0x34]()` (the GUI) `+0x34` → `vt[4](const std::string*)`,
     0 when unknown. `CEU3Dialog_ctor` would crash on an unknown type, so check first;
   - `TextureManager_LoadFile` replaces `\` with `/` (`String_ReplaceAll` `0x00989720`) and tries `.dds`

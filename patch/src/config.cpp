@@ -57,7 +57,9 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"oos_notice", &Config::oos_notice, nullptr},
     {"chat_line_seconds", nullptr, &Config::chat_line_seconds},
     {"notice_popup_seconds", nullptr, &Config::notice_popup_seconds},
+    {"notice_popup_corner", &Config::notice_popup_corner, nullptr},
     {"fix_civilization_progress_text", &Config::fix_civilization_progress_text, nullptr},
+    {"fix_event_picture_size", &Config::fix_event_picture_size, nullptr},
 };
 
 }  // namespace

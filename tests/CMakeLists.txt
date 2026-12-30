@@ -1,10 +1,11 @@
-# Unit tests of the code that does not need the game: the ini reader, the shared settings of the lobby
-# checksum, the list of them the host sends, when an out-of-sync is announced, the script tokenizer, the Direct Immigration window put into a .gui, the .mod files of the command line, what the AI loops read while they
-# nest, the exe's large address flag, the goods pool loops, the lender order, the worker pool, and the call hooks (on a buffer of our own). build.cmd runs them.
+# Unit tests of the code that does not need the game: ini and script text, .mod and .gui files, the exe header,
+# the settings compared in the lobby, out-of-sync episodes, the worker pool, the rewritten game loops, the cut
+# of texts, picture sizes, and the call hooks (on a buffer of our own). build.cmd runs them.
 add_executable(tgl_tests
     main.cpp
     test_build_manifest.cpp
     test_condition_order.cpp
+    test_cut_text.cpp
     test_direct_immigration.cpp
     test_exe_header.cpp
     test_frame_stack.cpp
@@ -15,10 +16,13 @@ add_executable(tgl_tests
     test_lender_order.cpp
     test_mod_files.cpp
     test_oos_episode.cpp
+    test_picture_size.cpp
     test_script_text.cpp
+    test_text_fit.cpp
     test_worker_pool.cpp
     ${CMAKE_SOURCE_DIR}/launcher/src/log.cpp
     ${CMAKE_SOURCE_DIR}/launcher/src/modlist.cpp
+    ${CMAKE_SOURCE_DIR}/patch/src/features/interface/notice_popups/cut_text.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/memory/exe_header.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/build_manifest.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/build_settings.cpp
@@ -29,6 +33,7 @@ add_executable(tgl_tests
     ${CMAKE_SOURCE_DIR}/patch/src/parallel/worker_pool.cpp
     ${CMAKE_SOURCE_DIR}/script_extender/src/features/immigration/gui_insert.cpp
     ${CMAKE_SOURCE_DIR}/script_extender/src/game/script_text.cpp
+    ${CMAKE_SOURCE_DIR}/script_extender/src/game/text_fit.cpp
 )
 target_include_directories(tgl_tests PRIVATE . ${CMAKE_SOURCE_DIR}/patch/src ${CMAKE_SOURCE_DIR}/script_extender/src)
 target_link_libraries(tgl_tests PRIVATE tgl::support shell32)

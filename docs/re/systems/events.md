@@ -185,6 +185,14 @@ icon->vt[0xE0](sprite)          ; SetSprite
 icon->vt[0x34]()
 ```
 
+**[C]** The picture must have the size of `GFX_event_no_image` (521 x 203). A sprite of that kind has its own
+texture but is drawn by its sprite type, with one quad for all: `SpriteType_BuildQuad` (`0x00A29700`) takes the
+type's size (`+0xA4`, `+0xA8`) for the corners and, divided by the next power of two, for the texture coordinates
+(a texture is padded to powers of two, with the picture in its corner). A 318 x 138 file is so cut to 260 of its
+columns and stretched to 521 x 203. `TexturedSprite_GetSize` (`0x009C5060`) and the mouse pick (`Sprite_Pick`,
+`0x00A20470`) use the type's size too. An icon takes the mouse from what is under it, unless its sprite type has
+`allwaystransparent = yes` (type `+0x178`). `fix_event_picture_size` gives such sprites the size of their file.
+
 So `picture` names a file, not a sprite. The template `GFX_event_no_image` provides the effect and the
 other sprite settings; the texture comes from the file.
 
@@ -203,7 +211,7 @@ other sprite settings; the texture comes from the file.
 - **SetSprite(new)** (both): does nothing for a null sprite; removes the old sprite from the render list
   and deletes it (`FUN_009963D0`: `old->vt[0x24](1)`); stores the new one; inserts it into the element's
   scene when the element is attached; copies the element's position (`vt[0xB0]` → sprite `vt[0x5C]`),
-  state/frame (`vt[0x4C]` → `vt[0x60]`) and alpha (`vt[0x100]` or `+0xC4` → `vt[0x9C]`); and passes the
+  state/frame (`vt[0x4C]` → `vt[0x60]`) and scale (`vt[0x100]` or `+0xC4` → `vt[0x9C]`, sprite `+0xF8`); and passes the
   element's size (`vt[0x3C]`) to `vt[0xC8]` **[I: the new sprite takes the element's size]**. The element
   owns the sprite from then on and deletes it with itself. **[C]**
 - **Sprites by name.** `SpriteTypes_Find` (`0x005C2AD0`): EAX = the table (`g_renderDevice+0xA0` here),
@@ -214,6 +222,60 @@ other sprite settings; the texture comes from the file.
   `gfx/pictures/`, leader portraits `gfx/interface/leaders/*.dds`, technology images): (this, packed
   size from the device, `const std::string*` path, sprite-type template, device); the texture is loaded
   through the texture manager (`FUN_009BC490` on `device+0x158`).
+
+- **Scale of an icon.** `scale` of an `iconType` is `+0xA0` of the definition; `0x009ECE5B` passes it to the icon's
+  constructor (`0x009C3C70`), which keeps it at `+0xC4`. `Icon_SetSprite` gives it to every new sprite, so a
+  picture put into a scaled icon is scaled too. **[C]**
+
+### Description
+
+**[C]** `Description` is the event's text and, when `immediate` has something to show, `"\n\n§W"` (`0x00E2CAEC`)
+and the text of those effects (`0x008A61B0` with EAX = -1; `0x008AA900..0x008AA9A3`).
+
+### Pause and expiry
+
+**[C]** An open event window stops the time in single player. `EventWindow_ctor` ends with the idler's
+`vt[0xF8](event)` (list of open events, `+0x164`, which `vt[0xF4]` searches) and `vt[0xC0]()`, which adds one to
+`idler+0x178`; the destructor undoes both (`vt[0xFC]`, `vt[0xC4]`). `CInGameIdler_Update` calls
+`ProcessGameTimeAdvance` only when the game is not paused (`+0x1538`) and not
+
+```text
+idler+0x5C == 0  and  idler+0x178 > 0  and  byte 0x00F07DA6 != 0  and  settings+0xA1 != 0      ; 0x006556BB..0x006556F8
+```
+
+`CEventWindow_Update` (slot 1, once a frame) enables the options one second after the window opened, so that a
+click meant for the map does not answer it. **An event answers itself:** the constructor sets `+0xC4` to four
+months after the world date, and once the date is past it the window sends option 0 and closes. In single player
+the pause keeps that from happening; it is what a multiplayer player who ignores an event gets.
+
+### Go to province
+
+**[C]** `event_province_window.gui` has a `goto_province_button`, commented out. The exe has no such name, so the button has
+no handler. The province finder (`CGotoBox`, `goto.gui`; `CGotoBox_Go` `0x006923C0`) goes to a province with
+`CInGameIdler_GoToProvince` (idler `vt[0xB0]`, `0x0064EDD0`), which takes its id. The Script Extender's
+`event_goto_province` gives the button a handler that calls the same with the province of the window's scope.
+
+**[C]** A click on the map selects a province through idler `vt[0x2C]` (`0x0066A630`, `CProvince*`), called by
+`CProvince_OnClick` when the province can be picked (geography `+0x2A`); it opens the province window. `vt[0x28]`
+(`0x0066A600`) is the same by id, `vt[0x30]` (`0x0066A650`) closes the window, but none of them
+touches the list of what is selected (idler `+0x1600`: units and the province). `vt[0x88]` (`0x00658F00`, selectable
+part of the province, `+0x08`) adds to that list and calls its slot `0x10`, `CProvince_OnClick`; `vt[0xA4]`
+(`0x00658EA0`) empties it and calls slot `0x14` of each, `CProvince_OnDeselect` (`0x004B19E0`), which closes the
+province window. The window's close button (`CProvinceView_OnCloseClick`, `0x0073D630`) only calls `vt[0xA4]`, so a
+window opened with `vt[0x28]` alone cannot be closed. The button does `vt[0xB0]`, `vt[0xA4]`, `vt[0x88]`.
+
+### Minor events
+
+**Built (2026-12-29):** the Script Extender's `event_minor` (`minor = yes` in the body;
+`script_extender/src/features/event_minor.cpp`). `minor` is not a registered keyword, but `Persistent_ReadBlock`
+gives every key to slot 4, so the handler knows it by its text (parser `+0x24`). The game builds the
+`CEventWindow` as always; it is then hidden, its pause count given back, and a notice of our own window type
+shown. Slot 1 is replaced: for a notice it counts real time, and either opens the hidden window (click) or answers
+through `CEventWindow_OnOptionClick` with a random button marked (time over, or a right click). The answer is the
+same command a click sends, so one machine's random choice reaches the others in lockstep.
+An opened minor event does not stop the time either, so `+0xC4` is moved ahead every frame while it is open;
+the destructor's `vt[0xC4]` is balanced by one more `vt[0xC0]` just before it.
+At most two notices are seen, one above the other; more lie on top of them.
 
 ## A `background` command: what it needs (2026-10-24)
 

@@ -13,7 +13,8 @@
 // The game's per-file sequence: FileReader, ParserBlock, (target+4)->vt[0xC]. The plugin's interface/*.gfx
 // are read at the end of the game's .gfx loop (0x00635D89), so the sprites get the same later setup as the
 // game's: parsed after it, a sprite has no texture at +0xD0 and drawing it crashes.
-// docs/re/systems/diplomacy.md.
+// docs/re/systems/diplomacy.md. The plugin's interface/*.gui are read before the CALL Gui_Finalize at
+// 0x0063690D.
 
 namespace se::game {
 
@@ -24,8 +25,19 @@ constexpr uint8_t kGfxLoopEndBytes[] = {0x8B, 0x55, 0xC0, 0x8B, 0x8A, 0x28, 0x01
 constexpr uint32_t kAppGfx = 0x11C;
 constexpr uint32_t kReadBlock = 0x0C; // (target+4)->vt[0xC](block)
 
+constexpr uint32_t kGuiFinalizeCall = 0x0063690D; // CALL Gui_Finalize; EDI = the application
+constexpr uint32_t kGuiFinalize = 0x009A4190;
+constexpr uint32_t kAppGui = 0x120;
+
 uintptr_t g_gfx_back = 0; // kGfxLoopEnd + 9
 bool g_hooked = false;
+uintptr_t g_gui_finalize = 0; // 0 until hooked
+
+// The .gui files read. A function-local static: never built under the loader lock (docs/CODING.md, 1).
+std::vector<std::string>& g_gui_files() {
+    static std::vector<std::string> v;
+    return v;
+}
 
 void __stdcall load_gfx(uintptr_t app) {
     std::string dir = plugin_physfs_dir() + "/interface/";
@@ -46,6 +58,27 @@ __declspec(naked) void gfx_thunk() {
         mov edx, [ebp - 0x40]
         mov ecx, [edx + 0x128]
         jmp g_gfx_back
+    }
+}
+
+void __stdcall load_gui(uintptr_t app) {
+    std::string dir = plugin_physfs_dir() + "/interface/";
+    if (uintptr_t gui = read<uintptr_t>(app + kAppGui)) {
+        for (const std::string& name : plugin_interface_files(L"*.gui")) {
+            if (parse_interface_file(gui, dir + name)) {
+                g_gui_files().push_back(name);
+            }
+        }
+    }
+}
+
+__declspec(naked) void finalize_thunk() {
+    __asm {
+        SE_SAVE_ALL
+        push edi
+        call load_gui
+        SE_RESTORE_ALL
+        jmp g_gui_finalize
     }
 }
 
@@ -75,10 +108,10 @@ std::vector<std::string> plugin_interface_files(const wchar_t* pattern) {
     return out;
 }
 
-void parse_interface_file(uintptr_t target, const std::string& path) {
+bool parse_interface_file(uintptr_t target, const std::string& path) {
     uintptr_t block = parser_block(path);
     if (!block) {
-        return;
+        return false;
     }
     uintptr_t reader_iface = target + 4;
     using ReadFn = void(__fastcall*)(uintptr_t, void*, uintptr_t);
@@ -86,6 +119,7 @@ void parse_interface_file(uintptr_t target, const std::string& path) {
     using DeleteFn = void(__fastcall*)(uintptr_t, void*, int);
     vt<DeleteFn>(block, 0)(block, nullptr, 1);
     logf("interface: loaded %s", path.c_str());
+    return true;
 }
 
 bool load_plugin_gfx() {
@@ -98,6 +132,24 @@ bool load_plugin_gfx() {
         }
     }
     return g_hooked;
+}
+
+bool load_plugin_gui() {
+    if (g_gui_finalize) {
+        return true;
+    }
+    uintptr_t finalize = hooks::exe_va(kGuiFinalize);
+    if (!hooks::redirect_call(hooks::exe_va(kGuiFinalizeCall), finalize,
+                              reinterpret_cast<uintptr_t>(&finalize_thunk))) {
+        logf("interface: the Gui_Finalize call at %08X is not the expected one", kGuiFinalizeCall);
+        return false;
+    }
+    g_gui_finalize = finalize;
+    return true;
+}
+
+bool plugin_gui_loaded(const std::string& name) {
+    return std::find(g_gui_files().begin(), g_gui_files().end(), name) != g_gui_files().end();
 }
 
 } // namespace se::game

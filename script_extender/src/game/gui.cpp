@@ -42,6 +42,28 @@ constexpr uint32_t kWindowChildren = 0x18;
 constexpr uint32_t kChildrenShow = 0x34;
 constexpr uint32_t kChildrenHide = 0x38;
 constexpr uint32_t kWindowShown = 0x67; // u8
+constexpr uint32_t kWindowSetPosition = 0x18;        // vt: (packed {i16 x, i16 y}) from the screen's corner
+constexpr uint32_t kWindowRaise = 0x2C;              // vt: ()
+constexpr uint32_t kWindowDestroy = 0x50;            // vt: () marks it and its children for deletion
+constexpr uint32_t kWindowPosition = 0x250;          // what kWindowSetPosition stored
+constexpr uint32_t kTexturedSpriteCtor = 0x009C4B50; // stdcall (this, size, path, type, device), RET 0x14
+constexpr uint32_t kTexturedSpriteSize = 0x1AC;
+constexpr uint32_t kDeviceSizeLow = 0x6B9BC; // g_renderDevice: what the game packs as the sprite's size
+constexpr uint32_t kDeviceSizeHigh = 0x6B9C0;
+constexpr uint32_t kIconScale = 0xC4;       // float, the scale of the iconType
+constexpr uint32_t kIconPosition = 0x3C;    // vtable slots: ({i16 x, i16 y}* out)
+constexpr uint32_t kIconSetPosition = 0xC8; // (packed {i16 x, i16 y})
+constexpr uint32_t kIconSetSprite = 0xE0;   // vtable slot: thiscall (sprite)
+constexpr uint32_t kWindowElement = 0x494;  // its vt[0xB0] is called once the window is placed
+constexpr uint32_t kElementPlaced = 0xB0;
+
+// g_gui, and the parent of a new window: (world+0xB24)->vt[0x3C]() (0x00623C78)
+constexpr uint32_t kGui = 0x01258A80;
+constexpr uint32_t kGuiInstantiate = 0x2C;  // vt: (const std::string* type, parent) -> window
+constexpr uint32_t kGuiPositionType = 0x48; // vt: (const std::string* name) -> positionType
+constexpr uint32_t kPositionTypeX = 0x64;   // int
+constexpr uint32_t kPositionTypeY = 0x68;
+constexpr uint32_t kIdlerGuiParent = 0x3C;
 
 using PlainFn = void(__fastcall*)(uintptr_t, void*);
 
@@ -98,6 +120,10 @@ void set_text(uintptr_t textbox, const std::string& text) {
     }
 }
 
+std::string textbox_text(uintptr_t textbox) {
+    return textbox ? GameString::copy(textbox + kTextBoxString) : std::string();
+}
+
 void show(uintptr_t button, bool visible) {
     button_call(button, visible ? kButtonShow : kButtonHide);
 }
@@ -129,6 +155,38 @@ uintptr_t find_sprite_type(const std::string& name) {
         mov found, eax
     }
     return found;
+}
+
+uintptr_t sprite_from_file(const std::string& path, const std::string& template_name) {
+    uintptr_t device = read<uintptr_t>(hooks::exe_va(kRenderDevice));
+    uintptr_t type = find_sprite_type(template_name);
+    void* memory = type ? fn<void*(__cdecl*)(size_t)>(kOperatorNew)(kTexturedSpriteSize) : nullptr;
+    if (!memory) {
+        return 0;
+    }
+    uint32_t size =
+        (read<uint32_t>(device + kDeviceSizeLow) & 0xFFFF) | (read<uint32_t>(device + kDeviceSizeHigh) << 16);
+    GameString game_path(path); // the constructor copies it
+    using CtorFn = uintptr_t(__stdcall*)(void*, uint32_t, const GameString*, uintptr_t, uintptr_t);
+    return fn<CtorFn>(kTexturedSpriteCtor)(memory, size, &game_path, type, device);
+}
+
+void set_icon_sprite(uintptr_t icon, uintptr_t sprite, float scale) {
+    if (icon && sprite) {
+        *reinterpret_cast<float*>(icon + kIconScale) = scale; // SetSprite hands it to the sprite
+        vt<void(__fastcall*)(uintptr_t, void*, uintptr_t)>(icon, kIconSetSprite)(icon, nullptr, sprite);
+    }
+}
+
+void move_icon(uintptr_t icon, int dx, int dy) {
+    if (!icon) {
+        return;
+    }
+    int16_t at[2] = {};
+    vt<void*(__fastcall*)(uintptr_t, void*, void*)>(icon, kIconPosition)(icon, nullptr, at);
+    uint32_t packed =
+        static_cast<uint16_t>(at[0] + dx) | static_cast<uint32_t>(static_cast<uint16_t>(at[1] + dy)) << 16;
+    vt<void(__fastcall*)(uintptr_t, void*, uint32_t)>(icon, kIconSetPosition)(icon, nullptr, packed);
 }
 
 uintptr_t new_sprite(const std::string& type_name) {
@@ -171,6 +229,47 @@ bool ctrl_held() {
 
 bool shift_held() {
     return key_held(kInputShift);
+}
+
+uintptr_t make_window(const std::string& type_name) {
+    uintptr_t gui = read<uintptr_t>(hooks::exe_va(kGui));
+    uintptr_t ui = read<uintptr_t>(world() + kWorldIdler);
+    if (!gui || !ui) {
+        return 0;
+    }
+    uintptr_t parent = vt<uintptr_t(__fastcall*)(uintptr_t, void*)>(ui, kIdlerGuiParent)(ui, nullptr);
+    GameString name(type_name);
+    using MakeFn = uintptr_t(__fastcall*)(uintptr_t, void*, const GameString*, uintptr_t);
+    return vt<MakeFn>(gui, kGuiInstantiate)(gui, nullptr, &name, parent);
+}
+
+void destroy_window(uintptr_t window) {
+    button_call(window, kWindowDestroy);
+}
+
+void raise_window(uintptr_t window) {
+    button_call(window, kWindowRaise);
+}
+
+void window_position(uintptr_t window, int& x, int& y) {
+    x = read<int16_t>(window + kWindowPosition);
+    y = read<int16_t>(window + kWindowPosition + 2);
+}
+
+void place_window(uintptr_t window, int x, int y) {
+    uint32_t packed = static_cast<uint16_t>(x) | (static_cast<uint32_t>(static_cast<uint16_t>(y)) << 16);
+    vt<void(__fastcall*)(uintptr_t, void*, uint32_t)>(window, kWindowSetPosition)(window, nullptr, packed);
+    button_call(read<uintptr_t>(window + kWindowElement), kElementPlaced);
+}
+
+bool gui_position(const std::string& name, int& x, int& y) {
+    uintptr_t gui = read<uintptr_t>(hooks::exe_va(kGui));
+    GameString game_name(name);
+    using FindFn = uintptr_t(__fastcall*)(uintptr_t, void*, const GameString*);
+    uintptr_t found = gui ? vt<FindFn>(gui, kGuiPositionType)(gui, nullptr, &game_name) : 0;
+    x = found ? read<int>(found + kPositionTypeX) : 0;
+    y = found ? read<int>(found + kPositionTypeY) : 0;
+    return found != 0;
 }
 
 void show_window(uintptr_t window, bool visible) {

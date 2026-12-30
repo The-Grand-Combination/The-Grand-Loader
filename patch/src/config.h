@@ -76,7 +76,9 @@ struct Config {
                                         // is recovered
     int chat_line_seconds = 60;  // interface: seconds before the oldest in-game chat line goes (vanilla 60)
     int notice_popup_seconds = 0;  // interface: unpaused seconds before a message popup closes (0 = never)
-    bool fix_civilization_progress_text = false;  // interface: the condition's tooltip shows its real percentage
+    bool notice_popup_corner = false;            // interface: message popups open in the lower left corner
+    bool fix_civilization_progress_text = false; // interface: its tooltip shows the real percentage
+    bool fix_event_picture_size = false; // interface: a smaller event picture is drawn at its own size
 };
 
 // Reads the ini at `config_file`; unknown keys are ignored, missing keys keep their defaults.

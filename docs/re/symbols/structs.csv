@@ -411,7 +411,7 @@ CTreatyAction,0x00,vftable,ptr,C,cp,"Script Extender: copy of CPeaceAction's 38 
 CTreatyAction,0x98,money,i64,C,cp,Script Extender: the actor pays the recipient when > 0 (2^15 fixed point); save / command field se_treaty_money
 CTreatyAction,0xA0,budget,int,C,cp,Script Extender: points of a forced (dismantle) treaty in war score; 0 for an ordinary treaty; save / command field se_treaty_budget
 CMessageType,0x00,vftable,ptr,C,cp,0x00E0BF74; object 0x3C bytes (MessageTypes_Read)
-Sprite,0xD0,texture,ptr,I,cp,null when the .gfx was parsed after the game's .gfx loop; Sprite_Draw crashes at 0x00A28A6B
+Sprite,0xD0,texture,ptr,I,cp,null when the .gfx was parsed after the game's .gfx loop; SpriteType_Draw crashes at 0x00A28A6B
 CCountry,0x67C,atWar,u8,C,cp,"recomputed by FUN_00517AF0; AI_ConstructionUpdate builds nothing while set; diplomacy slot 36 tests it (wars.md)"
 CCountry,0x7D8,colonialStates,int,C,cp,"states with CState+0x84 > 0, recounted by Country_Recalculate; < 1 (and not GP) divides CHANCE_BUILD_NAVAL_BASE by 3"
 AiConstructionJob,0x30,countdown,int,I,cp,"Rng_Next() % 17 + 10 on each run of AI_ConstructionUpdate"
@@ -582,3 +582,27 @@ CState,0xC8,population,i32,I,cp,0 stops a colony from becoming a state
 CCountry,0x15C0,colonialPointsUsed,i32,C,cp,Country_UpdateColonialPoints
 CCountry,0x15C4,colonialPointsTotal,i32,C,cp,
 CCountry,0x15C8,colonialPointsBonus,i32,I,cp,added to the total; written near 0x005EC43E
+CEventWindow,0x58,open,u8,C,cp,0 once answered: slot 1 returns it and the dialog is deleted
+CEventWindow,0xB4,optionButtons,list,C,cp,"{button, prev, next}; option order"
+CEventWindow,0xC4,expiry,date,C,cp,world date + 4 months; past it option 0 is chosen
+CEventWindow,0xC8,openedAt,float,C,cp,interface clock; the options are enabled 1 s later
+CInGameIdler,0x5C,noAutoPause,u8,I,cp,not 0 -> open event windows do not stop the time (multiplayer)
+CInGameIdler,0x164,openEvents,list,C,cp,"{event, prev, next}"
+CInGameIdler,0x178,pausingWindows,int,C,cp,above 0 -> ProcessGameTimeAdvance is not called (0x006556C6)
+CInGameIdler,0x1538,paused,u8,C,cp,returned by vt[0x158]
+FixedWindow,0x250,position,i16[2],C,cp,upper left corner on the screen
+Icon,0xC4,scale,float,C,cp,scale of the iconType; SetSprite passes it to the sprite (+0xF8)
+SpriteType,0xA4,width,int,C,cp,of its picture file; +0xA8 height
+SpriteType,0xA8,height,int,C,cp,
+SpriteType,0x110,builtScale,float,C,cp,scale the quad was last built for
+SpriteType,0x178,allwaystransparent,u8,C,cp,never takes the mouse
+CInGameIdler,0x1600,selection,list,C,cp,"nodes {selectable, prev, next}, tail +0x1604, count +0x1608: units and the province"
+CProvince,0x08,selectable,CSelectable,C,cp,"vtable 0x00DFD2A8; +4 of it = selected; slots: 4 kind, 8 can be selected, 0x10 OnSelect (CProvince_OnClick), 0x14 OnDeselect"
+CProvince,0x54,clickTarget,CInGameIdler*,I,cp,"gets vt+0x2C / +0x30 when the province is selected / deselected; null = cannot be selected"
+ProvinceGeography,0x2A,pickable,u8,I,cp,"of CProvince+0x5C; 0 -> a click selects nothing (CProvince_OnClick)"
+SpriteType,0x170,transparencecheck,u8,C,cp,transparent pixels of the texture do not take the mouse
+CEU3Gui,0x6B9BC,screenWidth,int,C,cp,+0x6B9C0 height
+CEU3Gui,0x6B9E0,root,element,C,cp,"parent of every window: children head +0xDC, tail +0xE0 (the tail is in front)"
+GuiElement,0xD4,previous,ptr,C,cp,+0xD8 next; +0xE4 parent
+FixedWindow,0x90,gui,CEU3Gui*,C,cp,
+GuiElement,0x124,drawn,u8,C,cp,0 -> the element and its children are not drawn

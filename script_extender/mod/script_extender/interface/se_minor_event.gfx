@@ -1,0 +1,18 @@
+# Script Extender: the notice of a minor event (se_minor_event.gui). Paths are from the game folder.
+
+spriteTypes = {
+	# 384 x 350, shadow included: the paper is x 26..364, y 29..316, with its divider at y 100.
+	spriteType = {
+		name = "GFX_se_minor_event"
+		texturefile = "mod\\script_extender\\gfx\\interface\\se_minor_event.dds"
+	}
+
+	# The event's picture is put into a sprite of this type. The last line lets a click through to the notice.
+	spriteType = {
+		name = "GFX_se_minor_picture"
+		texturefile = "gfx\\pictures\\events\\GFX_event_no_image.tga"
+		loadType = "INGAME"
+		norefcount = yes
+		allwaystransparent = yes
+	}
+}

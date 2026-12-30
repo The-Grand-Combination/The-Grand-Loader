@@ -8,16 +8,17 @@
 #include "features/interface/chat_lines.h"
 #include "features/interface/civ_progress_text.h"
 #include "features/interface/clipboard_paste.h"
+#include "features/interface/event_picture.h"
 #include "features/interface/join_port.h"
 #include "features/interface/last_ip.h"
 #include "features/interface/notice_popups.h"
 #include "features/memory/flag_atlas_share.h"
 #include "features/memory/flag_cache.h"
 #include "features/memory/large_address.h"
+#include "features/multiplayer/build_checksum.h"
 #include "features/multiplayer/fpu_pin.h"
 #include "features/multiplayer/host_wait.h"
 #include "features/multiplayer/net_log.h"
-#include "features/multiplayer/build_checksum.h"
 #include "features/multiplayer/oos_log.h"
 #include "features/multiplayer/oos_notice.h"
 #include "features/multiplayer/oos_test.h"
@@ -138,6 +139,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_chat_lines(config);
     cp::features::install_notice_popups(config);
     cp::features::install_civ_progress_text(config);
+    cp::features::install_event_picture(config);
     tgl::log_off_summary();
     return 0;
 }

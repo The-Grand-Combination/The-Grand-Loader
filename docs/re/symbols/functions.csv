@@ -308,7 +308,7 @@ va,name,conf,area,src,note
 0x00495D50,CMap_ctor,C,map,cp,g_provinceSource; current map mode mirrored at +0x2AD8
 0x00645A20,MapView_AddArrow,C,map,cp,"thiscall (CProvince* origin; mapView, list of province ids, std::string arrowType by value) RET 0x24: copies the list, puts the origin before it, Map_CreateArrow, progress 0, into mapView+0x3A48; the type is not checked (was MapView_AddMapModeIcon)"
 0x004AAFD0,CProvince_GetTooltip,C,ui,cp,"thiscall, ECX = CProvince+8, (out, ctx), RET 8; slots 0x00DFD344 / 0x00DFD2B4; switches on the map mode via jump table 0x004B1600 (infrastructure entry 0x004B1610 -> 0x004AE546, INFRA_LEVEL_HERE)"
-0x004B17F0,CProvince_OnClick,C,ui,cp,nothing mode-specific; marks the map dirty with 0x200
+0x004B17F0,CProvince_OnClick,C,ui,cp,"slot 0x10 (OnSelect) of the selectable at CProvince+0x08; selects the province (vt+0x2C of CProvince+0x54), or empties the selection when it cannot be picked; marks the map dirty with 0x200; nothing mode-specific"
 0x00448740,String_Append,I,util,cp,"std::string::append, thiscall (string, ptr, len)"
 0x004DAED0,BuildingDb_Load,C,buildings,cp,"buildings.txt: CBuilding per block -> db+0x0C; province = yes -> +0x134 index, db+0x1C; naval_base name -> db+0x30, last type 2 -> +0x34, last type 4 -> +0x38"
 0x004D8B60,CBuilding_ctor,C,buildings,cp,"(this, std::string name, int fileIndex); 0x140 bytes; +0x58 = index, +0x18 = 9999, +0x134 = -1"
@@ -713,7 +713,6 @@ va,name,conf,area,src,note
 0x009D5450,FileBuffer_ctor,?,engine,cp,builds the object FileReader reads a file into; an in-memory parser source could use it (not done)
 0x00990DF0,TokenReader_CtorFromBuffer,I,engine,cp,"EAX = buffer, thiscall: a token reader over memory (vtable 0x00E37C30 then 0x00E37C48), used for network commands"
 0x004678D0,War_Archive,I,war,cp,archives an ended war; reads goal->cb at 0x00467F4E (crashed when the CB list changed after the save was made)
-0x00A28990,Sprite_Draw,I,render,cp,crashes at 0x00A28A6B when the sprite's texture (+0xD0) is null (a .gfx parsed after the game's .gfx loop)
 0x00989720,String_ReplaceAll,I,util,cp,"EDI = string, (string, const char* with); TextureManager_LoadFile replaces '\' with '/' through it"
 0x009A9070,Localisation_MakeSelector,I,ui,cp,builds the 16-byte variant selector for Localisation_AddVariant; all zero for an empty string
 0x00408ED0,std_string_assign_from,C,util,cp,"thiscall ECX = std::string*, (const std::string* src, pos, count) RET 0xC; text boxes: assign textbox+0xDC before TextSprite_SetText"
@@ -1034,3 +1033,53 @@ va,name,conf,area,src,note
 0x008D3750,CbProgressTrigger_Describe,C,triggers,cp,"tooltip with TRIGGER_CB_PROGRESS_LESS / _ATLEAST (in a NOT)"
 0x0042C180,LocalizeWithValue,C,ui,cp,"ECX = variable name, EDX = key (const char*), stack (std::string* out, const std::string* value), caller cleans: Localize with one $VAR$ replaced; returns out"
 0x00988A50,Fixed_ToString,C,util,cp,"stdcall (std::string* out, int x1000, int decimals), RET 0xC"
+0x008AE030,CEventWindow_Update,C,events,cp,"slot 1, per frame from GuiOwner_UpdateDialogs: enables the option buttons 1 s after the window opened; world date > +0xC4 -> sends CSelectEventOptionCommand for option 0 and returns 0; else returns +0x58"
+0x008AE150,CEventWindow_OnOptionClick,C,events,cp,"thiscall (event window), handler of the glue at +0x5C: the first button of the list +0xB4 with +0x38 (mouse over) set is the option; sends the command, +0x58 = 0, +0xCC = 1"
+0x008AE230,CEventWindow_Raise,I,events,cp,glue at +0x88 (background button): window->vt[0x2C]()
+0x008AB600,CEventWindow_dtor,C,events,cp,"slot 0 (flags) RET 4; body 0x008AB630: idler vt[0xC4]() (pause count), vt[0xFC](event), window->vt[0x50]()"
+0x006475B0,CInGameIdler_AddPausingWindow,C,ui,cp,vt+0xC0: ++idler+0x178; called at the end of EventWindow_ctor (0x008AB5DB)
+0x006475C0,CInGameIdler_RemovePausingWindow,C,ui,cp,vt+0xC4: --idler+0x178
+0x00678790,CInGameIdler_IsEventOpen,C,ui,cp,vt+0xF4 (event): the event is in the list idler+0x164
+0x006787C0,CInGameIdler_AddOpenEvent,C,ui,cp,vt+0xF8 (event)
+0x00678820,CInGameIdler_RemoveOpenEvent,C,ui,cp,vt+0xFC (event)
+0x009E3BA0,FixedWindow_SetPosition,C,ui,cp,"window vt[0x18] (packed {i16 x, i16 y}) from the upper left corner of the screen; stored at +0x250"
+0x009E3C40,FixedWindow_SetPositionOriented,C,ui,cp,"window vt[0x1C]: adds the parent size (+0x4CC, +0x4D0) by orientation (+0x498; 3 = lower right, 4 = centre), then vt[0x18]"
+0x009E3D60,FixedWindow_Destroy,C,ui,cp,window vt[0x50](): marks the window (+0x52) and every child for deletion
+0x009C3C70,Icon_ctor,C,ui,cp,"stdcall, EDI = scene, RET 0x38; scale at [ebp+0x2C] -> +0xC4"
+0x008A61B0,Event_DescribeEffects,C,events,cp,"ECX = scope, EAX = option or -1 for immediate; (event, std::string* out) -> out"
+0x009C4E40,TexturedSprite_Draw,C,ui,cp,"slot 0x28, thiscall, six arguments RET 0x18: draws with its type (+0x154, slot 0x68) and its own texture (+0x1A8); scale +0xF8"
+0x009C5060,TexturedSprite_GetSize,C,ui,cp,"slot 0xD8 ({i16, i16}* out): the size of its type (slot 0x44) x scale"
+0x00A28990,SpriteType_Draw,C,ui,cp,"slot 0x68, seven arguments RET 0x1C: builds the quad again (slot 0x6C) when the scale differs from +0x110, then draws with the texture given; crashes at 0x00A28A6B when the sprite's texture (+0xD0) is null (a .gfx parsed after the game's .gfx loop)"
+0x00A29700,SpriteType_BuildQuad,C,ui,cp,"slot 0x6C: quad of +0xA4 x +0xA8 (x scale), texture coordinates size / next power of two"
+0x00A28CC0,SpriteType_Load,C,ui,cp,"slot 0x18 (device): effect and texture; +0xA4 / +0xA8 = size of the picture file"
+0x00A1FEB0,Sprite_SetPosition,C,ui,cp,"slot 0xCC (const int xy[2]): world matrix; y counted from the bottom, less the height of slot 0xD8"
+0x0064EDD0,CInGameIdler_GoToProvince,C,ui,cp,"vt+0xB0, thiscall (province id) RET 4: vt+0xB4 with the CProvince* moves the map to it"
+0x00692040,CGotoBox_ctor,C,ui,cp,"the ""Find Country or Province"" box (goto.gui); CGotoBox_vftable 0x00E0AF14"
+0x006923C0,CGotoBox_Go,C,ui,cp,"(box, exact) finds the typed province, country or state and calls idler vt+0xB0"
+0x00A20470,Sprite_Pick,C,ui,cp,"slot 0x50, thiscall (float x, float y, six more) RET 0x20, ST0 = 1 over the sprite: its type's slots 0x40 (rectangle, size x scale) and 0x48 (transparent there)"
+0x00A292A0,SpriteType_IsTransparentAt,C,ui,cp,"slot 0x48: 1 when +0x178 (allwaystransparent); 0 without +0x170 (transparencecheck); else the texture's alpha there"
+0x0066A600,CInGameIdler_SelectProvinceById,C,ui,cp,"vt+0x28, thiscall (province id) RET 4: vt+0x2C with the CProvince*"
+0x0066A630,CInGameIdler_SelectProvince,C,ui,cp,"vt+0x2C, thiscall (CProvince*) RET 4; null or id 0 -> nothing; else CInGameIdler_ShowProvince. From CProvince_OnClick"
+0x0066A650,CInGameIdler_DeselectProvince,C,ui,cp,"vt+0x30: hides the province view and redraws the map modes that depend on it"
+0x00676D50,CInGameIdler_ShowProvince,C,ui,cp,"EAX = CProvince*, EDI = idler: sets it in the province view, CProvinceView_Show, redraws the map modes that depend on it"
+0x00658EA0,CInGameIdler_DeselectAll,C,ui,cp,"vt+0xA4, thiscall (force) RET 4: empties the selection list (idler+0x1600), slot 0x14 of each"
+0x00658F00,CInGameIdler_Select,C,ui,cp,"vt+0x88, thiscall (selectable) RET 4: adds to the selection list (idler+0x1600) and calls its slot 0x10; a province's selectable is +0x08"
+0x004B19E0,CProvince_OnDeselect,C,ui,cp,"slot 0x14 of the selectable at CProvince+0x08; calls idler vt+0x30"
+0x0073D630,CProvinceView_OnCloseClick,C,ui,cp,"close_button; only empties the selection list (idler vt+0xA4), which closes the window through CProvince_OnDeselect"
+0x004CD7F0,Selection_Add,C,ui,cp,"ESI = list, EDI = selectable: appends a 0x10-byte node, selectable+4 = 1, calls its slot 0x10 (OnSelect)"
+0x004CD940,Selection_Clear,C,ui,cp,"ESI = list: unlinks every node, selectable+4 = 0, calls its slot 0x14 (OnDeselect)"
+0x00658E00,CInGameIdler_Deselect,C,ui,cp,"vt+0xA0, thiscall (selectable or null = all, force) RET 8"
+0x00658F20,CInGameIdler_CanAddToSelection,C,ui,cp,"vt+0x94, thiscall (selectable) RET 4: not selected yet, its slot 8 allows it, and the same kind (slot 4) as the first one selected"
+0x00A29430,SpriteType_IsPointInside,C,ui,cp,"slot 0x40, thiscall (point u16[2], position i16[2], float scale): inside +0xA4 / frames (+0x94) x +0xA8, times the scale"
+0x0064EEC0,CInGameIdler_CenterOnProvince,C,ui,cp,"vt+0xB4, thiscall (CProvince*) RET 4: camera target (+0x334..+0x340 of vt+0x6C) = geography +0x74 / +0x78"
+0x0073D920,CProvinceView_SetProvince,C,ui,cp,"EAX = view, stack CProvince* RET 4: view+0x24, and the focus and factory panels"
+0x0054B1B0,CMessageDialog_Show,C,ui,cp,"slot 13; by message type +0x30: 1 -> 0x0054F320, 2 -> 0x005524C0, else MessagePopup_Show"
+0x0054CC30,MessagePopup_Show,C,ui,cp,"stack (dialog): fills the texts, sizes the background, spreads the popups (0x0054F12D), then window vt[0xB0], or vt[0x2C] for type 4"
+0x009E3070,FixedWindow_SendToBack,C,ui,cp,"window vt[0xB0](): its element before the first child of the GUI root (gui+0x6B9E0)"
+0x006415C0,CEU3DialogGui_Raise,C,ui,cp,"window vt[0x2C](): its element after the last child of the GUI root, then its flags"
+0x009E5330,FixedWindow_GetSize,C,ui,cp,"window vt[0x60](i16 out[2]) RET 4: of the background button, else +0x4A0 / +0x4A4"
+0x009F9050,GuiElement_AttachLast,C,ui,cp,"slot 0x74 (parent) RET 4: at the tail of the child list, in front"
+0x009F90B0,GuiElement_AttachFirst,C,ui,cp,"slot 0x78 (parent) RET 4: at the head, behind"
+0x009F8FD0,GuiElement_Detach,C,ui,cp,slot 0x80 ()
+0x009E4450,FixedWindow_Show,C,ui,cp,"window vt[0x20](): +0x67 = 1, background shown, element +0x124 = 1"
+0x009E4030,FixedWindow_Hide,C,ui,cp,"window vt[0x24](): the reverse; the other elements keep their state"

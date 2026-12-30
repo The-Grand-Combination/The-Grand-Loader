@@ -3,10 +3,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <string>
 #include <vector>
 
-#include "game/string.h"
+#include "features/interface/notice_popups/corner.h"
+#include "features/interface/notice_popups/popup.h"
+#include "features/interface/notice_popups/window.h"
 #include "game/world.h"
 #include "hooks/memory.h"
 #include "hooks/thunk.h"
@@ -23,65 +26,69 @@
 // battle or an election, 4 CombatStartPopup. 0 and 4 are the ones with the dark background.
 //
 // Before the call, each of those dialogs gets the time since the last frame, unless the game is paused, and
-// one that has had its time is marked closed, as its OK button does (0x0042D0E0), without the button's handler
-// (the "go to", which moves the camera). The game removes it in the same call.
-// The seconds left are shown after the text of the window's `Header` ("The Foreign Ministry reports (23)"),
-// which the game writes once, when the popup opens. Never touched, because they wait for an answer: event windows (CEventWindow) and the offers of
-// other countries (CDiplomacyDialog). Display only: no command is sent and nothing of the simulation changes.
+// one that has had its time is marked closed, as its OK button does (0x0042D0E0), without the button's
+// handler (the "go to", which moves the camera). The game removes it in the same call. The seconds left are
+// shown after the text of the window's `Header` ("The Foreign Ministry reports (23)"), which the game writes
+// once, when the popup opens. Never touched, because they wait for an answer: event windows (CEventWindow)
+// and the offers of other countries (CDiplomacyDialog).
+//
+// A right click on the background closes a popup the same way. The game tells a button's observers of it
+// (0x009EE5D0): ours is a CButtonObserverGlue with only the handler at +0x24, thiscall (button), added to the
+// background button of each popup. It stays valid for good: the game deletes a button without touching them.
+//
+// notice_popup_corner places the same popups: notice_popups/corner.cpp, and one_size.cpp for their height.
+//
+// Display only: no command is sent and nothing of the simulation changes.
 
 namespace cp::features {
 
 namespace {
 
+using namespace notice_popups;
 using game::read32;
 
-constexpr uint32_t kCallSiteRva = 0x2550F6;  // CALL GuiOwner_UpdateDialogs in CInGameIdler_Update
+constexpr uint32_t kCallSiteRva = 0x2550F6; // CALL GuiOwner_UpdateDialogs in CInGameIdler_Update
 constexpr uint32_t kUpdateRva = 0x2481D0;
 constexpr uint32_t kMessageDialogVtables[] = {
-    0x9F3264,  // CMessageDialog<CCountry>
-    0x9FC14C,  // <CInGameIdler>
-    0x9FDD94,  // <CMessageHandler>
-    0x9FFDCC,  // <CEU3Idler>
-    0xA024C4,  // <CProvince>
-    0xA1236C,  // <CCancelMissionCommand>
-    0xA332AC,  // <CExecuteDecisionCommand>
-    0xA333FC,  // <CSelectEventOptionCommand>
-    0xA35134,  // <CWar>
+    0x9F3264, // CMessageDialog<CCountry>
+    0x9FC14C, // <CInGameIdler>
+    0x9FDD94, // <CMessageHandler>
+    0x9FFDCC, // <CEU3Idler>
+    0xA024C4, // <CProvince>
+    0xA1236C, // <CCancelMissionCommand>
+    0xA332AC, // <CExecuteDecisionCommand>
+    0xA333FC, // <CSelectEventOptionCommand>
+    0xA35134, // <CWar>
 };
 
-constexpr uint32_t kOwnerDialogs = 0x60;  // first node: {dialog, previous, next}
+constexpr uint32_t kOwnerDialogs = 0x60; // first node: {dialog, previous, next}
 constexpr uint32_t kNodeNext = 0x08;
 constexpr uint32_t kDialogClosed = 0x64;   // u8
-constexpr uint32_t kDialogMessageType = 0x8C;
-constexpr uint32_t kMessageTypeWindow = 0x30;
-constexpr uint32_t kDefaultPopup = 0;
-constexpr uint32_t kCombatStartPopup = 4;
-constexpr uint32_t kIdlerIsPaused = 0x158;  // vtable slot: bool thiscall ()
+constexpr uint32_t kIdlerIsPaused = 0x158; // vtable slot: bool thiscall ()
 
-constexpr uint32_t kDialogWindow = 0x04;
-constexpr uint32_t kFindTextBox = 0x3C;  // window vtable slot: thiscall (const std::string* name) -> it or 0
-constexpr uint32_t kTextBoxString = 0xDC;
-constexpr uint32_t kTextBoxSprite = 0xA0;
-constexpr uint32_t kStringAssignRva = 0x8ED0;    // thiscall (std::string*; const std::string*, pos, count)
-constexpr uint32_t kSpriteSetTextRva = 0x65ECC0;  // ESI = sprite, (const std::string*, 0), RET 8
 constexpr size_t kMaxHeader = 512;
 
-constexpr double kLongestFrameMs = 1000.0;  // a freeze (autosave, loading) does not use up a popup's time
+constexpr double kLongestFrameMs = 1000.0; // a freeze (autosave, loading) does not use up a popup's time
 constexpr int kMaxSeconds = 3600;
 
-struct Popup {
-    uintptr_t dialog;
-    double shown_ms;
-    std::string header;   // the game's text
-    std::string written;  // that text with the seconds, as last shown; empty before the first time
+constexpr uint32_t kGlueVtableRva = 0xA086E0; // CButtonObserverGlue<CEU3Dialog>
+constexpr uint32_t kButtonObservers = 0x54;
+constexpr uint32_t kObserversAdd = 0x04; // vtable slot: thiscall (observer)
+
+struct Glue {
+    uintptr_t vtable = 0;
+    uintptr_t owner = 0;
+    uintptr_t handlers[9] = {};
 };
+static_assert(sizeof(Glue) == 0x2C, "glue");
+constexpr int kGlueRightClick = 7; // +0x24
 
 uintptr_t g_update = 0;
-uintptr_t g_string_assign = 0;
-uintptr_t g_sprite_set_text = 0;
-double g_lifetime_ms = 0;
+double g_lifetime_ms = 0; // 0 = they stay
+bool g_corner = false;
+Glue g_glue; // one for every popup
 int64_t g_last_frame = 0;
-std::vector<Popup> g_popups;  // those of the list; main thread only
+std::vector<Popup> g_popups; // those of the list; main thread only
 
 bool is_notice(uintptr_t dialog) {
     uintptr_t vtable = read32(dialog);
@@ -94,8 +101,7 @@ bool is_notice(uintptr_t dialog) {
     return window == kDefaultPopup || window == kCombatStartPopup;
 }
 
-template <typename F>
-void for_each_notice(uintptr_t owner, F&& f) {
+template <typename F> void for_each_notice(uintptr_t owner, F&& f) {
     for (uintptr_t node = read32(owner + kOwnerDialogs); node; node = read32(node + kNodeNext)) {
         uintptr_t dialog = read32(node);
         if (dialog && is_notice(dialog)) {
@@ -105,24 +111,7 @@ void for_each_notice(uintptr_t owner, F&& f) {
 }
 
 bool is_paused(uintptr_t idler) {
-    using PausedFn = bool(__thiscall*)(uintptr_t);
-    return reinterpret_cast<PausedFn>(read32(read32(idler) + kIdlerIsPaused))(idler);
-}
-
-void set_text(uintptr_t textbox, const std::string& text) {
-    game::GameString value(text);
-    using AssignFn = void(__thiscall*)(uintptr_t, const game::GameString*, size_t, size_t);
-    reinterpret_cast<AssignFn>(g_string_assign)(textbox + kTextBoxString, &value, 0, SIZE_MAX);
-    uintptr_t sprite = read32(textbox + kTextBoxSprite);
-    const game::GameString* argument = &value;
-    __asm {
-        push esi
-        mov esi, sprite
-        push 0
-        push argument
-        call g_sprite_set_text
-        pop esi
-    }
+    return vt<bool(__thiscall*)(uintptr_t)>(idler, kIdlerIsPaused)(idler);
 }
 
 // Rewrites the header only when the number changes.
@@ -132,20 +121,39 @@ void show_seconds_left(Popup& popup) {
     if (!popup.written.empty() && popup.written == popup.header + suffix) {
         return;
     }
-    uintptr_t window = read32(popup.dialog + kDialogWindow);
-    game::GameString name = game::view_of("Header");
-    using FindFn = uintptr_t(__thiscall*)(uintptr_t, const game::GameString*);
-    uintptr_t textbox =
-        window ? reinterpret_cast<FindFn>(read32(read32(window) + kFindTextBox))(window, &name) : 0;
+    uintptr_t window = window_of(popup.dialog);
+    uintptr_t textbox = window ? find_text_box(window, "Header") : 0;
     if (!textbox) {
         return;
     }
-    std::string current = game::string_at(textbox + kTextBoxString, kMaxHeader);
+    std::string current = text_of(textbox, kMaxHeader);
     if (popup.written.empty() || current != popup.written) {
-        popup.header = current;  // first time, or the game wrote it again
+        popup.header = current; // first time, or the game wrote it again
     }
     popup.written = popup.header + suffix;
     set_text(textbox, popup.written);
+}
+
+// Only marks it: the game removes the popup in its next GuiOwner_UpdateDialogs.
+void __fastcall on_right_click(uintptr_t, void*, uintptr_t button) {
+    for (const Popup& popup : g_popups) {
+        uintptr_t window = window_of(popup.dialog);
+        if (window && read32(window + kWindowBackground) == button) {
+            *reinterpret_cast<uint8_t*>(popup.dialog + kDialogClosed) = 1;
+        }
+    }
+}
+
+void watch_right_clicks() {
+    for (Popup& popup : g_popups) {
+        uintptr_t window = popup.watched ? 0 : window_of(popup.dialog);
+        uintptr_t background = window ? read32(window + kWindowBackground) : 0;
+        if (background) {
+            uintptr_t observers = background + kButtonObservers;
+            vt<void(__thiscall*)(uintptr_t, Glue*)>(observers, kObserversAdd)(observers, &g_glue);
+            popup.watched = true;
+        }
+    }
 }
 
 void age_popups(uintptr_t idler) {
@@ -172,7 +180,8 @@ void remember_popups(uintptr_t idler) {
     for_each_notice(idler, [&](uintptr_t dialog) {
         auto known = std::find_if(g_popups.begin(), g_popups.end(),
                                   [&](const Popup& p) { return p.dialog == dialog; });
-        popups.push_back(known != g_popups.end() ? *known : Popup{dialog, 0.0, {}, {}});
+        popups.push_back(known != g_popups.end() ? *known : Popup());
+        popups.back().dialog = dialog;
     });
     g_popups.swap(popups);
 }
@@ -180,9 +189,15 @@ void remember_popups(uintptr_t idler) {
 void __stdcall update_dialogs(uintptr_t idler, uintptr_t argument) {
     // One closed outside this call would be gone from the list: forget it before touching it.
     remember_popups(idler);
-    age_popups(idler);
+    if (g_lifetime_ms > 0) {
+        age_popups(idler);
+    }
     reinterpret_cast<void(__thiscall*)(uintptr_t, uintptr_t)>(g_update)(idler, argument);
     remember_popups(idler);
+    watch_right_clicks();
+    if (g_corner) {
+        arrange_in_corner(g_popups);
+    }
 }
 
 // In place of the CALL: ECX = idler, one stack argument, which the function removes.
@@ -197,24 +212,40 @@ __declspec(naked) void update_thunk() {
     }
 }
 
-}  // namespace
+} // namespace
 
 void install_notice_popups(const Config& config) {
-    int seconds = std::min(config.notice_popup_seconds, kMaxSeconds);
-    if (seconds <= 0) {
+    int seconds = std::clamp(config.notice_popup_seconds, 0, kMaxSeconds);
+    if (seconds == 0) {
         logf("notice_popup_seconds: disabled");
+    }
+    if (!config.notice_popup_corner) {
+        logf("notice_popup_corner: disabled");
+    }
+    if (seconds == 0 && !config.notice_popup_corner) {
         return;
     }
     g_lifetime_ms = seconds * 1000.0;
+    g_corner = config.notice_popup_corner;
+    g_glue.vtable = hooks::exe_addr(kGlueVtableRva);
+    g_glue.handlers[kGlueRightClick] = reinterpret_cast<uintptr_t>(&on_right_click);
     g_update = hooks::exe_addr(kUpdateRva);
-    g_string_assign = hooks::exe_addr(kStringAssignRva);
-    g_sprite_set_text = hooks::exe_addr(kSpriteSetTextRva);
     if (!hooks::redirect_call(hooks::exe_addr(kCallSiteRva), g_update,
                               reinterpret_cast<uintptr_t>(&update_thunk))) {
-        log_off("notice_popup_seconds: site %08X not recognised, off", hooks::listing_va(kCallSiteRva));
+        for (const char* key :
+             {seconds > 0 ? "notice_popup_seconds" : nullptr, g_corner ? "notice_popup_corner" : nullptr}) {
+            if (key) {
+                log_off("%s: site %08X not recognised, off", key, hooks::listing_va(kCallSiteRva));
+            }
+        }
         return;
     }
-    logf("notice_popup_seconds: active, message popups close after %d seconds of unpaused game", seconds);
+    if (seconds > 0) {
+        logf("notice_popup_seconds: active, message popups close after %d seconds of unpaused game", seconds);
+    }
+    if (g_corner) {
+        logf("notice_popup_corner: active, message popups open in the lower left corner, behind the windows");
+    }
 }
 
-}  // namespace cp::features
+} // namespace cp::features

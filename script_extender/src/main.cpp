@@ -14,6 +14,8 @@
 #include "features/direct_immigration.h"
 #include "features/empty_non_sea_adjacent.h"
 #include "features/event_background.h"
+#include "features/event_goto_province.h"
+#include "features/event_minor.h"
 #include "features/income_modifiers.h"
 #include "features/loaded_flag.h"
 #include "features/province_flags.h"
@@ -49,6 +51,8 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     se::features::install_direct_immigration(config);
     se::features::install_empty_non_sea_adjacent(config);
     se::features::install_event_background(config);
+    se::features::install_event_goto_province(config);
+    se::features::install_event_minor(config);
     se::features::install_income_modifiers(config);
     se::features::install_loaded_flag();  // no ini key: always on
     se::features::install_province_flags(config);

@@ -142,6 +142,26 @@ How the game parses them **[C]** (listing), the order in which mods are searched
 - The text box `Header` ("The Foreign Ministry reports") is written once, when the dialog is shown (slot 13), so
   the patch can add the seconds left to it.
 - With `icon = yes` the dialog belongs to a `CMessageIcon` and joins the list when the icon is clicked. **[I]**
+- **Place:** slot 13 (`0x0054B1B0`) ends in `MessagePopup_Show` (`0x0054CC30`; windows 1 and 2 have their own). It
+  sizes the background to the text, then moves the window from the `.gui`'s position by a counter that goes from 0
+  to 10 (`0x0054F12D`): 10 pixels right and 10 down each. Then window slot `0xB0` puts it behind every window,
+  slot `0x2C` in front of them for a `CombatStartPopup`.
+- **Order of the windows:** a window's element (`+0x494`) is in the child list of the GUI's root (`gui+0x6B9E0`: head
+  `+0xDC`, tail `+0xE0`; element `+0xD4` previous, `+0xD8` next, `+0xE4` parent). The tail is in front. Element slot
+  `0x74` adds at the tail, `0x78` at the head, `0x80` takes out.
+- **Patch** `notice_popup_corner`: the same call, after it: a popup just shown is moved to the lower left corner and
+  sent behind the windows. A window is drawn while its element's `+0x124` is set (window slots `0x20` / `0x24`), which
+  leaves its elements as they are: the older popups in the corner are hidden that way. Their buttons are hidden too,
+  or ENTER would press them.
+- **One height:** the patch sets the size of the background (window `+0x248`, its sprite `+0x94`, slot `0x100`) and the
+  positions of buttons and lines as `MessagePopup_Show` does, after it. The height comes from a `positionType` of the
+  `.gui` files (`docs/notice-popup-corner.md`).
+- **Right click:** a button tells its observers (list at `+0x54`, slot 4 adds one) through `ObserverList_NotifyRightClick`
+  (`0x009EE5D0`), which calls observer slot 9; in a `CButtonObserverGlue` that is the handler at `+0x24`. The patch
+  adds one to each popup's background button and marks the dialog closed.
+- **Layout of `DefaultPopup`:** widths and x come from the `.gui`; the y of `Line1`..`Line6` is set from the heights of
+  the lines before (`popup_textline_dist`, `_two` before `Line2`, + 6), the buttons are put `popup_bottom_button_pos`
+  above the end.
 - **Patch** `notice_popup_seconds`: the per-frame CALL of `GuiOwner_UpdateDialogs` (`0x006550F6`, ECX = idler, one
   stack argument, RET 4) is redirected, to mark popups of windows 0 and 4 closed after their time.
 

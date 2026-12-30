@@ -45,17 +45,8 @@ constexpr uint32_t kViewSetupCallReset = 0x0061C096; // its CALL in FUN_0061BF70
 constexpr uint32_t kViewWindow = 0x4C;               // the country_diplomacy instance
 constexpr uint32_t kViewOwner = 0x54;                // gui owner
 constexpr uint32_t kViewSelectedIndex = 0x38C;       // the recipient of every action
-constexpr uint32_t kGuiVa = 0x01258A80;              // g_gui
-constexpr uint32_t kGuiInstantiate = 0x2C;           // g_gui vt: (const std::string* type, parent) -> window
-constexpr uint32_t kGuiPositionType = 0x48;          // g_gui vt: (const std::string* name) -> positionType
-constexpr uint32_t kPositionTypeX = 0x64;            // int
-constexpr uint32_t kPositionTypeY = 0x68;
-constexpr uint32_t kOwnerParent = 0x3C; // (world+0xB24)->vt[0x3C]: the parent of a new window (0x00623C78)
-constexpr uint32_t kWindowSetPosition = 0x18; // (packed {i16 x, i16 y})
 constexpr uint32_t kWindowGetSize = 0x60;     // (out) -> {i16 x, i16 y}*
 constexpr uint32_t kWindowAddChild = 0xBC;    // (const std::string* name, window)
-constexpr uint32_t kWindowElement = 0x494;    // Setup calls its vt[0xB0] once the window is placed
-constexpr uint32_t kElementPlaced = 0xB0;
 constexpr uint32_t kViewHide = 0x10;
 constexpr uint32_t kViewTooltipSlot = 0x00E07478; // CDiplomacyView_vftable slot 10
 constexpr uint32_t kViewTooltip = 0x0061CA40;     // thiscall (view, Tooltip* ret, element) RET 8 -> ret
@@ -90,28 +81,15 @@ void __fastcall treaty_button_click(uintptr_t view, void*, uintptr_t) {
     }
 }
 
-uintptr_t position_type(uintptr_t gui, const char* name) {
-    std::string text = name; // GameString is a view: the string must outlive the call
-    GameString game_name(text);
-    using FindFn = uintptr_t(__fastcall*)(uintptr_t, void*, const GameString*);
-    return vt<FindFn>(gui, kGuiPositionType)(gui, nullptr, &game_name);
-}
-
 // An 18th diplomacy_option on the view's window, as CDiplomacyView_Setup makes the 17 vanilla ones.
 void add_treaty_button(uintptr_t view) {
-    uintptr_t gui = read<uintptr_t>(hooks::exe_va(kGuiVa));
     uintptr_t owner = read<uintptr_t>(view + kViewOwner);
     uintptr_t view_window = read<uintptr_t>(view + kViewWindow);
-    uintptr_t ui = read<uintptr_t>(game::world() + game::kWorldIdler);
-    if (!gui || !owner || !view_window || !ui || !gui_type_exists(owner, kOptionType)) {
+    if (!owner || !view_window || !gui_type_exists(owner, kOptionType)) {
         logf("treaty: no %s window type; no Propose Treaty button", kOptionType);
         return;
     }
-    std::string type_text = kOptionType; // 16 characters: GameString points at it
-    GameString type(type_text);
-    uintptr_t parent = vt<uintptr_t(__fastcall*)(uintptr_t, void*)>(ui, kOwnerParent)(ui, nullptr);
-    using MakeFn = uintptr_t(__fastcall*)(uintptr_t, void*, const GameString*, uintptr_t);
-    uintptr_t window = vt<MakeFn>(gui, kGuiInstantiate)(gui, nullptr, &type, parent);
+    uintptr_t window = game::make_window(kOptionType);
     if (!window) {
         logf("treaty: the %s window could not be made; no Propose Treaty button", kOptionType);
         return;
@@ -122,20 +100,21 @@ void add_treaty_button(uintptr_t view) {
     vt<AddFn>(view_window, kWindowAddChild)(view_window, nullptr, &name, window);
 
     // The grid fills column by column; the free cell after 17 is (17 % columns, 17 / columns).
-    uintptr_t base = position_type(gui, kActionsPosition);
-    uintptr_t wrap = position_type(gui, kActionsWrap);
-    int columns = wrap ? read<int>(wrap + kPositionTypeX) : 2;
+    int base_x = 0;
+    int base_y = 0;
+    int columns = 0;
+    int unused = 0;
+    game::gui_position(kActionsPosition, base_x, base_y);
+    if (!game::gui_position(kActionsWrap, columns, unused)) {
+        columns = 2;
+    }
     columns = columns < 1 ? 1 : columns;
     uint32_t size_out = 0;
     using SizeFn = const int16_t*(__fastcall*)(uintptr_t, void*, uint32_t*);
     const int16_t* size = vt<SizeFn>(window, kWindowGetSize)(window, nullptr, &size_out);
-    int x = (base ? read<int>(base + kPositionTypeX) : 0) + size[0] * (kVanillaActions % columns);
-    int y = (base ? read<int>(base + kPositionTypeY) : 0) + size[1] * (kVanillaActions / columns);
-    uint32_t packed = static_cast<uint16_t>(x) | (static_cast<uint32_t>(static_cast<uint16_t>(y)) << 16);
-    vt<void(__fastcall*)(uintptr_t, void*, uint32_t)>(window, kWindowSetPosition)(window, nullptr, packed);
-    if (uintptr_t element = read<uintptr_t>(window + kWindowElement)) {
-        vt<void(__fastcall*)(uintptr_t, void*)>(element, kElementPlaced)(element, nullptr);
-    }
+    int x = base_x + size[0] * (kVanillaActions % columns);
+    int y = base_y + size[1] * (kVanillaActions / columns);
+    game::place_window(window, x, y);
     // Setup ends with (view window + 0x18)->vt[0x34]() (0x00624266), which shows the window and its children,
     // then the view's slot 4 (0x007539D0, hide). Without the show again the 18th is never drawn; without
     // the hide again the diplomacy screen opens by itself when the game starts.

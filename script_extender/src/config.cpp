@@ -24,6 +24,9 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"total_and_vassal_num_of_ports", &Config::total_and_vassal_num_of_ports, nullptr},
     {"demand_province", &Config::demand_province, nullptr},
     {"event_background", &Config::event_background, nullptr},
+    {"event_goto_province", &Config::event_goto_province, nullptr},
+    {"event_minor", &Config::event_minor, nullptr},
+    {"event_minor_seconds", nullptr, &Config::event_minor_seconds, 1, 3600},
     {"change_flag", &Config::change_flag, nullptr},
     {"change_country_name", &Config::change_country_name, nullptr},
     {"direct_immigration", &Config::direct_immigration, nullptr},
@@ -57,7 +60,7 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"treaty_dismantle_gw", nullptr, &Config::treaty_dismantle_gw, 1},
     {"treaty_dismantle_infamy_min", nullptr, &Config::treaty_dismantle_infamy_min, 0, 1000},
     {"treaty_dismantle_infamy_max", nullptr, &Config::treaty_dismantle_infamy_max,
-     0},  // >= infamy_min: check_pairs
+     0}, // >= infamy_min: check_pairs
     {"treaty_dismantle_infamy_half", nullptr, &Config::treaty_dismantle_infamy_half, 0, 100},
     {"treaty_dismantle_ai_overspend", nullptr, &Config::treaty_dismantle_ai_overspend},
     {"treaty_dismantle_ai_max_states", nullptr, &Config::treaty_dismantle_ai_max_states, 0},

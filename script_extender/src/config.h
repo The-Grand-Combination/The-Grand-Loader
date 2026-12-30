@@ -21,6 +21,9 @@ struct Config {
     bool demand_province = false;    // cb_types.txt `po_demand_province = yes`: the peace takes one province
     // `background = "name"` in an event body: gfx/pictures/events/backgrounds/name
     bool event_background = false;
+    bool event_goto_province = false; // goto_province_button of an event window moves the map
+    bool event_minor = false;     // `minor = yes` in an event body: a notice above the minimap, not a window
+    int event_minor_seconds = 30; // ... which chooses an option at random after this many seconds
     bool change_flag = false;  // effect `change_flag = "path"`: the country draws gfx/flags/extra/path.tga
     bool change_country_name = false;  // effect `change_country_name = KEY`: named by KEY and KEY_ADJ
     // the "Direct Immigration" button and window of the province view, when a ticked mod has them (the submod)

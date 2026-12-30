@@ -16,6 +16,8 @@ add_library(script_extender SHARED
     src/features/direct_immigration.cpp
     src/features/empty_non_sea_adjacent.cpp
     src/features/event_background.cpp
+    src/features/event_goto_province.cpp
+    src/features/event_minor.cpp
     src/features/immigration/arrows.cpp
     src/features/immigration/choices.cpp
     src/features/immigration/cost.cpp
@@ -53,11 +55,13 @@ add_library(script_extender SHARED
     src/game/console.cpp
     src/game/country_choice.cpp
     src/game/effects.cpp
+    src/game/event_hooks.cpp
     src/game/game_loaded.cpp
     src/game/gui.cpp
     src/game/localisation.cpp
     src/game/script.cpp
     src/game/script_text.cpp
+    src/game/text_fit.cpp
     src/game/map.cpp
     src/game/physfs.cpp
     src/game/plugin_interface.cpp

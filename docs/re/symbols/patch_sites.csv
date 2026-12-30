@@ -137,7 +137,7 @@ se_treaty_ai_switch,0x00820EBB,8B 06 8B 50 20 8B CE,JMP thunk,shipped,cp,"Script
 se_treaty_keyword,0x00E33734,E0 A1 90 00,vtable slot,shipped,cp,"Script Extender treaty: CCasusBelliType vt slot 4 (OnKeyword), chained after demand_province -> is_treaty_cb = yes marks the CB; (chained with se_demand_province_keyword)"
 se_treaty_load,0x0063DCD2,E8 E9 F0 2C 00,call redirect,shipped,cp,"Script Extender treaty: CALL CBManager_Load, chained -> registers is_treaty_cb, treaty_action, se_treaty_money (Token_AddDynamic) and passes the block of common/se_cb_types.generated.txt (cb_types.txt + the plugin's treaty CBs); (chained with se_demand_province_load)"
 se_treaty_gfx,0x00635D89,8B 55 C0 8B 8A 28 01 00 00,JMP thunk,shipped,cp,"Script Extender treaty and claimed_land: end of the .gfx loop of EU3App_LoadResources -> parses the plugin's interface/*.gfx there (later, sprites get no texture)"
-se_treaty_gui,0x0063690D,E8 7E D8 36 00,call redirect,shipped,cp,Script Extender treaty: CALL Gui_Finalize -> parses the plugin's interface/*.gui first
+se_treaty_gui,0x0063690D,E8 7E D8 36 00,call redirect,shipped,cp,Script Extender treaty and event_minor: CALL Gui_Finalize -> parses the plugin's interface/*.gui first
 se_treaty_messagetypes,0x0063C4AA,E8 F1 8A 06 00,call redirect,shipped,cp,Script Extender treaty: CALL MessageTypes_Read (interface/messagetypes.txt) -> then the plugin's interface/se_messagetypes.txt
 se_treaty_button_ctor,0x0061BE1B,E8 50 64 00 00,call redirect,built,cp,"Script Extender treaty: CALL CDiplomacyView_Setup in CDiplomacyView_ctor -> the vanilla setup, then an 18th diplomacy_option (Propose Treaty) in the first free cell of the action grid, its action_option bound to a glue that opens the treaty editor"
 se_treaty_button_reset,0x0061C096,E8 D5 61 00 00,call redirect,built,cp,"Script Extender treaty: CALL CDiplomacyView_Setup in FUN_0061BF70 (the view rebuilt) -> the same as se_treaty_button_ctor"
@@ -194,7 +194,7 @@ se_direct_immigration_settle_c,0x00509ED8,E8 53 05 FB FF,call redirect,built,cp,
 se_direct_immigration_settle_d,0x00509F24,E8 07 05 FB FF,call redirect,built,cp,"Script Extender direct_immigration: the same, to the colonies, for what is left over"
 se_direct_immigration_colonial_origin,0x00958014,E8 17 C9 BD FF,call redirect,built,cp,"Script Extender direct_immigration: CALL Country_AddColonialMigrants: where each pop of a merged group comes from is noted"
 cp_migrant_culture,0x004BA9F7,8B 49 50 3B 4A 50,byte patch,built,cp,"fix_migrant_culture: third pass of Province_MergeArrivals compares the cultures (CMP ECX,EDX) instead of their groups, so arrivals never join another culture"
-cp_notice_popups,0x006550F6,E8 D5 30 FF FF,call,built,cp,"notice_popup_seconds: CALL GuiOwner_UpdateDialogs in CInGameIdler_Update (ECX = idler, one stack argument) redirected to close message popups by time"
+cp_notice_popups,0x006550F6,E8 D5 30 FF FF,call,built,cp,"notice_popup_seconds: CALL GuiOwner_UpdateDialogs in CInGameIdler_Update (ECX = idler, one stack argument) redirected to close message popups by time and (notice_popup_corner) to put them in the corner"
 cp_goods_subtract,0x0047DCA0,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: Stockpile_SubtractArtisanFactory"
 cp_goods_add,0x0047DC20,55 8B EC 51 A1,jump,built,cp,"fast_goods_pools: whole function replaced: Buffer_AccumulateIndexedValue; the jump cuts the MOV at 0x0047DC24, never reached again"
 cp_goods_add_scaled,0x0047E220,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_AddScaled"
@@ -239,3 +239,6 @@ se_colonial_redraw_colony,0x00585665,E8 76 05 FC FF,call redirect,built,cp,"Scri
 se_colonial_redraw_state,0x00585040,E8 5B CF F4 FF,call redirect,built,cp,"Script Extender colonial_map_color: CALL State_MakeFull in CCreateStateCommand_Execute -> political map mode marked dirty"
 cp_civ_progress_negated,0x008D3A2D,E8 4E 87 B5 FF,call redirect,built,cp,"fix_civilization_progress_text: CALL LocalizeWithValue in CCivilizationProgressTrigger_Describe, in a NOT (ESI = trigger) -> the real percentage"
 cp_civ_progress_plain,0x008D3B04,E8 77 86 B5 FF,call redirect,built,cp,"fix_civilization_progress_text: the same for the plain condition"
+se_event_window_dtor,0x00E2CDB8,00 B6 8A 00,vtable slot,built,cp,Script Extender event_minor: CEventWindow vt slot 0 -> drops the notice of a minor event first
+se_event_window_update,0x00E2CDBC,30 E0 8A 00,vtable slot,built,cp,Script Extender event_minor: CEventWindow vt slot 1 -> time and click of a notice; the original for other windows
+cp_event_picture,0x008AB32B,E8 20 98 11 00,call redirect,built,cp,"fix_event_picture_size: CALL TexturedSprite_ctor of the event picture -> the same sprite, drawn at the size of its file when that is smaller"

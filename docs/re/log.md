@@ -1255,7 +1255,7 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Question:** how does the game keep protectorate, colony and state apart, and can a level be added?
 - **Found:** one int per province and state (0 state, 1 protectorate, 2 colony), read from saves with no upper limit. Most code asks
   only "above 0"; about a dozen places compare with 1 or 2. -> [systems/colonisation.md](systems/colonisation.md), "Colonial levels"
-- **Built:** `claimed_land`, level 3 as a step below the protectorate, and `colonial_map_color`. The first is off by default, the second on (since 2026-12-29).
+- **Built:** `claimed_land`, level 3 as a step below the protectorate, and `colonial_map_color`. Both are off by default.
 - **Found while building:** a changed level redraws nothing by itself, and the map shader ignores alpha, so the paler shades
   are blends with white. -> [systems/map-modes.md](systems/map-modes.md), "Political colours"
 - **Ran once in game:** every hook installed, the sprite file was read and the game loaded, with no error in the log.
@@ -1267,3 +1267,43 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Found:** the engine writes the fraction without decimals, so `$PERCENTAGE$` is 0; it ships no text for the condition, and
   mods filled the gap with a fixed "50%". -> [systems/triggers.md](systems/triggers.md), "Tooltip of `civilization_progress`"
 - **Built:** `fix_civilization_progress_text`. The evaluation was right and is untouched. Not seen in game yet.
+
+## 2026-12-29 — Minor events
+
+- **Question:** can an event be shown as a small notice that does not pause and goes away by itself?
+- **Found:** what stops the time for an event window (a count at `idler+0x178`), and that the game already answers
+  an ignored event with option 0 after four months of game time. -> [systems/events.md](systems/events.md), "Pause and expiry"
+- **Built:** `event_minor` (`minor = yes`). The hooks of the event body and window moved to `game/event_hooks`,
+  shared with `event_background`; the plugin's `.gui` files are now read without the treaty feature too.
+- **Seen in game:** the notice, its place and its texts. **Not yet:** the click on the notice
+  of a province event (next entry).
+
+## 2026-12-29 — Event pictures of another size
+
+- **Question:** why must the picture of a province event be padded to 521 x 203?
+- **Found:** a sprite made from a file is drawn with the quad and texture coordinates of its sprite type, here
+  `GFX_event_no_image`. Also corrected: icon `+0xC4` is the scale, not alpha. -> [systems/events.md](systems/events.md), "Picture"
+- **Built:** `fix_event_picture_size` (Performance Patch), and the same sprites in `event_minor`.
+- **Correction:** the notice of a minor province event could not be opened. The mouse pick (`Sprite_Pick`) also uses
+  the type's size, so the small picture took the clicks of most of the notice. The pick now runs with the file's size,
+  and the notice's picture type has `allwaystransparent`. The cause is read from the code; not seen in game yet.
+
+## 2026-12-29 — The go to province button of events
+
+- **Question:** does the commented-out `goto_province_button` of `event_province_window.gui` work?
+- **Found:** no; the exe does not have the name. The province finder uses idler `vt[0xB0]`. -> [systems/events.md](systems/events.md),
+  "Go to province"
+- **Built:** `event_goto_province` (Script Extender). It selects the province too. First tried with
+  idler `vt[0x28]`: the province window opened but could not be closed, as the province was not in the selection
+  list. Now `vt[0x88]`; not seen in game yet.
+
+## 2026-12-29 — Where message popups open
+
+- **Question:** can the message popups open in a corner, under the province window?
+- **Found:** the function that shows them spreads them from the middle and orders the windows with two calls, "to the
+  back" and "to the front"; how to hide a window without touching its elements; how a button reports a right click.
+  -> [systems/ui-console.md](systems/ui-console.md), "Message popups"
+- **Built:** `notice_popup_corner` (Performance Patch): one height, two places, the newest seen. The background is
+  translucent, so popups on top of each other were unreadable until the older ones were hidden. A right click closes
+  a popup, and answers a minor event at random (`event_minor`).
+- **Seen in game:** the corner and the one height. **Not yet:** the two places and the right click.
