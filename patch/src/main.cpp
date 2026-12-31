@@ -11,6 +11,7 @@
 #include "features/interface/event_picture.h"
 #include "features/interface/join_port.h"
 #include "features/interface/last_ip.h"
+#include "features/interface/mod_message_settings.h"
 #include "features/interface/notice_popups.h"
 #include "features/memory/flag_atlas_share.h"
 #include "features/memory/flag_cache.h"
@@ -44,6 +45,7 @@
 #include "features/profilers/sample_profiler.h"
 #include "features/profilers/tick_profiler.h"
 #include "features/profilers/year_timer.h"
+#include "features/stability/brigade_size.h"
 #include "features/stability/ghost_units.h"
 #include "features/stability/migrant_culture.h"
 #include "features/stability/modifier_guard.h"
@@ -129,6 +131,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_ghost_units(
         config);  // chains onto the CALL DayTick after state_checksum: runs first
     cp::features::install_migrant_culture(config);
+    cp::features::install_ai_brigade_size(config);
     cp::features::install_borderless_fullscreen(config);
     cp::features::install_edge_scroll_fix(config);
 
@@ -138,6 +141,7 @@ extern "C" __declspec(dllexport) int TGL_PluginInit(const TGL_HostApi* host) {
     cp::features::install_join_port(config);
     cp::features::install_chat_lines(config);
     cp::features::install_notice_popups(config);
+    cp::features::install_mod_message_settings(config);
     cp::features::install_civ_progress_text(config);
     cp::features::install_event_picture(config);
     tgl::log_off_summary();

@@ -1314,3 +1314,24 @@ Each candidate was re-read in the decompilation and the exe bytes, and implement
 - **Found:** no patch site is in the movement or battle code. The game refuses to leave for the battle's first 12
   days. -> [systems/wars.md](systems/wars.md), "Leaving a battle"
 - **Open:** the report has no version, mod or save, so its cause is not confirmed.
+
+## 2026-12-30 — The icons under the top bar
+
+- **Question:** can messages that open a popup be shown as the small icon alliance offers get?
+- **Found:** two icon lists, one for offers and one for messages with `icon = yes`; both keep a hidden dialog and open
+  it on a click. -> [systems/ui-console.md](systems/ui-console.md), "Message and diplomacy icons"
+- **Result:** no patch needed: `icon = yes`, `popup = no` in the mod's `interface/messagetypes.txt`.
+- **Built:** `mod_message_settings` (Performance Patch), so that a mod's file is seen by players who have saved settings.
+  Not tested in game.
+- **Removed:** `notice_popup_corner` (2026-12-29); popups open where the game puts them. The one height is now
+  `notice_popup_size`.
+
+## 2026-12-31 — "With 1k units the AI never does naval invasions"
+
+- **Question:** why do brigades of 1000 men stop the AI from invading by sea?
+- **Found:** the AI's army code takes every brigade for 3000 men. An army is only sent to a distant hostile region with
+  more than 2250 men per brigade, so smaller brigades never go. Five other functions compare brigades x 3 with the
+  supply limit. -> [systems/ai-military.md](systems/ai-military.md)
+- **Built:** `fix_ai_brigade_size` (Performance Patch): the real `max_strength` in all 17 places. A unit test runs each
+  hooked instruction on a made-up image; with 3000 men the results are vanilla's. Not tested in game.
+- **Left alone:** the size of rebel armies (`0x004E7ED0`) also assumes 3000 men.

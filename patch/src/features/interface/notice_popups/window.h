@@ -15,10 +15,6 @@ template <typename Fn> Fn vt(uintptr_t object, uint32_t slot) {
     return reinterpret_cast<Fn>(game::read32(game::read32(object) + slot));
 }
 
-inline void call(uintptr_t object, uint32_t slot) {
-    vt<void(__thiscall*)(uintptr_t)>(object, slot)(object);
-}
-
 struct Size {
     int16_t width = 0;
     int16_t height = 0;

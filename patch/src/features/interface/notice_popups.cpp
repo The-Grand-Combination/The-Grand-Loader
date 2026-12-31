@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "features/interface/notice_popups/corner.h"
+#include "features/interface/notice_popups/one_size.h"
 #include "features/interface/notice_popups/popup.h"
 #include "features/interface/notice_popups/window.h"
 #include "game/world.h"
@@ -36,7 +36,7 @@
 // (0x009EE5D0): ours is a CButtonObserverGlue with only the handler at +0x24, thiscall (button), added to the
 // background button of each popup. It stays valid for good: the game deletes a button without touching them.
 //
-// notice_popup_corner places the same popups: notice_popups/corner.cpp, and one_size.cpp for their height.
+// notice_popup_size gives the same popups one height: notice_popups/one_size.cpp.
 //
 // Display only: no command is sent and nothing of the simulation changes.
 
@@ -85,7 +85,7 @@ constexpr int kGlueRightClick = 7; // +0x24
 
 uintptr_t g_update = 0;
 double g_lifetime_ms = 0; // 0 = they stay
-bool g_corner = false;
+bool g_one_size = false;
 Glue g_glue; // one for every popup
 int64_t g_last_frame = 0;
 std::vector<Popup> g_popups; // those of the list; main thread only
@@ -195,8 +195,8 @@ void __stdcall update_dialogs(uintptr_t idler, uintptr_t argument) {
     reinterpret_cast<void(__thiscall*)(uintptr_t, uintptr_t)>(g_update)(idler, argument);
     remember_popups(idler);
     watch_right_clicks();
-    if (g_corner) {
-        arrange_in_corner(g_popups);
+    if (g_one_size) {
+        give_one_size(g_popups);
     }
 }
 
@@ -219,21 +219,21 @@ void install_notice_popups(const Config& config) {
     if (seconds == 0) {
         logf("notice_popup_seconds: disabled");
     }
-    if (!config.notice_popup_corner) {
-        logf("notice_popup_corner: disabled");
+    if (!config.notice_popup_size) {
+        logf("notice_popup_size: disabled");
     }
-    if (seconds == 0 && !config.notice_popup_corner) {
+    if (seconds == 0 && !config.notice_popup_size) {
         return;
     }
     g_lifetime_ms = seconds * 1000.0;
-    g_corner = config.notice_popup_corner;
+    g_one_size = config.notice_popup_size;
     g_glue.vtable = hooks::exe_addr(kGlueVtableRva);
     g_glue.handlers[kGlueRightClick] = reinterpret_cast<uintptr_t>(&on_right_click);
     g_update = hooks::exe_addr(kUpdateRva);
     if (!hooks::redirect_call(hooks::exe_addr(kCallSiteRva), g_update,
                               reinterpret_cast<uintptr_t>(&update_thunk))) {
         for (const char* key :
-             {seconds > 0 ? "notice_popup_seconds" : nullptr, g_corner ? "notice_popup_corner" : nullptr}) {
+             {seconds > 0 ? "notice_popup_seconds" : nullptr, g_one_size ? "notice_popup_size" : nullptr}) {
             if (key) {
                 log_off("%s: site %08X not recognised, off", key, hooks::listing_va(kCallSiteRva));
             }
@@ -243,8 +243,8 @@ void install_notice_popups(const Config& config) {
     if (seconds > 0) {
         logf("notice_popup_seconds: active, message popups close after %d seconds of unpaused game", seconds);
     }
-    if (g_corner) {
-        logf("notice_popup_corner: active, message popups open in the lower left corner, behind the windows");
+    if (g_one_size) {
+        logf("notice_popup_size: active, message popups have the height the mod's .gui files set, if any");
     }
 }
 

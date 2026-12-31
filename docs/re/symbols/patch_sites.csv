@@ -194,7 +194,7 @@ se_direct_immigration_settle_c,0x00509ED8,E8 53 05 FB FF,call redirect,built,cp,
 se_direct_immigration_settle_d,0x00509F24,E8 07 05 FB FF,call redirect,built,cp,"Script Extender direct_immigration: the same, to the colonies, for what is left over"
 se_direct_immigration_colonial_origin,0x00958014,E8 17 C9 BD FF,call redirect,built,cp,"Script Extender direct_immigration: CALL Country_AddColonialMigrants: where each pop of a merged group comes from is noted"
 cp_migrant_culture,0x004BA9F7,8B 49 50 3B 4A 50,byte patch,built,cp,"fix_migrant_culture: third pass of Province_MergeArrivals compares the cultures (CMP ECX,EDX) instead of their groups, so arrivals never join another culture"
-cp_notice_popups,0x006550F6,E8 D5 30 FF FF,call,built,cp,"notice_popup_seconds: CALL GuiOwner_UpdateDialogs in CInGameIdler_Update (ECX = idler, one stack argument) redirected to close message popups by time and (notice_popup_corner) to put them in the corner"
+cp_notice_popups,0x006550F6,E8 D5 30 FF FF,call,built,cp,"notice_popup_seconds: CALL GuiOwner_UpdateDialogs in CInGameIdler_Update (ECX = idler, one stack argument) redirected to close message popups by time and (notice_popup_size) to give them one height"
 cp_goods_subtract,0x0047DCA0,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: Stockpile_SubtractArtisanFactory"
 cp_goods_add,0x0047DC20,55 8B EC 51 A1,jump,built,cp,"fast_goods_pools: whole function replaced: Buffer_AccumulateIndexedValue; the jump cuts the MOV at 0x0047DC24, never reached again"
 cp_goods_add_scaled,0x0047E220,55 8B EC 83 EC 14,jump,built,cp,"fast_goods_pools: whole function replaced: GoodsPool_AddScaled"
@@ -242,3 +242,23 @@ cp_civ_progress_plain,0x008D3B04,E8 77 86 B5 FF,call redirect,built,cp,"fix_civi
 se_event_window_dtor,0x00E2CDB8,00 B6 8A 00,vtable slot,built,cp,Script Extender event_minor: CEventWindow vt slot 0 -> drops the notice of a minor event first
 se_event_window_update,0x00E2CDBC,30 E0 8A 00,vtable slot,built,cp,Script Extender event_minor: CEventWindow vt slot 1 -> time and click of a notice; the original for other windows
 cp_event_picture,0x008AB32B,E8 20 98 11 00,call redirect,built,cp,"fix_event_picture_size: CALL TexturedSprite_ctor of the event picture -> the same sprite, drawn at the size of its file when that is smaller"
+cp_mod_message_settings,0x0063C543,E8 D8 52 4E 00,call,built,cp,"mod_message_settings: CALL PHYSFS_exists(""messagetypes_custom.txt"") in App_LoadGameData; the thunk first deletes that file when the mod's message settings have a new version"
+cp_ai_brigade_target,0x0084E3BB,F2 0F 59 0D 20 56 E4 00,jump,built,cp,fix_ai_brigade_size: AI_AssignArmyTargets: XMM1 = brigades x 0.75 x 3.0 -> 75 % of the men of the full army
+cp_ai_brigade_stop,0x0082C9CB,69 FF B8 0B 00 00,jump,built,cp,fix_ai_brigade_size: AIArmy_CanStopAt: brigades x 3000
+cp_ai_brigade_embark_a,0x0082CDD2,69 C9 B8 0B 00 00,jump,built,cp,"fix_ai_brigade_size: AIArmy_FindEmbarkProvince, first loop: brigades x 3000"
+cp_ai_brigade_embark_b,0x0082D012,69 C9 B8 0B 00 00,jump,built,cp,"fix_ai_brigade_size: AIArmy_FindEmbarkProvince, second loop: brigades x 3000"
+cp_ai_brigade_embark_over_a,0x0082CE0E,8D 14 7F F3 0F 2A C2,jump,built,cp,"fix_ai_brigade_size: AIArmy_FindEmbarkProvince, first loop: brigades x 3 in the penalty"
+cp_ai_brigade_embark_over_b,0x0082D04E,8D 14 7F F3 0F 2A C2,jump,built,cp,"fix_ai_brigade_size: AIArmy_FindEmbarkProvince, second loop: brigades x 3 in the penalty"
+cp_ai_brigade_score_a,0x0082B844,8D 0C 40 B8 D3 4D 62 10,jump,built,cp,fix_ai_brigade_size: AIArmy_ScoreProvince: brigades x 3
+cp_ai_brigade_score_b,0x0082BBBC,8D 0C 40 B8 D3 4D 62 10,jump,built,cp,fix_ai_brigade_size: AIArmy_ScoreProvince: brigades x 3
+cp_ai_brigade_garrison_a,0x0084EAA7,B8 56 55 55 55 F7 EE,jump,built,cp,fix_ai_brigade_size: AIKing_PickGarrisonProvinces: brigades - limit / 3; back at 0x0084EABA
+cp_ai_brigade_garrison_b,0x0084EEFE,B8 55 55 55 55 F7 E9,jump,built,cp,fix_ai_brigade_size: AIKing_PickGarrisonProvinces: what is left after a province; back at 0x0084EF19
+cp_ai_brigade_scan_near,0x0085201A,B8 56 55 55 55 F7 E9,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: limit / 3; back at 0x00852028
+cp_ai_brigade_scan_men,0x008521E5,8D 3C 76 8B 34 9A,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: brigades x 3
+cp_ai_brigade_scan_room,0x00852273,B8 56 55 55 55 F7 E9,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: room / 3; back at 0x00852281
+cp_ai_brigade_scan_over_men,0x00852800,8D 0C 49 2B C8,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: brigades x 3 - limit
+cp_ai_brigade_scan_over,0x00852809,B8 56 55 55 55 F7 E9,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: excess / 3; back at 0x00852817
+cp_ai_brigade_scan_other_men,0x0085290F,8D 04 49 2B F8,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: limit - brigades x 3 of another group
+cp_ai_brigade_scan_other,0x00852914,B8 56 55 55 55 F7 EF,jump,built,cp,fix_ai_brigade_size: AI_UnitTargetScan: its room / 3; back at 0x00852922
+cp_ai_brigade_scan_call,0x0084B51B,E8 B0 66 00 00,call redirect,built,cp,fix_ai_brigade_size: CALL AI_UnitTargetScan in AI_TargetScan; first averages the max_strength of the brigades of the country
+cp_ai_brigade_garrison_call,0x0085149D,E8 4E D5 FF FF,call redirect,built,cp,fix_ai_brigade_size: CALL AIKing_PickGarrisonProvinces; same average first

@@ -1,7 +1,8 @@
 #pragma once
 
 #include <string>
-#include <vector>
+
+#include "tgl/support/physfs.h"
 
 // Files as the game sees them: PhysFS paths, whose root is the game folder with the mods' over it.
 
@@ -11,7 +12,6 @@ namespace se::game {
 // folder, then in the game's; .dds before .tga. Empty when there is none.
 std::string find_picture(const char* folder, const std::string& name);
 
-// The whole file at `path`; empty on failure.
-std::vector<char> read_physfs(const std::string& path);
+using tgl::read_physfs;
 
 } // namespace se::game

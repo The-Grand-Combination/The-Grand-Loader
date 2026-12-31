@@ -3,6 +3,7 @@
 # of texts, picture sizes, and the call hooks (on a buffer of our own). build.cmd runs them.
 add_executable(tgl_tests
     main.cpp
+    test_brigade_size.cpp
     test_build_manifest.cpp
     test_condition_order.cpp
     test_cut_text.cpp
@@ -14,6 +15,7 @@ add_executable(tgl_tests
     test_hooks.cpp
     test_ini.cpp
     test_lender_order.cpp
+    test_message_settings.cpp
     test_mod_files.cpp
     test_oos_episode.cpp
     test_picture_size.cpp
@@ -22,6 +24,7 @@ add_executable(tgl_tests
     test_worker_pool.cpp
     ${CMAKE_SOURCE_DIR}/launcher/src/log.cpp
     ${CMAKE_SOURCE_DIR}/launcher/src/modlist.cpp
+    ${CMAKE_SOURCE_DIR}/patch/src/features/interface/mod_message_settings/version.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/interface/notice_popups/cut_text.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/memory/exe_header.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/multiplayer/build_manifest.cpp
@@ -30,6 +33,7 @@ add_executable(tgl_tests
     ${CMAKE_SOURCE_DIR}/patch/src/features/performance/goods_pool_loops.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/profilers/condition_order.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/features/performance/lender_order.cpp
+    ${CMAKE_SOURCE_DIR}/patch/src/features/stability/brigade_size.cpp
     ${CMAKE_SOURCE_DIR}/patch/src/parallel/worker_pool.cpp
     ${CMAKE_SOURCE_DIR}/script_extender/src/features/immigration/gui_insert.cpp
     ${CMAKE_SOURCE_DIR}/script_extender/src/game/script_text.cpp

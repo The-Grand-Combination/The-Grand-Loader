@@ -141,7 +141,7 @@ How the game parses them **[C]** (listing), the order in which mods are searched
   vt[0xB4]) or select a unit. `GuiOwner_UpdateDialogs` then deletes it on the next frame.
 - The text box `Header` ("The Foreign Ministry reports") is written once, when the dialog is shown (slot 13), so
   the patch can add the seconds left to it.
-- With `icon = yes` the dialog belongs to a `CMessageIcon` and joins the list when the icon is clicked. **[I]**
+- With `icon = yes` the dialog belongs to a `CMessageIcon` and joins the list when the icon is clicked (below).
 - **Place:** slot 13 (`0x0054B1B0`) ends in `MessagePopup_Show` (`0x0054CC30`; windows 1 and 2 have their own). It
   sizes the background to the text, then moves the window from the `.gui`'s position by a counter that goes from 0
   to 10 (`0x0054F12D`): 10 pixels right and 10 down each. Then window slot `0xB0` puts it behind every window,
@@ -149,13 +149,11 @@ How the game parses them **[C]** (listing), the order in which mods are searched
 - **Order of the windows:** a window's element (`+0x494`) is in the child list of the GUI's root (`gui+0x6B9E0`: head
   `+0xDC`, tail `+0xE0`; element `+0xD4` previous, `+0xD8` next, `+0xE4` parent). The tail is in front. Element slot
   `0x74` adds at the tail, `0x78` at the head, `0x80` takes out.
-- **Patch** `notice_popup_corner`: the same call, after it: a popup just shown is moved to the lower left corner and
-  sent behind the windows. A window is drawn while its element's `+0x124` is set (window slots `0x20` / `0x24`), which
-  leaves its elements as they are: the older popups in the corner are hidden that way. Their buttons are hidden too,
-  or ENTER would press them.
+- **Hiding a window:** it is drawn while its element's `+0x124` is set (window slots `0x20` / `0x24`), which leaves its
+  elements as they are. Its buttons must be hidden too, or ENTER presses them.
 - **One height:** the patch sets the size of the background (window `+0x248`, its sprite `+0x94`, slot `0x100`) and the
   positions of buttons and lines as `MessagePopup_Show` does, after it. The height comes from a `positionType` of the
-  `.gui` files (`docs/notice-popup-corner.md`).
+  `.gui` files (`docs/notice-popup-size.md`).
 - **Right click:** a button tells its observers (list at `+0x54`, slot 4 adds one) through `ObserverList_NotifyRightClick`
   (`0x009EE5D0`), which calls observer slot 9; in a `CButtonObserverGlue` that is the handler at `+0x24`. The patch
   adds one to each popup's background button and marks the dialog closed.
@@ -164,6 +162,30 @@ How the game parses them **[C]** (listing), the order in which mods are searched
   above the end.
 - **Patch** `notice_popup_seconds`: the per-frame CALL of `GuiOwner_UpdateDialogs` (`0x006550F6`, ECX = idler, one
   stack argument, RET 4) is redirected, to mark popups of windows 0 and 4 closed after their time.
+
+## Message and diplomacy icons (2026-12-30) **[C]**
+
+Two lists of small icons, each holding a dialog that is already built but hidden:
+
+| | diplomacy icon | message icon |
+|---|---|---|
+| class | `CDiploIcon` (0x9C bytes) | `CMessageIcon` |
+| comes from | offers of other countries that wait for an answer | messages with `icon = yes` |
+| place (`interface/menubar.gui`) | `diplomessageicon_start`, `_offset`: a row under the top bar | window `message_icons`: lower right, one row per category |
+| picture | `GFX_diplo_message_icons`, 6 frames, by the action's name | `GFX_mailbox_strip`, 2 frames |
+| blinks / ends after | 28 / 30 days | 5 / 7 days |
+| added by | idler vt[0x64] | idler vt[0x5C] |
+
+- A click shows the dialog and gives it to `GuiOwner_AddDialog`; a right click, or the end of its time, declines it.
+- A `CMessageType` has a flag per action: popup `+0x0E`, pause `+0x10`, icon `+0x11`. They do not exclude each other
+  in the files; only the settings screen turns the others off. A row keeps 25 icons and drops the oldest.
+- `interface/messagetypes.txt` is read first (`0x0063C4AA`), then `messagetypes_custom.txt` of the user folder
+  (`0x0063C644`), which wins for every type it has. "Reset defaults" (`0x00674A70`) deletes the second and reads the
+  first again.
+- **Patch** `mod_message_settings`: the CALL `PHYSFS_exists` before the second read (`0x0063C543`) first deletes the
+  player's file when the mod's has a new version (`docs/mod-message-settings.md`).
+- `CDiploIcon_ctor` reads the dialog's `+0x68` as a diplomatic action. A `CMessageDialog` has something else there, so
+  it cannot be given to idler vt[0x64].
 
 ## Text input **[C]**
 

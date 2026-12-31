@@ -29,6 +29,7 @@ constexpr int kButtonFromBottom = 59; // pixels, from the window's end to a butt
 constexpr int kTextFromBottom = 52;   // to the end of the text: a button's picture starts 8 below its top
 constexpr int kLineGap = 3;
 
+constexpr uint32_t kWindowShown = 0x67; // u8
 constexpr uint32_t kBackgroundSprite = 0x94;
 constexpr uint32_t kTextSpriteX = 0x188; // int, y after it
 
@@ -107,8 +108,6 @@ void fit_lines(uintptr_t window, int top, int bottom) {
     }
 }
 
-} // namespace
-
 void standardize(const Popup& popup) {
     uintptr_t type = read32(popup.dialog + kDialogMessageType);
     int height = gui_y(kSizeName);
@@ -126,6 +125,19 @@ void standardize(const Popup& popup) {
             int16_t at[2] = {};
             vt<void*(__thiscall*)(uintptr_t, int16_t*)>(button, kButtonPosition)(button, at);
             vt<SetFn>(button, kButtonSetPosition)(button, packed(at[0], height - kButtonFromBottom));
+        }
+    }
+}
+
+} // namespace
+
+// Once a popup is shown: MessagePopup_Show has set its texts and size by then.
+void give_one_size(std::vector<Popup>& popups) {
+    for (Popup& popup : popups) {
+        uintptr_t window = popup.sized ? 0 : window_of(popup.dialog);
+        if (window && game::read8(window + kWindowShown)) {
+            standardize(popup);
+            popup.sized = true;
         }
     }
 }

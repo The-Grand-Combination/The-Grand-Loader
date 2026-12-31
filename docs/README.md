@@ -52,6 +52,7 @@ Guards for crashes of the unpatched game; a game that would not have crashed is 
 | [`fix_missing_state_crash`](fix-missing-state-crash.md) | AI scan over a unit in a province without an owner, which has no state object |
 | [`fix_ghost_units`](fix-ghost-units.md) | armies and fleets of a country left without provinces by a secession, release or province transfer are deleted (annexation already does it); rebels kept. Changes results where vanilla leaves ghosts: same value for all players |
 | [`fix_migrant_culture`](fix-migrant-culture.md) | migrants keep their culture where none of their own lives, instead of joining a related culture. Changes results: same value for all players |
+| [`fix_ai_brigade_size`](fix-ai-brigade-size.md) | the AI counts the men of a brigade by the `max_strength` of its type, not as 3000: with smaller brigades it never invaded by sea. Changes results only with another `max_strength`: same value for all players |
 | [`borderless_fullscreen`](borderless-fullscreen.md) | borderless window at the monitor's size instead of exclusive fullscreen: no device loss on alt-tab |
 | [`fix_edge_scroll`](fix-edge-scroll.md) | the map edge-scrolls only with the cursor inside the focused game window; correct mouse position in a window |
 | [`edge_scroll_lock`](fix-edge-scroll.md) | holds the cursor in the game view until pushed past an edge (mouse counts, 0 = off) |
@@ -64,7 +65,8 @@ Guards for crashes of the unpatched game; a game that would not have crashed is 
 | [`save_last_ip`](save-last-ip.md) | saves the join address to `settings.txt`, so the join dialog starts with it next time |
 | [`join_port`](join-port.md) | the join dialog accepts `address:port`, for tunnels like playit whose public port is not 1638 |
 | [`chat_line_seconds`](chat-line-seconds.md) | how long a chat line stays (vanilla 60 s), the "lagging behind" warning included |
-| [`notice_popup_corner`](notice-popup-corner.md) | message popups open in the lower left corner, two at a time, behind every other window; a right click closes one |
+| [`mod_message_settings`](mod-message-settings.md) | the message settings a mod ships replace the player's saved ones, once per version |
+| [`notice_popup_size`](notice-popup-size.md) | message popups all have the height the mod sets in its `.gui` files; a right click closes one |
 | [`notice_popup_seconds`](notice-popup-seconds.md) | message popups (diplomacy, events of other countries, battles that start) close after 30 s of unpaused game, or on a right click |
 | [`fix_civilization_progress_text`](fix-civilization-progress-text.md) | the tooltip of the condition `civilization_progress` shows the percentage the script asks for |
 | [`fix_event_picture_size`](fix-event-picture-size.md) | an event picture smaller than 521 x 203 is shown at its own size, not cut and stretched: for province events |

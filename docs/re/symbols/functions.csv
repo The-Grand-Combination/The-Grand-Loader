@@ -1086,3 +1086,28 @@ va,name,conf,area,src,note
 0x00593730,CCombat_CanRetreat,C,military,cp,"vt+0x2C (CCombat, CLandCombat), thiscall () RET 0: combat+0x20 >= 12"
 0x0059CA40,CCombat_Update,I,military,cp,"virtual, thiscall: adds 1 to combat+0x20 when both sides (+0x10, +0x14) have units"
 0x005D0EB0,Unit_CanMoveTo,I,military,cp,"ESI = unit, EDI = CProvince*: false while its battle (+0x74) says no in vt+0x2C"
+0x006321A0,CDiploIcon_ctor,C,ui,cp,"(this 0x9C, dialog, owner list, const tag*): picks the picture (+0x08) from the action's name, shows the flag, hides the dialog; blinks after 28 days, ends after 30; reads dialog+0x68 as a CDiplomaticAction, so only a CDiplomacyDialog fits"
+0x006326F0,CDiploIcon_Update,C,ui,cp,"EDI = icon, (double): false = remove; past +0x3C declines the dialog (vt[0x1C])"
+0x00632820,CDiploIcon_OnClick,C,ui,cp,"ECX = icon: shows the dialog (vt[0x34], vt[0x28]), GuiOwner_AddDialog, icon+0x04 = 0, closed +0x98 = 1"
+0x00632870,CDiploIcon_OnRightClick,C,ui,cp,"ECX = icon: dialog vt[0x1C] (decline), closed +0x98 = 1"
+0x00632890,DiploIcons_Update,C,ui,cp,"per frame from CInGameIdler_Update (0x0065544A): places the icons, deletes the finished ones"
+0x00632B40,DiploIcons_Add,C,ui,cp,"ESI = list, (dialog, const tag*): new CDiploIcon at the end"
+0x006332E0,DiploIcons_Layout,C,ui,cp,"(list): side by side, icon width + diplomessageicon_offset"
+0x00678580,CInGameIdler_AddDiploIcon,C,ui,cp,"idler vt[0x64], (dialog, const tag*) RET 8; deletes the dialog when UI_GetState()+0x28 is 0"
+0x006A5AD0,CMessageIcon_ctor,C,ui,cp,"icon of a message with icon = yes: keeps its popup (+0x08) hidden until clicked; blinks after 5 days, ends after 7; 9 callers, one per sender; idler vt[0x5C] adds it"
+0x006A6050,CMessageIcon_Update,C,ui,cp,"ECX = icon: false = removed (idler vt[0x60]) when closed +0xF8 or past +0x9C"
+0x006A60C0,CMessageIcon_OnClick,C,ui,cp,"as CDiploIcon_OnClick, dialog at +0x08, closed +0xF8"
+0x006A6110,CMessageIcon_OnRightClick,C,ui,cp,"as CDiploIcon_OnRightClick"
+0x0084DFC0,AI_AssignArmyTargets,C,ai,cp,stack = CAIKing; from AI_TargetScan at 0x0084B521; gives an army a distant region (AIArmy_SetTarget) if it has over 75 % of brigades x 3000 men (0x0084E38D-0x0084E3CF)
+0x0082C4D0,AIArmy_SetTarget,C,ai,cp,"EDI = CAIArmy, ECX = province index or 0; writes CAIArmy+0xE0 and its first army's +0x1A8"
+0x008290F0,AIArmy_MoveOverseas,I,ai,cp,"stack = CAIArmy; borrows fleets, walks to a port, loads and lands an army that has a target"
+0x00828AB0,AIArmy_CanInvade,I,ai,cp,"EAX = CAIArmy, stack (province, out, out); transports against defenders / 4 (0x00828B71)"
+0x0082CAA0,AIArmy_FindEmbarkProvince,I,ai,cp,"EBX = CAIArmy after the prologue, [EBP+0xC] = army; port to leave from; brigades x 3000 against the supply limit"
+0x0082AEA0,AIArmy_ScoreProvince,I,ai,cp,"stack (CAIArmy, army, province), result in XMM0, lower is better; brigades x 3 against the supply limit"
+0x0082C7F0,AIArmy_CanStopAt,?,ai,cp,brigades x 3000 against the supply limit of a province (0x0082C9CB)
+0x0084E9F0,AIKing_PickGarrisonProvinces,I,ai,cp,"stack (CAIKing, vector out, brigades), RET 0xC; only caller 0x0085149D; supply limit / 3 brigades each"
+0x00825810,AIAdmiral_LendFleets,I,ai,cp,"fleets for a CAIArmy, by transport capacity"
+0x005DCAC0,AI_FillPlannedUnits,C,ai,cp,"EAX = list of units; fills +0x90/+0x94/+0x98 (brigades) and +0x8C (men x1000) from +0x38, before the AI jobs of a country"
+0x004B3C40,Province_GetSupplyLimit,C,map,cp,"ESI = out (men x1000), stack (province, country ref); (1000 + local) x 2 or 2.5 x (1000 + technology)"
+0x005D9310,Unit_GetAttrition,I,military,cp,men in the province (0x005DC200 / 0x005DC2A0: sum of CSubUnit+0x3C) against Province_GetSupplyLimit
+0x00852FC0,CAIArmyRequest_Execute,I,ai,cp,vtable 0x00E27C04; takes armies until their men / 1000 cover the amount at +0xC

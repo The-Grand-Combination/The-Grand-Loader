@@ -63,6 +63,8 @@ struct Config {
     bool fix_ghost_units = false;
     // fix: migrants keep their culture instead of joining a pop of a related one
     bool fix_migrant_culture = false;
+    // fix: the AI counts the men of a brigade by its max_strength, not as 3000
+    bool fix_ai_brigade_size = false;
     // stability: borderless window at the monitor's size (no device loss on alt-tab)
     bool borderless_fullscreen = false;
     bool fix_edge_scroll = false;  // stability: edge scroll only with the cursor inside the focused window
@@ -76,7 +78,8 @@ struct Config {
                                         // is recovered
     int chat_line_seconds = 60;  // interface: seconds before the oldest in-game chat line goes (vanilla 60)
     int notice_popup_seconds = 0;  // interface: unpaused seconds before a message popup closes (0 = never)
-    bool notice_popup_corner = false;            // interface: message popups open in the lower left corner
+    bool notice_popup_size = false; // interface: message popups get the one height the mod sets
+    bool mod_message_settings = false; // interface: a mod's new message settings replace the saved ones once
     bool fix_civilization_progress_text = false; // interface: its tooltip shows the real percentage
     bool fix_event_picture_size = false; // interface: a smaller event picture is drawn at its own size
 };

@@ -63,10 +63,12 @@ add_library(performance_patch SHARED
     src/features/stability/state_guard.cpp
     src/features/stability/ghost_units.cpp
     src/features/stability/migrant_culture.cpp
+    src/features/stability/brigade_size.cpp
     src/features/interface/clipboard_paste.cpp
     src/features/interface/last_ip.cpp
+    src/features/interface/mod_message_settings.cpp
+    src/features/interface/mod_message_settings/version.cpp
     src/features/interface/notice_popups.cpp
-    src/features/interface/notice_popups/corner.cpp
     src/features/interface/notice_popups/cut_text.cpp
     src/features/interface/notice_popups/one_size.cpp
     src/features/interface/notice_popups/window.cpp

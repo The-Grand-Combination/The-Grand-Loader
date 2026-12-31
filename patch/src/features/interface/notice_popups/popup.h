@@ -9,14 +9,10 @@ namespace cp::features::notice_popups {
 struct Popup {
     uintptr_t dialog = 0;
     double shown_ms = 0;
-    std::string header;    // the game's text
-    std::string written;   // that text with the seconds, as last shown; empty before the first time
-    bool watched = false;  // has our right click observer
-    uint32_t placed = 0;   // order in which it was put in the corner, from 1; 0 = not yet
-    uint32_t position = 0; // the window's, once placed: another one means it was dragged
-    int place = 0;         // 0 = the corner, 1 = above it
-    bool hidden = false;   // under a newer one
-    uint32_t buttons = 0;  // bit i: kButtons[i] was visible when it was hidden
+    std::string header;   // the game's text
+    std::string written;  // that text with the seconds, as last shown; empty before the first time
+    bool watched = false; // has our right click observer
+    bool sized = false;   // has been given the height of all of them
 };
 
 constexpr uint32_t kDialogMessageType = 0x8C;

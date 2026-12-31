@@ -608,3 +608,16 @@ CEU3Gui,0x6B9E0,root,element,C,cp,"parent of every window: children head +0xDC, 
 GuiElement,0xD4,previous,ptr,C,cp,+0xD8 next; +0xE4 parent
 FixedWindow,0x90,gui,CEU3Gui*,C,cp,
 GuiElement,0x124,drawn,u8,C,cp,0 -> the element and its children are not drawn
+CUnit,0x38,subUnits,list,C,cp,brigades or ships (CSubUnit*); count at +0x40
+CUnit,0x8C,plannedStrength,u32,C,cp,men x1000 of the planned list; AI_FillPlannedUnits
+CUnit,0x90,plannedSubUnits,list,C,cp,the AI view of its brigades while its jobs run; count at +0x98
+CSubUnit,0x38,definition,CSubUnitDefinition*,C,cp,
+CSubUnit,0x3C,strength,u32,C,cp,men x1000: 3000 = 3000 men
+CSubUnitDefinition,0x34,typeIndex,u32,C,cp,index of the unit type
+CSubUnitDefinition,0xB0,maxStrength,u32,C,cp,"max_strength x1000; getter 0x005BFF80, summed over a unit by 0x005CF950"
+CAIArmy,0x38,countryIndex,u32,C,cp,tag at +0x34
+CAIArmy,0xAC,armies,list,C,cp,armies it commands; count at +0xB4
+CAIArmy,0xBC,fleets,list,C,cp,fleets lent to it
+CAIArmy,0xDC,home,u32,I,cp,province index
+CAIArmy,0xE0,target,u32,C,cp,province index of a distant target; 0 = none
+CAIKing,0x214,armyGroups,list,C,cp,its CAIArmy objects

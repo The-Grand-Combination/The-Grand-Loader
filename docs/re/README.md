@@ -58,6 +58,7 @@ docs/re/
 | [treaties.md](systems/treaties.md) | the Script Extender's treaties (built, in testing): `is_treaty_cb`, `CTreatyAction`, hooks, the "Propose Treaty" button and the editor, validation, execution, AI formula and ini keys, answer messages, loading the treaty CBs, modder guide, CB scopes, the `dismantle` effect (forced treaties) |
 | [effects.md](systems/effects.md) | script effects: the child factory `0x00876B30`, the effect object and its 14 slots (parse, tooltip, Execute), `CEventScope`, the recipe for new effects (template + vtable swap) |
 | [wars.md](systems/wars.md) | declaring and joining wars (`War_CanDeclare`, `War_AddAttacker` / `War_AddDefender`, the `war` effect, call ally), country modifier lists, crises (manager, `CCrisis` layout, creation, `Crisis_CanJoinInterest` / `Crisis_CanBackSide`, offers) |
+| [ai-military.md](systems/ai-military.md) | the AI's army objects, how an army is sent overseas, brigades against the supply limit, the hard-coded 3000 men per brigade |
 | [ai-national-focus.md](systems/ai-national-focus.md) | national focus scoring |
 | [technology.md](systems/technology.md) | research availability and the civilization gates |
 | [factories.md](systems/factories.md) | factory construction gates |

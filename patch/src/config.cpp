@@ -47,6 +47,7 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"fix_missing_state_crash", &Config::fix_missing_state_crash, nullptr},
     {"fix_ghost_units", &Config::fix_ghost_units, nullptr},
     {"fix_migrant_culture", &Config::fix_migrant_culture, nullptr},
+    {"fix_ai_brigade_size", &Config::fix_ai_brigade_size, nullptr},
     {"borderless_fullscreen", &Config::borderless_fullscreen, nullptr},
     {"fix_edge_scroll", &Config::fix_edge_scroll, nullptr},
     {"edge_scroll_lock", nullptr, &Config::edge_scroll_lock},
@@ -57,7 +58,8 @@ constexpr tgl::ini::Key<Config> kKeys[] = {
     {"oos_notice", &Config::oos_notice, nullptr},
     {"chat_line_seconds", nullptr, &Config::chat_line_seconds},
     {"notice_popup_seconds", nullptr, &Config::notice_popup_seconds},
-    {"notice_popup_corner", &Config::notice_popup_corner, nullptr},
+    {"notice_popup_size", &Config::notice_popup_size, nullptr},
+    {"mod_message_settings", &Config::mod_message_settings, nullptr},
     {"fix_civilization_progress_text", &Config::fix_civilization_progress_text, nullptr},
     {"fix_event_picture_size", &Config::fix_event_picture_size, nullptr},
 };

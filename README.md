@@ -113,8 +113,9 @@ The main options; each links to its page. Full list: [docs/README.md](docs/READM
 
 | what | details |
 |---|---|
-| Message popups in the lower left corner, two at a time, closed by a right click | [`notice_popup_corner`](docs/notice-popup-corner.md) |
-| Message popups close by themselves after 30 seconds | [`notice_popup_seconds`](docs/notice-popup-seconds.md) |
+| Message popups close by themselves after 30 seconds, or on a right click | [`notice_popup_seconds`](docs/notice-popup-seconds.md) |
+| Message popups of one size, if the mod sets one | [`notice_popup_size`](docs/notice-popup-size.md) |
+| Message settings that come with the mod | [`mod_message_settings`](docs/mod-message-settings.md) |
 | Event pictures of any smaller size | [`fix_event_picture_size`](docs/fix-event-picture-size.md) |
 | Borderless fullscreen | [`borderless_fullscreen`](docs/borderless-fullscreen.md) |
 | Paste, last address and port in the join dialog | [`clipboard_paste`](docs/clipboard-paste.md), [`save_last_ip`](docs/save-last-ip.md), [`join_port`](docs/join-port.md) |
@@ -129,6 +130,7 @@ The main options; each links to its page. Full list: [docs/README.md](docs/READM
 | Effects with a missing modifier | [`fix_missing_modifier`](docs/fix-missing-modifier.md) |
 | Ghost armies and fleets removed \* | [`fix_ghost_units`](docs/fix-ghost-units.md) |
 | Migrants keep their culture \* | [`fix_migrant_culture`](docs/fix-migrant-culture.md) |
+| AI invades by sea with brigades smaller than 3000 men \* | [`fix_ai_brigade_size`](docs/fix-ai-brigade-size.md) |
 | Fewer multiplayer desyncs | [`sync_world_rng`](docs/sync-world-rng.md), [`pin_fpu`](docs/pin-fpu.md) |
 | Desyncs detected, realigned and explained | [`state_checksum`](docs/state-checksum.md), [`fix_rng_resync`](docs/fix-rng-resync.md), [`oos_log`](docs/oos-log.md), [`oos_notice`](docs/oos-notice.md) |
 | Players with other files or settings refused | [`build_checksum`](docs/build-checksum.md) |
